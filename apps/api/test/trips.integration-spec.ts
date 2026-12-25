@@ -334,6 +334,8 @@ describe('Trips API (PostgreSQL)', () => {
         tripId: cancellable.id,
         senderId: users.other.id,
         grams: 2_000,
+        declaredValueCents: 0,
+        expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1_000),
         status: BookingStatus.REQUESTED,
       },
     });
@@ -361,6 +363,8 @@ describe('Trips API (PostgreSQL)', () => {
         tripId: acceptedTrip.id,
         senderId: users.other.id,
         grams: 2_000,
+        declaredValueCents: 0,
+        expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1_000),
         status: BookingStatus.ACCEPTED,
       },
     });
@@ -391,6 +395,8 @@ describe('Trips API (PostgreSQL)', () => {
         tripId: trip.id,
         senderId: users.other.id,
         grams: 2_000,
+        declaredValueCents: 0,
+        expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1_000),
         status: BookingStatus.REQUESTED,
       },
     });
@@ -413,7 +419,7 @@ describe('Trips API (PostgreSQL)', () => {
     if (tripAfterRace.status === TripStatus.CANCELLED) {
       expect(outcomes[0].status).toBe('fulfilled');
       expect(outcomes[1].status).toBe('rejected');
-      expect(bookingAfterRace.status).toBe(BookingStatus.REQUESTED);
+      expect(bookingAfterRace.status).toBe(BookingStatus.CANCELLED);
       expect(tripAfterRace.remainingGrams).toBe(trip.totalGrams);
     } else {
       expect(outcomes[0].status).toBe('rejected');

@@ -42,6 +42,26 @@ enum BookingStatus {
   REFUNDED
 }
 
+enum ParcelCategory {
+  CLOTHING
+  BOOKS
+  ELECTRONICS
+  TOYS
+  PERSONAL_EFFECTS
+  OTHER
+  DANGEROUS_LIQUIDS
+  BATTERIES
+  MEDICINES
+  CASH
+  TOBACCO
+  ALCOHOL
+  PERISHABLE_FOOD
+  WEAPONS
+  NARCOTICS
+  COUNTERFEITS
+  SEALED_LETTERS
+}
+
 model User {
   email          String?            @unique @db.VarChar(254)
   id             String             @id @default(uuid()) @db.Uuid
@@ -120,17 +140,47 @@ model Trip {
 }
 
 model Booking {
-  id        String        @id @default(uuid()) @db.Uuid
-  tripId    String        @map("trip_id") @db.Uuid
-  senderId  String        @map("sender_id") @db.Uuid
-  grams     Int
-  status    BookingStatus @default(REQUESTED)
-  createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
-  trip      Trip          @relation(fields: [tripId], references: [id], onDelete: Restrict)
-  sender    User          @relation("SenderBookings", fields: [senderId], references: [id], onDelete: Restrict)
+  id                 String        @id @default(uuid()) @db.Uuid
+  tripId             String        @map("trip_id") @db.Uuid
+  senderId           String        @map("sender_id") @db.Uuid
+  grams              Int
+  declaredValueCents Int           @map("declared_value_cents")
+  status             BookingStatus @default(REQUESTED)
+  expiresAt          DateTime      @map("expires_at") @db.Timestamptz(3)
+  createdAt          DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  trip               Trip          @relation(fields: [tripId], references: [id], onDelete: Restrict)
+  sender             User          @relation("SenderBookings", fields: [senderId], references: [id], onDelete: Restrict)
+  recipient          Recipient?
+  parcelItems        ParcelItem[]
 
   @@index([tripId, status])
   @@index([senderId, createdAt])
+  @@index([status, expiresAt])
   @@map("bookings")
+}
+
+model Recipient {
+  id        String   @id @default(uuid()) @db.Uuid
+  bookingId String   @unique @map("booking_id") @db.Uuid
+  name      String   @db.VarChar(120)
+  email     String?  @db.VarChar(254)
+  phone     String?  @db.VarChar(20)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  booking   Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@map("recipients")
+}
+
+model ParcelItem {
+  id                 String         @id @default(uuid()) @db.Uuid
+  bookingId          String         @map("booking_id") @db.Uuid
+  description        String         @db.VarChar(500)
+  category           ParcelCategory
+  declaredValueCents Int            @map("declared_value_cents")
+  createdAt          DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  booking            Booking        @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@index([bookingId])
+  @@map("parcel_items")
 }
