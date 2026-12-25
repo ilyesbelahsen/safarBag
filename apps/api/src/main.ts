@@ -27,8 +27,8 @@ async function bootstrap() {
 
   if (process.env.NODE_ENV !== 'production') {
     const openApiConfig = new DocumentBuilder()
-      .setTitle('Passe-Valise API')
-      .setDescription('API de la plateforme Passe-Valise.')
+      .setTitle('SafarBag API')
+      .setDescription('API de la plateforme SafarBag.')
       .setVersion('1.0')
       .build();
     SwaggerModule.setup(

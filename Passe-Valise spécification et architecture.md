@@ -1,6 +1,6 @@
-# Passe-Valise : spécification et architecture
+# SafarBag : spécification et architecture
 
-Version 1.0, 25 décembre 2026. « Passe-Valise » est un nom de travail, à vérifier avant usage.
+Version 1.1, 25 décembre 2026.
 
 ## 1. Vision et périmètre
 
@@ -25,7 +25,9 @@ Un même compte peut être voyageur et expéditeur.
 
 1. Le voyageur publie : villes, date, numéro de vol, kilos, type (soute ou cabine), prix au kilo, catégories acceptées, lieux de remise.
 2. L’expéditeur cherche, puis demande des kilos en déclarant le contenu (photos, valeur) et le récepteur.
-3. Le voyageur accepte ou refuse sous 24 h.
+3. Le voyageur accepte ou refuse sous 24 h. À l'acceptation, les kilos demandés
+   sont décomptés de manière atomique ; une demande en attente ne réserve pas de
+   capacité.
 4. L’expéditeur paie sous 12 h.
 5. À la remise, le voyageur inspecte le colis ouvert, photographie, puis confirme ou refuse.
 6. À l’arrivée, le récepteur vérifie le colis et communique son code à 6 chiffres (ou QR).
@@ -47,13 +49,14 @@ Sorties : `REFUSÉE`, `EXPIRÉE`, `ANNULÉE`, `LITIGE`, `REMBOURSÉE`.
 | Récepteur absent | Relances, puis litige après 72 h |
 | Code non saisi | Pas de versement automatique, examen par le support |
 | Valeur déclarée | 300 € maximum au lancement |
-| Poids | La somme des réservations ne dépasse jamais les kilos publiés |
+| Poids | Les kilos sont décomptés à l'acceptation dans une transaction conditionnelle ; une demande en attente ne réserve pas de capacité |
 
 Ces chiffres sont des hypothèses à tester.
 
 ## 5. Confiance et conformité
 
 - Identité vérifiée (pièce et selfie) avant toute publication ou réservation.
+- La connexion par e-mail prouve uniquement le contrôle de l'adresse ; elle ne vaut pas vérification d'identité.
 - Interdits : liquides dangereux, batteries en soute, médicaments, espèces, tabac, alcool, denrées périssables, armes, stupéfiants, contrefaçons, plis fermés non inspectables.
 - Le voyageur peut toujours refuser. Une case rappelle qu’il répond de ses bagages devant la douane.
 - Messagerie interne, signalement, blocage, suppression de compte dans l’application.
@@ -115,6 +118,9 @@ Monolithe modulaire : `auth`, `users`, `trips`, `bookings`, `payments`, `messagi
 | Table | Champs principaux |
 | --- | --- |
 | users | id, nom, email, téléphone, statut\_identité, stripe\_account\_id |
+| email\_otps | id, email\_key, code\_hash, essais, expiration, date\_consommation |
+| otp\_send\_events | clés hachées de l'adresse et de l'IP, date d'envoi |
+| refresh\_tokens | utilisateur, famille, hash, expiration, rotation, révocation |
 | trips | id, voyageur\_id, départ, arrivée, date\_vol, numéro\_vol, kg\_total, kg\_restants, type, prix\_kg, statut |
 | bookings | id, trip\_id, expéditeur\_id, récepteur\_id, kg, montant, commission, statut, code\_hash, essais |
 | recipients | id, nom, téléphone, email |
@@ -131,7 +137,9 @@ Montants en centimes, dates en UTC.
 
 | Route | Rôle |
 | --- | --- |
-| `POST /auth/otp`, `POST /auth/verify` | Connexion par code |
+| `POST /api/v1/auth/otp/request`, `POST /api/v1/auth/otp/verify` | Connexion par code e-mail |
+| `POST /api/v1/auth/refresh` | Rotation du jeton de rafraîchissement |
+| `GET /api/v1/me` | Profil du compte authentifié |
 | `POST /identity/session` | Vérification d’identité |
 | `POST /trips`, `GET /trips/search` | Publier et chercher |
 | `POST /bookings` | Demander |
@@ -149,8 +157,12 @@ Montants en centimes, dates en UTC.
 - Stripe limite la rétention des fonds en versement manuel à [90 jours dans la plupart des pays](https://docs.stripe.com/connect/manual-payouts). Faire confirmer le montage retenu par Stripe et un juriste.
 - Les voyageurs doivent résider dans un pays pris en charge par Stripe Connect : à vérifier pour le corridor.
 - Webhooks signés et traitements idempotents. La réservation des kilos est une transaction avec verrou.
-- Code haché, à usage unique, 5 essais maximum. Le voyageur le saisit sur place.
-- Jetons courts avec rotation, contrôle d’accès par réservation, limitation de débit, chiffrement, double authentification pour l’administration.
+- Code de connexion à 6 chiffres, haché avec un secret serveur, valable 10 minutes, à usage unique et limité à 5 essais.
+- Limites d'envoi : une demande par adresse toutes les 60 secondes, 5 par heure et adresse, 10 par heure et IP. Les clés IP et e-mail des compteurs sont hachées.
+- Jeton d'accès JWT valable 15 minutes ; jeton de rafraîchissement opaque valable 30 jours, stocké haché et renouvelé à chaque usage. La réutilisation d'un ancien jeton révoque sa famille.
+- Le code n'est affiché dans les journaux qu'en développement ; en production, l'envoi passe par SMTP et aucun code ne doit être journalisé.
+- La connexion e-mail ne remplace pas la vérification d'identité.
+- Contrôle d'accès par réservation, limitation de débit, chiffrement, double authentification pour l'administration.
 
 ## 11. Exigences non fonctionnelles
 
