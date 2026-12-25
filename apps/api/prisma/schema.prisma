@@ -43,14 +43,58 @@ enum BookingStatus {
 }
 
 model User {
+  email          String?            @unique @db.VarChar(254)
   id             String             @id @default(uuid()) @db.Uuid
   identityStatus UserIdentityStatus @default(UNVERIFIED) @map("identity_status")
   createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
   trips          Trip[]             @relation("TravelerTrips")
   bookings       Booking[]          @relation("SenderBookings")
+  refreshTokens  RefreshToken[]
 
   @@map("users")
+}
+
+model EmailOtp {
+  id         String    @id @default(uuid()) @db.Uuid
+  emailKey   String    @map("email_key") @db.Char(64)
+  codeHash   String    @map("code_hash") @db.Char(64)
+  attempts   Int       @default(0)
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz(3)
+  consumedAt DateTime? @map("consumed_at") @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([emailKey, createdAt])
+  @@index([expiresAt])
+  @@map("email_otps")
+}
+
+model OtpSendEvent {
+  id        String   @id @default(uuid()) @db.Uuid
+  emailKey  String   @map("email_key") @db.Char(64)
+  ipKey     String   @map("ip_key") @db.Char(64)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([emailKey, createdAt])
+  @@index([ipKey, createdAt])
+  @@index([createdAt])
+  @@map("otp_send_events")
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  familyId  String    @map("family_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash") @db.Char(64)
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
+  rotatedAt DateTime? @map("rotated_at") @db.Timestamptz(3)
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([familyId, revokedAt])
+  @@index([userId, expiresAt])
+  @@map("refresh_tokens")
 }
 
 model Trip {
