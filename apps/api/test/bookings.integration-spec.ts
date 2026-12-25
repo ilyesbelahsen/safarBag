@@ -1,117 +1,417 @@
 import 'dotenv/config';
-import { ConflictException } from '@nestjs/common';
+import { ValidationPipe } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
 import {
   BookingStatus,
   LuggageType,
+  ParcelCategory,
   TripStatus,
   UserIdentityStatus,
 } from '@prisma/client';
+import { JwtService } from '@nestjs/jwt';
+import { randomUUID } from 'node:crypto';
+import request from 'supertest';
+import type { App } from 'supertest/types.js';
+import { AppModule } from '../src/app.module.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
-import { BookingsService } from '../src/bookings/bookings.service.js';
 
-describe('BookingsService PostgreSQL concurrency', () => {
-  let prisma: PrismaService;
-  let service: BookingsService;
-  let travelerId: string | undefined;
-  let tripId: string | undefined;
-  const senderIds: string[] = [];
+describe('Bookings API (PostgreSQL)', () => {
+  let app: import('@nestjs/common').INestApplication<App> | undefined;
+  let prisma: PrismaService | undefined;
+  const userIds: string[] = [];
+  const tripIds: string[] = [];
+  const users: Record<
+    'traveler' | 'sender' | 'other' | 'unverified',
+    { id: string; email: string }
+  > = {
+    traveler: { id: '', email: '' },
+    sender: { id: '', email: '' },
+    other: { id: '', email: '' },
+    unverified: { id: '', email: '' },
+  };
+  const tokens: Record<keyof typeof users, string> = {
+    traveler: '',
+    sender: '',
+    other: '',
+    unverified: '',
+  };
 
   beforeAll(async () => {
-    if (!process.env.DATABASE_URL) {
+    if (!process.env.DATABASE_URL || !process.env.JWT_ACCESS_SECRET) {
       throw new Error(
-        'DATABASE_URL is required. Copy .env.example to .env and start PostgreSQL.',
+        'DATABASE_URL and JWT_ACCESS_SECRET are required for bookings integration tests.',
       );
     }
 
-    prisma = new PrismaService();
-    service = new BookingsService(prisma);
-    await prisma.$connect();
+    const moduleFixture = await Test.createTestingModule({
+      imports: [AppModule],
+    }).compile();
+
+    app = moduleFixture.createNestApplication();
+    app.setGlobalPrefix('api/v1');
+    app.useGlobalPipes(
+      new ValidationPipe({
+        transform: true,
+        whitelist: true,
+        forbidNonWhitelisted: true,
+        forbidUnknownValues: true,
+        transformOptions: { enableImplicitConversion: false },
+      }),
+    );
+    await app.init();
+    prisma = app.get(PrismaService);
+    const jwt = app.get(JwtService);
+
+    for (const kind of Object.keys(users) as (keyof typeof users)[]) {
+      const email = `bookings-${kind}-${randomUUID()}@example.com`;
+      const user = await prisma.user.create({
+        data: {
+          email,
+          identityStatus:
+            kind === 'unverified'
+              ? UserIdentityStatus.UNVERIFIED
+              : UserIdentityStatus.VERIFIED,
+        },
+      });
+      userIds.push(user.id);
+      users[kind] = { id: user.id, email };
+      tokens[kind] = await jwt.signAsync({
+        sub: user.id,
+        email,
+        tokenUse: 'access',
+      });
+    }
   });
 
   afterAll(async () => {
-    if (tripId) {
-      await prisma.booking.deleteMany({ where: { tripId } });
-      await prisma.trip.delete({ where: { id: tripId } });
+    if (prisma) {
+      await prisma.$transaction(async (transaction) => {
+        await transaction.booking.deleteMany({
+          where: { tripId: { in: tripIds } },
+        });
+        await transaction.trip.deleteMany({
+          where: { id: { in: tripIds } },
+        });
+        await transaction.user.deleteMany({
+          where: { id: { in: userIds } },
+        });
+      });
+      await app?.close();
     }
-
-    const userIds = [...senderIds, ...(travelerId ? [travelerId] : [])];
-    if (userIds.length > 0) {
-      await prisma.user.deleteMany({ where: { id: { in: userIds } } });
-    }
-
-    await prisma.$disconnect();
   });
 
-  it('accepts only one concurrent booking when their combined weight exceeds capacity', async () => {
-    const traveler = await prisma.user.create({
-      data: { identityStatus: UserIdentityStatus.VERIFIED },
-    });
-    travelerId = traveler.id;
-
-    const firstSender = await prisma.user.create({
-      data: { identityStatus: UserIdentityStatus.VERIFIED },
-    });
-    senderIds.push(firstSender.id);
-
-    const secondSender = await prisma.user.create({
-      data: { identityStatus: UserIdentityStatus.VERIFIED },
-    });
-    senderIds.push(secondSender.id);
-
+  async function createTrip({
+    travelerId = users.traveler.id,
+    luggageType = LuggageType.HOLD,
+    totalGrams = 10_000,
+    remainingGrams = totalGrams,
+  }: {
+    travelerId?: string;
+    luggageType?: LuggageType;
+    totalGrams?: number;
+    remainingGrams?: number;
+  } = {}) {
+    if (!prisma) {
+      throw new Error(
+        'The bookings integration test database is not initialized.',
+      );
+    }
     const trip = await prisma.trip.create({
       data: {
-        travelerId: traveler.id,
+        travelerId,
         originCity: 'Paris',
-        destinationCity: 'Test City',
-        departureAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1_000),
-        totalGrams: 10_000,
-        remainingGrams: 10_000,
-        luggageType: LuggageType.HOLD,
+        destinationCity: 'Lyon',
+        departureAt: new Date(Date.now() + 48 * 60 * 60 * 1_000),
+        totalGrams,
+        remainingGrams,
+        luggageType,
         pricePerKgCents: 1_000,
         status: TripStatus.PUBLISHED,
       },
     });
-    tripId = trip.id;
+    tripIds.push(trip.id);
+    return trip;
+  }
 
-    const firstBooking = await service.request({
-      tripId: trip.id,
-      senderId: firstSender.id,
-      grams: 6_000,
-    });
-    const secondBooking = await service.request({
-      tripId: trip.id,
-      senderId: secondSender.id,
-      grams: 6_000,
-    });
+  function api() {
+    if (!app) {
+      throw new Error('The bookings integration test app is not initialized.');
+    }
+    return request(app.getHttpServer());
+  }
 
+  function payload(tripId: string, overrides: Record<string, unknown> = {}) {
+    return {
+      tripId,
+      grams: 2_500,
+      items: [
+        {
+          description: 'Livres',
+          category: ParcelCategory.BOOKS,
+          declaredValueCents: 5_000,
+        },
+      ],
+      recipient: {
+        name: 'Alex Destinataire',
+        email: 'alex@example.com',
+      },
+      ...overrides,
+    };
+  }
+
+  function requestBooking(
+    tripId: string,
+    token = tokens.sender,
+    overrides: Record<string, unknown> = {},
+  ) {
+    return api()
+      .post('/api/v1/bookings')
+      .set('Authorization', `Bearer ${token}`)
+      .send(payload(tripId, overrides));
+  }
+
+  it('creates a declared request for verified users without reserving capacity', async () => {
+    if (!prisma) throw new Error('Prisma is not initialized.');
+    const trip = await createTrip();
+
+    await api().post('/api/v1/bookings').send(payload(trip.id)).expect(401);
+    const response = await requestBooking(trip.id).expect(201);
+
+    expect(response.body).toMatchObject({
+      tripId: trip.id,
+      senderId: users.sender.id,
+      grams: 2_500,
+      declaredValueCents: 5_000,
+      status: BookingStatus.REQUESTED,
+      parcelItems: [
+        {
+          description: 'Livres',
+          category: ParcelCategory.BOOKS,
+          declaredValueCents: 5_000,
+        },
+      ],
+      recipient: {
+        name: 'Alex Destinataire',
+        email: 'alex@example.com',
+      },
+    });
+    expect(new Date(response.body.expiresAt).getTime()).toBeGreaterThanOrEqual(
+      Date.now() + 23 * 60 * 60 * 1_000,
+    );
     expect(
       (await prisma.trip.findUniqueOrThrow({ where: { id: trip.id } }))
         .remainingGrams,
-    ).toBe(10_000);
+    ).toBe(trip.totalGrams);
 
-    const results = await Promise.allSettled([
-      service.accept({ bookingId: firstBooking.id, travelerId: traveler.id }),
-      service.accept({ bookingId: secondBooking.id, travelerId: traveler.id }),
+    await requestBooking(trip.id, tokens.sender, {
+      recipient: { name: 'No contact' },
+    }).expect(400);
+    await requestBooking(trip.id, tokens.unverified).expect(403);
+    await requestBooking(trip.id, tokens.sender, {
+      grams: trip.totalGrams + 1,
+    }).expect(409);
+  });
+
+  it('requires a verified traveler and rejects prohibited categories and values over 300 euros', async () => {
+    const unverifiedTrip = await createTrip({
+      travelerId: users.unverified.id,
+    });
+    await requestBooking(unverifiedTrip.id).expect(403);
+
+    const trip = await createTrip();
+    const prohibited = [
+      ParcelCategory.DANGEROUS_LIQUIDS,
+      ParcelCategory.MEDICINES,
+      ParcelCategory.CASH,
+      ParcelCategory.TOBACCO,
+      ParcelCategory.ALCOHOL,
+      ParcelCategory.PERISHABLE_FOOD,
+      ParcelCategory.WEAPONS,
+      ParcelCategory.NARCOTICS,
+      ParcelCategory.COUNTERFEITS,
+      ParcelCategory.SEALED_LETTERS,
+    ];
+    for (const category of prohibited) {
+      await requestBooking(trip.id, tokens.sender, {
+        items: [
+          { description: 'Objet interdit', category, declaredValueCents: 0 },
+        ],
+      }).expect(400);
+    }
+
+    await requestBooking(trip.id, tokens.sender, {
+      items: [
+        {
+          description: 'Batterie',
+          category: ParcelCategory.BATTERIES,
+          declaredValueCents: 0,
+        },
+      ],
+    }).expect(400);
+    await requestBooking(trip.id, tokens.sender, {
+      items: [
+        {
+          description: 'Livres',
+          category: ParcelCategory.BOOKS,
+          declaredValueCents: 15_001,
+        },
+        {
+          description: 'Objet',
+          category: ParcelCategory.OTHER,
+          declaredValueCents: 15_000,
+        },
+      ],
+    }).expect(400);
+
+    const cabinTrip = await createTrip({ luggageType: LuggageType.CABIN });
+    await requestBooking(cabinTrip.id, tokens.sender, {
+      items: [
+        {
+          description: 'Batterie',
+          category: ParcelCategory.BATTERIES,
+          declaredValueCents: 0,
+        },
+      ],
+    }).expect(201);
+  });
+
+  it('limits booking details and actions to participants, and lists sent and received requests', async () => {
+    const trip = await createTrip();
+    const created = await requestBooking(trip.id).expect(201);
+    const id = created.body.id as string;
+
+    const sent = await api()
+      .get('/api/v1/me/bookings/sent')
+      .set('Authorization', `Bearer ${tokens.sender}`)
+      .query({ page: 1, limit: 10 })
+      .expect(200);
+    expect(
+      sent.body.data.map((booking: { id: string }) => booking.id),
+    ).toContain(id);
+
+    const received = await api()
+      .get('/api/v1/me/bookings/received')
+      .set('Authorization', `Bearer ${tokens.traveler}`)
+      .expect(200);
+    expect(
+      received.body.data.map((booking: { id: string }) => booking.id),
+    ).toContain(id);
+
+    await api().get(`/api/v1/bookings/${id}`).expect(401);
+    await api()
+      .get(`/api/v1/bookings/${id}`)
+      .set('Authorization', `Bearer ${tokens.other}`)
+      .expect(403);
+    await api()
+      .post(`/api/v1/bookings/${id}/accept`)
+      .set('Authorization', `Bearer ${tokens.other}`)
+      .expect(403);
+    await api()
+      .post(`/api/v1/bookings/${id}/reject`)
+      .set('Authorization', `Bearer ${tokens.other}`)
+      .expect(403);
+    await api()
+      .post(`/api/v1/bookings/${id}/cancel`)
+      .set('Authorization', `Bearer ${tokens.other}`)
+      .expect(403);
+    await api()
+      .post(`/api/v1/bookings/${id}/accept`)
+      .set('Authorization', `Bearer ${tokens.sender}`)
+      .expect(403);
+    await api()
+      .post(`/api/v1/bookings/${id}/reject`)
+      .set('Authorization', `Bearer ${tokens.sender}`)
+      .expect(403);
+  });
+
+  it('rejects a request without changing capacity and expires unanswered requests after 24 hours', async () => {
+    if (!prisma) throw new Error('Prisma is not initialized.');
+    const trip = await createTrip();
+    const rejected = await requestBooking(trip.id).expect(201);
+
+    await api()
+      .post(`/api/v1/bookings/${rejected.body.id}/reject`)
+      .set('Authorization', `Bearer ${tokens.traveler}`)
+      .expect(200);
+    expect(
+      (
+        await prisma.booking.findUniqueOrThrow({
+          where: { id: rejected.body.id },
+        })
+      ).status,
+    ).toBe(BookingStatus.REJECTED);
+
+    const expired = await requestBooking(trip.id).expect(201);
+    await prisma.booking.update({
+      where: { id: expired.body.id },
+      data: { expiresAt: new Date(Date.now() - 1_000) },
+    });
+    const detail = await api()
+      .get(`/api/v1/bookings/${expired.body.id}`)
+      .set('Authorization', `Bearer ${tokens.sender}`)
+      .expect(200);
+    expect(detail.body.status).toBe(BookingStatus.EXPIRED);
+    await api()
+      .post(`/api/v1/bookings/${expired.body.id}/accept`)
+      .set('Authorization', `Bearer ${tokens.traveler}`)
+      .expect(409);
+    expect(
+      (await prisma.trip.findUniqueOrThrow({ where: { id: trip.id } }))
+        .remainingGrams,
+    ).toBe(trip.totalGrams);
+  });
+
+  it('serializes concurrent acceptances and restores accepted capacity only once on cancellation', async () => {
+    if (!prisma) throw new Error('Prisma is not initialized.');
+    const trip = await createTrip({ totalGrams: 5_000, remainingGrams: 5_000 });
+    const created = await requestBooking(trip.id).expect(201);
+    const id = created.body.id as string;
+
+    const acceptances = await Promise.allSettled([
+      api()
+        .post(`/api/v1/bookings/${id}/accept`)
+        .set('Authorization', `Bearer ${tokens.traveler}`)
+        .expect(200),
+      api()
+        .post(`/api/v1/bookings/${id}/accept`)
+        .set('Authorization', `Bearer ${tokens.traveler}`)
+        .expect(200),
     ]);
-    const fulfilled = results.filter((result) => result.status === 'fulfilled');
-    const rejected = results.filter(
-      (result): result is PromiseRejectedResult => result.status === 'rejected',
-    );
-
-    expect(fulfilled).toHaveLength(1);
-    expect(rejected).toHaveLength(1);
-    expect(rejected[0].reason).toBeInstanceOf(ConflictException);
+    expect(
+      acceptances.filter((result) => result.status === 'fulfilled'),
+    ).toHaveLength(1);
+    expect(
+      acceptances.filter((result) => result.status === 'rejected'),
+    ).toHaveLength(1);
     expect(
       (await prisma.trip.findUniqueOrThrow({ where: { id: trip.id } }))
         .remainingGrams,
-    ).toBe(4_000);
+    ).toBe(2_500);
 
-    const bookings = await prisma.booking.findMany({
-      where: { tripId: trip.id },
-      select: { status: true },
+    const cancellations = await Promise.allSettled([
+      api()
+        .post(`/api/v1/bookings/${id}/cancel`)
+        .set('Authorization', `Bearer ${tokens.sender}`)
+        .expect(200),
+      api()
+        .post(`/api/v1/bookings/${id}/cancel`)
+        .set('Authorization', `Bearer ${tokens.traveler}`)
+        .expect(200),
+    ]);
+    expect(
+      cancellations.filter((result) => result.status === 'fulfilled'),
+    ).toHaveLength(1);
+    expect(
+      cancellations.filter((result) => result.status === 'rejected'),
+    ).toHaveLength(1);
+
+    const finalTrip = await prisma.trip.findUniqueOrThrow({
+      where: { id: trip.id },
     });
-    expect(bookings.map(({ status }) => status).sort()).toEqual(
-      [BookingStatus.ACCEPTED, BookingStatus.REQUESTED].sort(),
-    );
+    const finalBooking = await prisma.booking.findUniqueOrThrow({
+      where: { id },
+    });
+    expect(finalTrip.remainingGrams).toBe(trip.totalGrams);
+    expect(finalBooking.status).toBe(BookingStatus.CANCELLED);
   });
 });

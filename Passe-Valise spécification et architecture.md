@@ -27,7 +27,9 @@ Un même compte peut être voyageur et expéditeur.
 2. L’expéditeur cherche, puis demande des kilos en déclarant le contenu (photos, valeur) et le récepteur.
 3. Le voyageur accepte ou refuse sous 24 h. À l'acceptation, les kilos demandés
    sont décomptés de manière atomique ; une demande en attente ne réserve pas de
-   capacité.
+   capacité. Sans réponse, la demande expire après 24 h. Seuls l'expéditeur et le
+   voyageur peuvent consulter ou modifier leur réservation. L'annulation d'une
+   réservation acceptée restitue les kilos une seule fois, dans la même transaction.
 4. L’expéditeur paie sous 12 h.
 5. À la remise, le voyageur inspecte le colis ouvert, photographie, puis confirme ou refuse.
 6. À l’arrivée, le récepteur vérifie le colis et communique son code à 6 chiffres (ou QR).
@@ -50,6 +52,9 @@ Sorties : `REFUSÉE`, `EXPIRÉE`, `ANNULÉE`, `LITIGE`, `REMBOURSÉE`.
 | Code non saisi | Pas de versement automatique, examen par le support |
 | Valeur déclarée | 300 € maximum au lancement |
 | Poids | Les kilos sont décomptés à l'acceptation dans une transaction conditionnelle ; une demande en attente ne réserve pas de capacité |
+| Demande de réservation | L'expéditeur et le voyageur doivent avoir une identité vérifiée ; contenu déclaré et contact du récepteur obligatoires |
+| Expiration et annulation | Sans réponse sous 24 h, la demande expire ; l'annulation d'une réservation acceptée restitue les kilos atomiquement et une seule fois |
+| Catégories | Refuser les catégories interdites de la section 5 ; les batteries sont interdites en soute |
 
 Ces chiffres sont des hypothèses à tester.
 
@@ -122,9 +127,9 @@ Monolithe modulaire : `auth`, `users`, `trips`, `bookings`, `payments`, `messagi
 | otp\_send\_events | clés hachées de l'adresse et de l'IP, date d'envoi |
 | refresh\_tokens | utilisateur, famille, hash, expiration, rotation, révocation |
 | trips | id, voyageur\_id, départ, arrivée, date\_vol, numéro\_vol, kg\_total, kg\_restants, type, prix\_kg, statut |
-| bookings | id, trip\_id, expéditeur\_id, récepteur\_id, kg, montant, commission, statut, code\_hash, essais |
-| recipients | id, nom, téléphone, email |
-| parcel\_items | id, booking\_id, description, catégorie, valeur, photos |
+| bookings | id, trip\_id, sender\_id, grams, declared\_value\_cents, statut, expires\_at |
+| recipients | id, booking\_id, nom, téléphone, email |
+| parcel\_items | id, booking\_id, description, catégorie, valeur déclarée |
 | payments | id, booking\_id, payment\_intent\_id, transfer\_id, statut |
 | messages | id, booking\_id, auteur\_id, texte, date |
 | reviews | id, booking\_id, auteur\_id, cible\_id, note, texte |
@@ -144,8 +149,10 @@ Montants en centimes, dates en UTC.
 | `POST /api/v1/trips`, `GET /api/v1/trips/search` | Publier et chercher |
 | `GET /api/v1/trips/{id}`, `GET /api/v1/me/trips` | Détail public et trajets du voyageur connecté |
 | `POST /api/v1/trips/{id}/cancel` | Annuler son trajet s'il n'a pas de réservation acceptée |
-| `POST /bookings` | Demander |
-| `POST /bookings/{id}/accept`, `/reject`, `/cancel` | Décider |
+| `POST /api/v1/bookings` | Demander : expéditeur et voyageur vérifiés, kilos, contenu et récepteur déclarés |
+| `GET /api/v1/me/bookings/sent`, `GET /api/v1/me/bookings/received` | Lister les demandes envoyées ou reçues |
+| `GET /api/v1/bookings/{id}` | Consulter une réservation, participants uniquement |
+| `POST /api/v1/bookings/{id}/accept`, `/reject`, `/cancel` | Décider ou annuler, participants uniquement ; kilos décomptés à l'acceptation |
 | `POST /bookings/{id}/pay` | Créer le paiement |
 | `POST /bookings/{id}/pickup` | Inspection et photos |
 | `POST /bookings/{id}/confirm-delivery` | Vérifier le code |

@@ -3,28 +3,74 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
+  NotFoundException,
 } from '@nestjs/common';
-import { BookingStatus, UserIdentityStatus, TripStatus } from '@prisma/client';
+import {
+  BookingStatus,
+  ParcelCategory,
+  Prisma,
+  TripStatus,
+  UserIdentityStatus,
+} from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { BookingExpirationService } from './booking-expiration.service.js';
+import { CreateBookingDto } from './dto/create-booking.dto.js';
+import { ListBookingsDto } from './dto/list-bookings.dto.js';
 
 const MAX_GRAMS = 2_147_483_647;
+const MAX_DECLARED_VALUE_CENTS = 30_000;
+const REQUEST_EXPIRATION_MS = 24 * 60 * 60 * 1_000;
 
-export interface RequestBookingInput {
-  tripId: string;
-  senderId: string;
-  grams: number;
-}
+const BOOKING_INCLUDE = {
+  parcelItems: {
+    select: {
+      id: true,
+      description: true,
+      category: true,
+      declaredValueCents: true,
+    },
+    orderBy: { createdAt: 'asc' },
+  },
+  recipient: {
+    select: { name: true, email: true, phone: true },
+  },
+  trip: {
+    select: {
+      travelerId: true,
+      originCity: true,
+      destinationCity: true,
+      departureAt: true,
+      luggageType: true,
+      pricePerKgCents: true,
+    },
+  },
+} satisfies Prisma.BookingInclude;
 
-export interface AcceptBookingInput {
-  bookingId: string;
-  travelerId: string;
-}
+const ALWAYS_PROHIBITED_CATEGORIES = new Set<ParcelCategory>([
+  ParcelCategory.DANGEROUS_LIQUIDS,
+  ParcelCategory.MEDICINES,
+  ParcelCategory.CASH,
+  ParcelCategory.TOBACCO,
+  ParcelCategory.ALCOHOL,
+  ParcelCategory.PERISHABLE_FOOD,
+  ParcelCategory.WEAPONS,
+  ParcelCategory.NARCOTICS,
+  ParcelCategory.COUNTERFEITS,
+  ParcelCategory.SEALED_LETTERS,
+]);
+
+type BookingWithDetails = Prisma.BookingGetPayload<{
+  include: typeof BOOKING_INCLUDE;
+}>;
 
 @Injectable()
 export class BookingsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly expiration: BookingExpirationService,
+  ) {}
 
-  async request(input: RequestBookingInput) {
+  async request(senderId: string, input: CreateBookingDto) {
     if (
       !Number.isSafeInteger(input.grams) ||
       input.grams <= 0 ||
@@ -32,6 +78,32 @@ export class BookingsService {
     ) {
       throw new BadRequestException('grams must be a positive whole number.');
     }
+    if (!input.recipient.email && !input.recipient.phone) {
+      throw new BadRequestException(
+        'The recipient must have an e-mail address or phone number.',
+      );
+    }
+
+    const declaredValueCents = input.items.reduce(
+      (total, item) => total + item.declaredValueCents,
+      0,
+    );
+    if (declaredValueCents > MAX_DECLARED_VALUE_CENTS) {
+      throw new BadRequestException(
+        'The total declared value cannot exceed 300 euros.',
+      );
+    }
+    if (
+      input.items.some((item) =>
+        ALWAYS_PROHIBITED_CATEGORIES.has(item.category),
+      )
+    ) {
+      throw new BadRequestException(
+        'The declared parcel contains a prohibited category.',
+      );
+    }
+
+    const now = new Date();
 
     return this.prisma.$transaction(async (transaction) => {
       const lockedTrips = await transaction.$queryRaw<Array<{ id: string }>>`
@@ -41,95 +113,185 @@ export class BookingsService {
           AND status = ${TripStatus.PUBLISHED}::"TripStatus"
         FOR SHARE
       `;
-
       if (lockedTrips.length !== 1) {
         throw new ConflictException('The trip is unavailable.');
       }
 
-      const sender = await transaction.user.findUnique({
-        where: { id: input.senderId },
-        select: { identityStatus: true },
-      });
+      const [sender, trip] = await Promise.all([
+        transaction.user.findUnique({
+          where: { id: senderId },
+          select: { identityStatus: true },
+        }),
+        transaction.trip.findUnique({
+          where: { id: input.tripId },
+          select: {
+            travelerId: true,
+            departureAt: true,
+            remainingGrams: true,
+            luggageType: true,
+            status: true,
+            traveler: { select: { identityStatus: true } },
+          },
+        }),
+      ]);
 
       if (!sender || sender.identityStatus !== UserIdentityStatus.VERIFIED) {
         throw new ForbiddenException(
           'Identity verification is required to request a booking.',
         );
       }
-
-      const trip = await transaction.trip.findFirst({
-        where: {
-          id: input.tripId,
-          status: TripStatus.PUBLISHED,
-          travelerId: { not: input.senderId },
-        },
-        select: { id: true },
-      });
-
-      if (!trip) {
+      if (
+        !trip ||
+        trip.status !== TripStatus.PUBLISHED ||
+        trip.travelerId === senderId
+      ) {
         throw new ConflictException('The trip is unavailable.');
       }
+      if (trip.traveler.identityStatus !== UserIdentityStatus.VERIFIED) {
+        throw new ForbiddenException(
+          'The traveler must have verified their identity.',
+        );
+      }
+      if (trip.departureAt <= now) {
+        throw new ConflictException('The trip departure date has passed.');
+      }
+      if (trip.remainingGrams < input.grams) {
+        throw new ConflictException(
+          'The trip does not have enough remaining capacity.',
+        );
+      }
+      if (
+        trip.luggageType === 'HOLD' &&
+        input.items.some((item) => item.category === ParcelCategory.BATTERIES)
+      ) {
+        throw new BadRequestException(
+          'Batteries are prohibited in checked luggage.',
+        );
+      }
 
-      return transaction.booking.create({
+      const booking = await transaction.booking.create({
         data: {
-          tripId: trip.id,
-          senderId: input.senderId,
+          tripId: input.tripId,
+          senderId,
           grams: input.grams,
+          declaredValueCents,
           status: BookingStatus.REQUESTED,
+          expiresAt: new Date(now.getTime() + REQUEST_EXPIRATION_MS),
+          parcelItems: {
+            create: input.items.map((item) => ({
+              description: item.description,
+              category: item.category,
+              declaredValueCents: item.declaredValueCents,
+            })),
+          },
+          recipient: {
+            create: {
+              name: input.recipient.name,
+              email: input.recipient.email,
+              phone: input.recipient.phone,
+            },
+          },
         },
+        include: BOOKING_INCLUDE,
       });
+
+      return this.toParticipantView(booking);
     });
   }
 
-  async accept(input: AcceptBookingInput) {
-    return this.prisma.$transaction(
+  async findSent(senderId: string, pagination: ListBookingsDto) {
+    await this.expiration.expireSentBookingsIfDue(senderId);
+    const where: Prisma.BookingWhereInput = { senderId };
+    return this.findPage(where, pagination);
+  }
+
+  async findReceived(travelerId: string, pagination: ListBookingsDto) {
+    await this.expiration.expireReceivedBookingsIfDue(travelerId);
+    const where: Prisma.BookingWhereInput = { trip: { travelerId } };
+    return this.findPage(where, pagination);
+  }
+
+  async findById(id: string, userId: string) {
+    await this.expiration.expireBookingIfDue(id);
+    const booking = await this.prisma.booking.findUnique({
+      where: { id },
+      include: BOOKING_INCLUDE,
+    });
+
+    if (!booking) {
+      throw new NotFoundException('Booking not found.');
+    }
+    this.assertParticipant(booking, userId);
+    return this.toParticipantView(booking);
+  }
+
+  async accept(id: string, travelerId: string) {
+    await this.expiration.expireBookingIfDue(id);
+
+    const booking = await this.prisma.$transaction(
       async (transaction) => {
-        const request = await transaction.booking.findUnique({
-          where: { id: input.bookingId },
+        const initial = await transaction.booking.findUnique({
+          where: { id },
           select: { tripId: true },
         });
-
-        if (!request) {
-          throw new ForbiddenException(
-            'Only the trip traveler can accept this booking.',
-          );
+        if (!initial) {
+          throw new NotFoundException('Booking not found.');
         }
 
-        await transaction.$queryRaw<Array<{ id: string }>>`
-          SELECT id
-          FROM trips
-          WHERE id = ${request.tripId}::uuid
-          FOR UPDATE
-        `;
+        await this.lockTrip(transaction, initial.tripId);
 
-        const booking = await transaction.booking.findUnique({
-          where: { id: input.bookingId },
-          select: {
-            id: true,
-            grams: true,
-            status: true,
-            tripId: true,
-            trip: { select: { travelerId: true } },
+        const current = await transaction.booking.findUnique({
+          where: { id },
+          include: {
+            trip: {
+              select: {
+                travelerId: true,
+                status: true,
+                remainingGrams: true,
+                traveler: { select: { identityStatus: true } },
+              },
+            },
+            sender: { select: { identityStatus: true } },
           },
         });
-
-        if (!booking || booking.trip.travelerId !== input.travelerId) {
+        if (!current) {
+          throw new NotFoundException('Booking not found.');
+        }
+        if (current.trip.travelerId !== travelerId) {
           throw new ForbiddenException(
             'Only the trip traveler can accept this booking.',
           );
         }
-
-        if (booking.status !== BookingStatus.REQUESTED) {
-          throw new ConflictException(
-            'The booking is no longer awaiting a decision.',
+        if (
+          current.trip.traveler.identityStatus !==
+            UserIdentityStatus.VERIFIED ||
+          current.sender.identityStatus !== UserIdentityStatus.VERIFIED
+        ) {
+          throw new ForbiddenException(
+            'Both the traveler and sender must have verified their identity.',
           );
+        }
+        if (current.status !== BookingStatus.REQUESTED) {
+          throw new ConflictException(
+            'Only a pending booking can be accepted.',
+          );
+        }
+        if (current.expiresAt <= new Date()) {
+          await transaction.booking.updateMany({
+            where: { id, status: BookingStatus.REQUESTED },
+            data: { status: BookingStatus.EXPIRED },
+          });
+          return null;
         }
 
         const claimed = await transaction.booking.updateMany({
-          where: { id: booking.id, status: BookingStatus.REQUESTED },
+          where: {
+            id,
+            status: BookingStatus.REQUESTED,
+            expiresAt: { gt: new Date() },
+          },
           data: { status: BookingStatus.ACCEPTED },
         });
-
         if (claimed.count !== 1) {
           throw new ConflictException(
             'The booking is no longer awaiting a decision.',
@@ -138,14 +300,13 @@ export class BookingsService {
 
         const capacity = await transaction.trip.updateMany({
           where: {
-            id: booking.tripId,
-            travelerId: input.travelerId,
+            id: current.tripId,
+            travelerId,
             status: TripStatus.PUBLISHED,
-            remainingGrams: { gte: booking.grams },
+            remainingGrams: { gte: current.grams },
           },
-          data: { remainingGrams: { decrement: booking.grams } },
+          data: { remainingGrams: { decrement: current.grams } },
         });
-
         if (capacity.count !== 1) {
           throw new ConflictException(
             'The trip is unavailable or does not have enough capacity.',
@@ -153,10 +314,239 @@ export class BookingsService {
         }
 
         return transaction.booking.findUniqueOrThrow({
-          where: { id: booking.id },
+          where: { id },
+          include: BOOKING_INCLUDE,
         });
       },
       { maxWait: 10_000, timeout: 10_000 },
     );
+
+    if (!booking) {
+      throw new ConflictException(
+        'The booking expired before it was accepted.',
+      );
+    }
+    return this.toParticipantView(booking);
+  }
+
+  async reject(id: string, travelerId: string) {
+    await this.expiration.expireBookingIfDue(id);
+
+    const booking = await this.prisma.$transaction(
+      async (transaction) => {
+        const initial = await transaction.booking.findUnique({
+          where: { id },
+          select: { tripId: true },
+        });
+        if (!initial) {
+          throw new NotFoundException('Booking not found.');
+        }
+
+        await this.lockTrip(transaction, initial.tripId);
+
+        const current = await transaction.booking.findUnique({
+          where: { id },
+          include: { trip: { select: { travelerId: true } } },
+        });
+        if (!current) {
+          throw new NotFoundException('Booking not found.');
+        }
+        if (current.trip.travelerId !== travelerId) {
+          throw new ForbiddenException(
+            'Only the trip traveler can reject this booking.',
+          );
+        }
+        if (current.status !== BookingStatus.REQUESTED) {
+          throw new ConflictException(
+            'Only a pending booking can be rejected.',
+          );
+        }
+        if (current.expiresAt <= new Date()) {
+          await transaction.booking.updateMany({
+            where: { id, status: BookingStatus.REQUESTED },
+            data: { status: BookingStatus.EXPIRED },
+          });
+          return null;
+        }
+
+        const rejected = await transaction.booking.updateMany({
+          where: {
+            id,
+            status: BookingStatus.REQUESTED,
+            expiresAt: { gt: new Date() },
+          },
+          data: { status: BookingStatus.REJECTED },
+        });
+        if (rejected.count !== 1) {
+          throw new ConflictException(
+            'The booking is no longer awaiting a decision.',
+          );
+        }
+        return transaction.booking.findUniqueOrThrow({
+          where: { id },
+          include: BOOKING_INCLUDE,
+        });
+      },
+      { maxWait: 10_000, timeout: 10_000 },
+    );
+
+    if (!booking) {
+      throw new ConflictException(
+        'The booking expired before it was rejected.',
+      );
+    }
+    return this.toParticipantView(booking);
+  }
+
+  async cancel(id: string, userId: string) {
+    await this.expiration.expireBookingIfDue(id);
+
+    const booking = await this.prisma.$transaction(
+      async (transaction) => {
+        const initial = await transaction.booking.findUnique({
+          where: { id },
+          select: { tripId: true },
+        });
+        if (!initial) {
+          throw new NotFoundException('Booking not found.');
+        }
+
+        await this.lockTrip(transaction, initial.tripId);
+
+        const current = await transaction.booking.findUnique({
+          where: { id },
+          include: {
+            trip: {
+              select: { travelerId: true, totalGrams: true },
+            },
+          },
+        });
+        if (!current) {
+          throw new NotFoundException('Booking not found.');
+        }
+        this.assertParticipant(current, userId);
+        if (
+          current.status !== BookingStatus.REQUESTED &&
+          current.status !== BookingStatus.ACCEPTED
+        ) {
+          throw new ConflictException(
+            'Only a pending or accepted booking can be cancelled.',
+          );
+        }
+        if (
+          current.status === BookingStatus.REQUESTED &&
+          current.expiresAt <= new Date()
+        ) {
+          await transaction.booking.updateMany({
+            where: { id, status: BookingStatus.REQUESTED },
+            data: { status: BookingStatus.EXPIRED },
+          });
+          return null;
+        }
+
+        const cancelled = await transaction.booking.updateMany({
+          where: {
+            id,
+            status: current.status,
+            ...(current.status === BookingStatus.REQUESTED
+              ? { expiresAt: { gt: new Date() } }
+              : {}),
+          },
+          data: { status: BookingStatus.CANCELLED },
+        });
+        if (cancelled.count !== 1) {
+          throw new ConflictException(
+            'The booking can no longer be cancelled.',
+          );
+        }
+
+        if (current.status === BookingStatus.ACCEPTED) {
+          const restored = await transaction.trip.updateMany({
+            where: {
+              id: current.tripId,
+              remainingGrams: {
+                lte: current.trip.totalGrams - current.grams,
+              },
+            },
+            data: { remainingGrams: { increment: current.grams } },
+          });
+          if (restored.count !== 1) {
+            throw new ConflictException(
+              'The trip capacity could not be restored safely.',
+            );
+          }
+        }
+
+        return transaction.booking.findUniqueOrThrow({
+          where: { id },
+          include: BOOKING_INCLUDE,
+        });
+      },
+      { maxWait: 10_000, timeout: 10_000 },
+    );
+
+    if (!booking) {
+      throw new ConflictException(
+        'The booking expired before it was cancelled.',
+      );
+    }
+    return this.toParticipantView(booking);
+  }
+
+  private async findPage(
+    where: Prisma.BookingWhereInput,
+    pagination: ListBookingsDto,
+  ) {
+    const skip = (pagination.page - 1) * pagination.limit;
+    const [total, bookings] = await this.prisma.$transaction([
+      this.prisma.booking.count({ where }),
+      this.prisma.booking.findMany({
+        where,
+        include: BOOKING_INCLUDE,
+        orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+        skip,
+        take: pagination.limit,
+      }),
+    ]);
+
+    return {
+      data: bookings.map((booking) => this.toParticipantView(booking)),
+      pagination: {
+        page: pagination.page,
+        limit: pagination.limit,
+        total,
+        totalPages: Math.ceil(total / pagination.limit),
+      },
+    };
+  }
+
+  private assertParticipant(
+    booking: Pick<BookingWithDetails, 'senderId'> & {
+      trip: Pick<BookingWithDetails['trip'], 'travelerId'>;
+    },
+    userId: string,
+  ): void {
+    if (booking.senderId !== userId && booking.trip.travelerId !== userId) {
+      throw new ForbiddenException(
+        'Only the booking participants can access this booking.',
+      );
+    }
+  }
+
+  private toParticipantView(booking: BookingWithDetails) {
+    const { travelerId: _travelerId, ...trip } = booking.trip;
+    return { ...booking, trip };
+  }
+
+  private async lockTrip(
+    transaction: Prisma.TransactionClient,
+    tripId: string,
+  ): Promise<void> {
+    await transaction.$queryRaw<Array<{ id: string }>>`
+      SELECT id
+      FROM trips
+      WHERE id = ${tripId}::uuid
+      FOR UPDATE
+    `;
   }
 }
