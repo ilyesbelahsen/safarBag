@@ -1,0 +1,92 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserIdentityStatus {
+  UNVERIFIED
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+enum TripStatus {
+  DRAFT
+  PUBLISHED
+  PAUSED
+  CANCELLED
+  COMPLETED
+}
+
+enum LuggageType {
+  HOLD
+  CABIN
+}
+
+enum BookingStatus {
+  REQUESTED
+  ACCEPTED
+  PAID
+  PICKED_UP
+  DELIVERED
+  TRANSFERRED
+  CLOSED
+  REJECTED
+  EXPIRED
+  CANCELLED
+  DISPUTED
+  REFUNDED
+}
+
+model User {
+  id             String             @id @default(uuid()) @db.Uuid
+  identityStatus UserIdentityStatus @default(UNVERIFIED) @map("identity_status")
+  createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+  trips          Trip[]             @relation("TravelerTrips")
+  bookings       Booking[]          @relation("SenderBookings")
+
+  @@map("users")
+}
+
+model Trip {
+  id              String      @id @default(uuid()) @db.Uuid
+  travelerId      String      @map("traveler_id") @db.Uuid
+  originCity      String      @map("origin_city") @db.VarChar(120)
+  destinationCity String      @map("destination_city") @db.VarChar(120)
+  departureAt     DateTime    @map("departure_at") @db.Timestamptz(3)
+  flightNumber    String?     @map("flight_number") @db.VarChar(20)
+  totalGrams      Int         @map("total_grams")
+  remainingGrams  Int         @map("remaining_grams")
+  luggageType     LuggageType @map("luggage_type")
+  pricePerKgCents Int         @map("price_per_kg_cents")
+  status          TripStatus  @default(DRAFT)
+  createdAt       DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+  traveler        User        @relation("TravelerTrips", fields: [travelerId], references: [id], onDelete: Restrict)
+  bookings        Booking[]
+
+  @@index([status, departureAt])
+  @@index([travelerId, status])
+  @@map("trips")
+}
+
+model Booking {
+  id        String        @id @default(uuid()) @db.Uuid
+  tripId    String        @map("trip_id") @db.Uuid
+  senderId  String        @map("sender_id") @db.Uuid
+  grams     Int
+  status    BookingStatus @default(REQUESTED)
+  createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  trip      Trip          @relation(fields: [tripId], references: [id], onDelete: Restrict)
+  sender    User          @relation("SenderBookings", fields: [senderId], references: [id], onDelete: Restrict)
+
+  @@index([tripId, status])
+  @@index([senderId, createdAt])
+  @@map("bookings")
+}

@@ -1,0 +1,176 @@
+# Passe-Valise : spécification et architecture
+
+Version 1.0, 25 décembre 2026. « Passe-Valise » est un nom de travail, à vérifier avant usage.
+
+## 1. Vision et périmètre
+
+Une place de marché qui relie un voyageur disposant de kilos libres à un expéditeur, au profit d’un récepteur. Promesse : **« Vos affaires voyagent avec quelqu’un de confiance. »**
+
+**MVP** : un seul corridor (par exemple France vers un pays choisi), en français et en anglais, en euros, particuliers majeurs uniquement.
+
+**Hors MVP** : suivi de vol automatique, réservation instantanée, comptes professionnels, assurance intégrée, plusieurs devises.
+
+## 2. Rôles
+
+| Rôle | Actions | Accès |
+| --- | --- | --- |
+| Voyageur | Publie un trajet, accepte, inspecte, transporte, est payé | Application, identité vérifiée |
+| Expéditeur | Cherche, réserve, déclare, paie, suit | Application, identité vérifiée |
+| Récepteur | Confirme la réception | Lien web sécurisé, application facultative |
+| Administrateur | Modère, vérifie, arbitre les litiges | Back-office web |
+
+Un même compte peut être voyageur et expéditeur.
+
+## 3. Parcours et états
+
+1. Le voyageur publie : villes, date, numéro de vol, kilos, type (soute ou cabine), prix au kilo, catégories acceptées, lieux de remise.
+2. L’expéditeur cherche, puis demande des kilos en déclarant le contenu (photos, valeur) et le récepteur.
+3. Le voyageur accepte ou refuse sous 24 h.
+4. L’expéditeur paie sous 12 h.
+5. À la remise, le voyageur inspecte le colis ouvert, photographie, puis confirme ou refuse.
+6. À l’arrivée, le récepteur vérifie le colis et communique son code à 6 chiffres (ou QR).
+7. La validation déclenche le versement, puis chacun laisse un avis.
+
+`DEMANDÉE → ACCEPTÉE → PAYÉE → PRISE_EN_CHARGE → LIVRÉE → VERSÉE → CLOSE`
+
+Sorties : `REFUSÉE`, `EXPIRÉE`, `ANNULÉE`, `LITIGE`, `REMBOURSÉE`.
+
+## 4. Règles métier
+
+| Sujet | Règle proposée |
+| --- | --- |
+| Commission | 15 % ajoutés au prix, payés par l’expéditeur |
+| Date de vol | 75 jours maximum après le paiement |
+| Annulation par l’expéditeur | Plus de 48 h avant la remise : remboursement hors commission. Ensuite : 50 % du prix au voyageur |
+| Annulation par le voyageur ou vol annulé | Remboursement intégral |
+| Refus à l’inspection | Remboursement intégral, motif obligatoire |
+| Récepteur absent | Relances, puis litige après 72 h |
+| Code non saisi | Pas de versement automatique, examen par le support |
+| Valeur déclarée | 300 € maximum au lancement |
+| Poids | La somme des réservations ne dépasse jamais les kilos publiés |
+
+Ces chiffres sont des hypothèses à tester.
+
+## 5. Confiance et conformité
+
+- Identité vérifiée (pièce et selfie) avant toute publication ou réservation.
+- Interdits : liquides dangereux, batteries en soute, médicaments, espèces, tabac, alcool, denrées périssables, armes, stupéfiants, contrefaçons, plis fermés non inspectables.
+- Le voyageur peut toujours refuser. Une case rappelle qu’il répond de ses bagages devant la douane.
+- Messagerie interne, signalement, blocage, suppression de compte dans l’application.
+- RGPD : consentement, durée de conservation limitée, pièces d’identité conservées chez le prestataire de vérification.
+
+**À valider par un juriste avant lancement** : légalité sur le corridor, douanes, conditions des compagnies aériennes, assurance, statut de la plateforme, obligations fiscales de déclaration des vendeurs.
+
+## 6. Expérience et identité visuelle
+
+**Ton** : chaleureux, simple, rassurant, au vouvoiement. Une action principale par écran.
+
+| Élément | Choix |
+| --- | --- |
+| Couleur principale | Corail `#E8603C`, texte foncé sur les boutons |
+| Secondaire | Bleu nuit `#1F2A44` |
+| Fond | Crème `#FFF8F1` |
+| Succès | Vert `#2E8B6A` |
+| Police | Nunito, corps 16 pt minimum |
+| Formes | Cartes arrondies (16 pt), illustrations sobres, mode sombre |
+
+**Navigation** : Rechercher, Publier, Mes envois et trajets, Messages, Profil.
+
+| Écran | Contenu essentiel |
+| --- | --- |
+| Accueil | « D’où à où ? », date, poids, trajets récents |
+| Résultats | Carte voyageur : photo, note, badge vérifié, date, kilos, prix |
+| Détail du trajet | Règles, lieux de remise, avis, bouton « Demander » |
+| Réservation | Trois étapes : colis, récepteur, récapitulatif |
+| Suivi | Frise des états et prochaine action |
+| Publication | Formulaire en quatre étapes avec prix conseillé |
+
+Accessibilité : contraste AA, cibles de 44 pt, lecteur d’écran, états jamais signalés par la seule couleur.
+
+## 7. Architecture technique
+
+```
+App Flutter (iOS, Android)    Web récepteur et admin
+            \                  /
+             API REST (NestJS, HTTPS)
+     /          |           |            \
+PostgreSQL   Redis     Stockage S3   Services externes
+             (files)    (photos)    Stripe, FCM, e-mail, SMS
+```
+
+Monolithe modulaire : `auth`, `users`, `trips`, `bookings`, `payments`, `messaging`, `reviews`, `notifications`, `disputes`, `admin`.
+
+| Couche | Choix |
+| --- | --- |
+| Mobile | Flutter, Riverpod, go\_router |
+| Web | Next.js |
+| API | NestJS (TypeScript), Prisma, documentation OpenAPI |
+| Données | PostgreSQL, Redis et BullMQ |
+| Paiement et identité | Stripe Connect et Stripe Identity |
+| Hébergement | Conteneurs dans une région européenne |
+| Qualité | GitHub Actions, tests, Sentry, journaux structurés |
+
+## 8. Modèle de données
+
+| Table | Champs principaux |
+| --- | --- |
+| users | id, nom, email, téléphone, statut\_identité, stripe\_account\_id |
+| trips | id, voyageur\_id, départ, arrivée, date\_vol, numéro\_vol, kg\_total, kg\_restants, type, prix\_kg, statut |
+| bookings | id, trip\_id, expéditeur\_id, récepteur\_id, kg, montant, commission, statut, code\_hash, essais |
+| recipients | id, nom, téléphone, email |
+| parcel\_items | id, booking\_id, description, catégorie, valeur, photos |
+| payments | id, booking\_id, payment\_intent\_id, transfer\_id, statut |
+| messages | id, booking\_id, auteur\_id, texte, date |
+| reviews | id, booking\_id, auteur\_id, cible\_id, note, texte |
+| disputes | id, booking\_id, motif, preuves, décision |
+| audit\_log | id, acteur, action, objet, date |
+
+Montants en centimes, dates en UTC.
+
+## 9. API principale
+
+| Route | Rôle |
+| --- | --- |
+| `POST /auth/otp`, `POST /auth/verify` | Connexion par code |
+| `POST /identity/session` | Vérification d’identité |
+| `POST /trips`, `GET /trips/search` | Publier et chercher |
+| `POST /bookings` | Demander |
+| `POST /bookings/{id}/accept`, `/reject`, `/cancel` | Décider |
+| `POST /bookings/{id}/pay` | Créer le paiement |
+| `POST /bookings/{id}/pickup` | Inspection et photos |
+| `POST /bookings/{id}/confirm-delivery` | Vérifier le code |
+| `GET`, `POST /bookings/{id}/messages` | Messagerie |
+| `POST /bookings/{id}/reviews`, `/disputes` | Avis et litiges |
+| `POST /webhooks/stripe` | Événements de paiement |
+
+## 10. Paiement et sécurité
+
+- Paiement avec 3-D Secure, encaissé par la plateforme, puis transfert au voyageur après validation (modèle « separate charges and transfers »).
+- Stripe limite la rétention des fonds en versement manuel à [90 jours dans la plupart des pays](https://docs.stripe.com/connect/manual-payouts). Faire confirmer le montage retenu par Stripe et un juriste.
+- Les voyageurs doivent résider dans un pays pris en charge par Stripe Connect : à vérifier pour le corridor.
+- Webhooks signés et traitements idempotents. La réservation des kilos est une transaction avec verrou.
+- Code haché, à usage unique, 5 essais maximum. Le voyageur le saisit sur place.
+- Jetons courts avec rotation, contrôle d’accès par réservation, limitation de débit, chiffrement, double authentification pour l’administration.
+
+## 11. Exigences non fonctionnelles
+
+- Réponse de l’API sous 500 ms pour 95 % des requêtes.
+- Disponibilité visée de 99,5 %, sauvegarde quotidienne avec test de restauration.
+- Android et iOS : versions à fixer selon le public du corridor.
+
+## 12. Feuille de route
+
+Estimation indicative pour un développeur à plein temps.
+
+| Phase | Durée | Livrable |
+| --- | --- | --- |
+| 0. Validation | 3 semaines | Entretiens, avis juridique, maquettes |
+| 1. Socle | 3 semaines | Comptes, identité, design system |
+| 2. Mise en relation | 4 semaines | Trajets, recherche, réservation, messages |
+| 3. Transaction | 4 semaines | Paiement, inspection, code, litiges |
+| 4. Finition | 3 semaines | Avis, back-office, tests, sécurité |
+| 5. Bêta et stores | 3 semaines | 30 à 50 utilisateurs, publication |
+
+**Indicateurs** : trajets publiés, demandes acceptées, livraisons validées, taux de litige, utilisateurs qui reviennent.
+
+**Critère de sortie du MVP** : un envoi complet réussit, et chaque annulation, refus et litige aboutit au bon remboursement.

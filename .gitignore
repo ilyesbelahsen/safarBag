@@ -1,0 +1,6 @@
+node_modules/
+apps/api/.env
+apps/api/dist/
+apps/api/coverage/
+apps/api/*.tsbuildinfo
+.github/modernize/.runtime/
