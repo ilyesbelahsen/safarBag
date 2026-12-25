@@ -1,0 +1,428 @@
+import 'dotenv/config';
+import { ValidationPipe } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import {
+  BookingStatus,
+  LuggageType,
+  TripStatus,
+  UserIdentityStatus,
+} from '@prisma/client';
+import { JwtService } from '@nestjs/jwt';
+import { randomUUID } from 'node:crypto';
+import request from 'supertest';
+import type { App } from 'supertest/types.js';
+import { AppModule } from '../src/app.module.js';
+import type { AuthenticatedUser } from '../src/auth/authenticated-request.js';
+import { BookingsService } from '../src/bookings/bookings.service.js';
+import { PrismaService } from '../src/prisma/prisma.service.js';
+
+describe('Trips API (PostgreSQL)', () => {
+  let app: import('@nestjs/common').INestApplication<App> | undefined;
+  let prisma: PrismaService | undefined;
+  let jwt: JwtService | undefined;
+  let bookings: BookingsService | undefined;
+  const userIds: string[] = [];
+  const tripIds: string[] = [];
+  const verifiedTripIds: string[] = [];
+  const users: Record<'verified' | 'unverified' | 'other', AuthenticatedUser> =
+    {
+      verified: { id: '', email: '' },
+      unverified: { id: '', email: '' },
+      other: { id: '', email: '' },
+    };
+  const tokens: Record<'verified' | 'unverified' | 'other', string> = {
+    verified: '',
+    unverified: '',
+    other: '',
+  };
+
+  beforeAll(async () => {
+    if (!process.env.DATABASE_URL || !process.env.JWT_ACCESS_SECRET) {
+      throw new Error(
+        'DATABASE_URL and JWT_ACCESS_SECRET are required for trips integration tests.',
+      );
+    }
+
+    const moduleFixture = await Test.createTestingModule({
+      imports: [AppModule],
+    }).compile();
+
+    app = moduleFixture.createNestApplication();
+    app.setGlobalPrefix('api/v1');
+    app.useGlobalPipes(
+      new ValidationPipe({
+        transform: true,
+        whitelist: true,
+        forbidNonWhitelisted: true,
+        forbidUnknownValues: true,
+        transformOptions: { enableImplicitConversion: false },
+      }),
+    );
+    await app.init();
+    prisma = app.get(PrismaService);
+    jwt = app.get(JwtService);
+    bookings = app.get(BookingsService);
+
+    for (const kind of ['verified', 'unverified', 'other'] as const) {
+      const email = `trips-${kind}-${randomUUID()}@example.com`;
+      const user = await prisma.user.create({
+        data: {
+          email,
+          identityStatus:
+            kind === 'unverified'
+              ? UserIdentityStatus.UNVERIFIED
+              : UserIdentityStatus.VERIFIED,
+        },
+      });
+      userIds.push(user.id);
+      users[kind] = { id: user.id, email };
+      tokens[kind] = await jwt.signAsync({
+        sub: user.id,
+        email,
+        tokenUse: 'access',
+      });
+    }
+  });
+
+  afterAll(async () => {
+    if (prisma) {
+      await prisma.$transaction(async (transaction) => {
+        await transaction.booking.deleteMany({
+          where: { tripId: { in: tripIds } },
+        });
+        await transaction.trip.deleteMany({
+          where: { id: { in: tripIds } },
+        });
+        await transaction.user.deleteMany({
+          where: { id: { in: userIds } },
+        });
+      });
+      await app?.close();
+    }
+  });
+
+  async function createTrip(
+    travelerId = users.verified.id,
+    overrides: {
+      originCity?: string;
+      destinationCity?: string;
+      departureAt?: Date;
+      totalGrams?: number;
+      remainingGrams?: number;
+      status?: TripStatus;
+      pricePerKgCents?: number;
+    } = {},
+  ) {
+    if (!prisma) {
+      throw new Error(
+        'The trips integration test database is not initialized.',
+      );
+    }
+
+    const trip = await prisma.trip.create({
+      data: {
+        travelerId,
+        originCity: overrides.originCity ?? 'Paris',
+        destinationCity: overrides.destinationCity ?? 'Lyon',
+        departureAt:
+          overrides.departureAt ??
+          new Date(Date.now() + 2 * 24 * 60 * 60 * 1_000),
+        totalGrams: overrides.totalGrams ?? 10_000,
+        remainingGrams: overrides.remainingGrams ?? 10_000,
+        luggageType: LuggageType.HOLD,
+        pricePerKgCents: overrides.pricePerKgCents ?? 1_000,
+        status: overrides.status ?? TripStatus.PUBLISHED,
+      },
+    });
+    tripIds.push(trip.id);
+    if (travelerId === users.verified.id) {
+      verifiedTripIds.push(trip.id);
+    }
+    return trip;
+  }
+
+  function api() {
+    if (!app) {
+      throw new Error('The trips integration test app is not initialized.');
+    }
+    return request(app.getHttpServer());
+  }
+
+  it('requires authentication and verified identity to publish a valid trip', async () => {
+    const departureAt = new Date(
+      Date.now() + 48 * 60 * 60 * 1_000,
+    ).toISOString();
+    const payload = {
+      originCity: '  Paris ',
+      destinationCity: 'Lyon',
+      departureAt,
+      totalGrams: 12_500,
+      luggageType: LuggageType.HOLD,
+      pricePerKgCents: 1_250,
+    };
+
+    await api().post('/api/v1/trips').send(payload).expect(401);
+    await api()
+      .post('/api/v1/trips')
+      .set('Authorization', `Bearer ${tokens.unverified}`)
+      .send(payload)
+      .expect(403);
+
+    const response = await api()
+      .post('/api/v1/trips')
+      .set('Authorization', `Bearer ${tokens.verified}`)
+      .send(payload)
+      .expect(201);
+
+    tripIds.push(response.body.id);
+    verifiedTripIds.push(response.body.id);
+    expect(response.body).toMatchObject({
+      travelerId: users.verified.id,
+      originCity: 'Paris',
+      destinationCity: 'Lyon',
+      totalGrams: 12_500,
+      remainingGrams: 12_500,
+      luggageType: LuggageType.HOLD,
+      pricePerKgCents: 1_250,
+      status: TripStatus.PUBLISHED,
+    });
+
+    await api()
+      .post('/api/v1/trips')
+      .set('Authorization', `Bearer ${tokens.verified}`)
+      .send({ ...payload, departureAt: '2000-01-01T00:00:00.000Z' })
+      .expect(400);
+    await api()
+      .post('/api/v1/trips')
+      .set('Authorization', `Bearer ${tokens.verified}`)
+      .send({ ...payload, departureAt: '2030-01-01T00:00:00' })
+      .expect(400);
+    await api()
+      .post('/api/v1/trips')
+      .set('Authorization', `Bearer ${tokens.verified}`)
+      .send({ ...payload, totalGrams: -1 })
+      .expect(400);
+    await api()
+      .post('/api/v1/trips')
+      .set('Authorization', `Bearer ${tokens.verified}`)
+      .send({ ...payload, pricePerKgCents: -1 })
+      .expect(400);
+    await api()
+      .post('/api/v1/trips')
+      .set('Authorization', `Bearer ${tokens.verified}`)
+      .send({ ...payload, totalGrams: 0 })
+      .expect(400);
+  });
+
+  it('searches published trips with filters and pagination without exposing personal data', async () => {
+    const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1_000);
+    const date = tomorrow.toISOString().slice(0, 10);
+    const departureAt = new Date(`${date}T12:00:00.000Z`);
+
+    const first = await createTrip(users.verified.id, {
+      departureAt,
+      totalGrams: 15_000,
+      remainingGrams: 8_000,
+    });
+    const second = await createTrip(users.other.id, {
+      departureAt: new Date(departureAt.getTime() + 60_000),
+      totalGrams: 15_000,
+      remainingGrams: 7_000,
+    });
+    await createTrip(users.other.id, {
+      destinationCity: 'Marseille',
+      departureAt,
+      remainingGrams: 9_000,
+    });
+    await createTrip(users.other.id, {
+      departureAt,
+      remainingGrams: 4_000,
+    });
+    await createTrip(users.other.id, {
+      departureAt,
+      remainingGrams: 9_000,
+      status: TripStatus.CANCELLED,
+    });
+
+    const firstPage = await api()
+      .get('/api/v1/trips/search')
+      .query({
+        departure: 'paris',
+        arrival: 'lyon',
+        date,
+        grams: 5_000,
+        page: 1,
+        limit: 1,
+      })
+      .expect(200);
+
+    expect(firstPage.body.pagination).toEqual({
+      page: 1,
+      limit: 1,
+      total: 2,
+      totalPages: 2,
+    });
+    expect(firstPage.body.data).toHaveLength(1);
+    expect(firstPage.body.data[0].id).toBe(first.id);
+    expect(Object.keys(firstPage.body.data[0]).sort()).toEqual(
+      [
+        'id',
+        'originCity',
+        'destinationCity',
+        'departureAt',
+        'flightNumber',
+        'totalGrams',
+        'remainingGrams',
+        'luggageType',
+        'pricePerKgCents',
+        'status',
+      ].sort(),
+    );
+    expect(firstPage.body.data[0]).not.toHaveProperty('travelerId');
+    expect(firstPage.body.data[0]).not.toHaveProperty('email');
+    expect(firstPage.body.data[0]).not.toHaveProperty('identityStatus');
+
+    const secondPage = await api()
+      .get('/api/v1/trips/search')
+      .query({
+        departure: 'Paris',
+        arrival: 'Lyon',
+        date,
+        grams: 5_000,
+        page: 2,
+        limit: 1,
+      })
+      .expect(200);
+    expect(secondPage.body.data).toHaveLength(1);
+    expect(secondPage.body.data[0].id).toBe(second.id);
+
+    await api().get('/api/v1/trips/search').query({ page: 0 }).expect(400);
+  });
+
+  it('returns public trip details and only the authenticated user’s own trips', async () => {
+    const ownTrip = await createTrip(users.verified.id);
+    await createTrip(users.other.id);
+
+    const detail = await api().get(`/api/v1/trips/${ownTrip.id}`).expect(200);
+    expect(detail.body.id).toBe(ownTrip.id);
+    expect(detail.body).not.toHaveProperty('travelerId');
+    expect(detail.body).not.toHaveProperty('email');
+    expect(detail.body).not.toHaveProperty('identityStatus');
+
+    await api().get('/api/v1/trips/not-a-uuid').expect(400);
+    await api().get('/api/v1/me/trips').expect(401);
+
+    const myTrips = await api()
+      .get('/api/v1/me/trips')
+      .set('Authorization', `Bearer ${tokens.verified}`)
+      .expect(200);
+    expect(myTrips.body.map((trip: { id: string }) => trip.id).sort()).toEqual(
+      [...verifiedTripIds].sort(),
+    );
+  });
+
+  it('allows only the owner to cancel a trip without an accepted booking', async () => {
+    if (!prisma) {
+      throw new Error(
+        'The trips integration test database is not initialized.',
+      );
+    }
+
+    const cancellable = await createTrip(users.verified.id);
+    const pendingBooking = await prisma.booking.create({
+      data: {
+        tripId: cancellable.id,
+        senderId: users.other.id,
+        grams: 2_000,
+        status: BookingStatus.REQUESTED,
+      },
+    });
+    await api()
+      .post(`/api/v1/trips/${cancellable.id}/cancel`)
+      .set('Authorization', `Bearer ${tokens.other}`)
+      .expect(403);
+
+    const cancelled = await api()
+      .post(`/api/v1/trips/${cancellable.id}/cancel`)
+      .set('Authorization', `Bearer ${tokens.verified}`)
+      .expect(200);
+    expect(cancelled.body.status).toBe(TripStatus.CANCELLED);
+    expect(
+      (
+        await prisma.booking.findUniqueOrThrow({
+          where: { id: pendingBooking.id },
+        })
+      ).status,
+    ).toBe(BookingStatus.CANCELLED);
+
+    const acceptedTrip = await createTrip(users.verified.id);
+    await prisma.booking.create({
+      data: {
+        tripId: acceptedTrip.id,
+        senderId: users.other.id,
+        grams: 2_000,
+        status: BookingStatus.ACCEPTED,
+      },
+    });
+
+    await api()
+      .post(`/api/v1/trips/${acceptedTrip.id}/cancel`)
+      .set('Authorization', `Bearer ${tokens.verified}`)
+      .expect(409);
+    expect(
+      (
+        await prisma.trip.findUniqueOrThrow({
+          where: { id: acceptedTrip.id },
+        })
+      ).status,
+    ).toBe(TripStatus.PUBLISHED);
+  });
+
+  it('serializes cancellation with a concurrent booking acceptance', async () => {
+    if (!prisma || !bookings) {
+      throw new Error(
+        'The trips integration test dependencies are not initialized.',
+      );
+    }
+
+    const trip = await createTrip(users.verified.id);
+    const booking = await prisma.booking.create({
+      data: {
+        tripId: trip.id,
+        senderId: users.other.id,
+        grams: 2_000,
+        status: BookingStatus.REQUESTED,
+      },
+    });
+
+    const outcomes = await Promise.allSettled([
+      api()
+        .post(`/api/v1/trips/${trip.id}/cancel`)
+        .set('Authorization', `Bearer ${tokens.verified}`)
+        .expect(200),
+      bookings.accept({ bookingId: booking.id, travelerId: users.verified.id }),
+    ]);
+
+    const tripAfterRace = await prisma.trip.findUniqueOrThrow({
+      where: { id: trip.id },
+    });
+    const bookingAfterRace = await prisma.booking.findUniqueOrThrow({
+      where: { id: booking.id },
+    });
+
+    if (tripAfterRace.status === TripStatus.CANCELLED) {
+      expect(outcomes[0].status).toBe('fulfilled');
+      expect(outcomes[1].status).toBe('rejected');
+      expect(bookingAfterRace.status).toBe(BookingStatus.REQUESTED);
+      expect(tripAfterRace.remainingGrams).toBe(trip.totalGrams);
+    } else {
+      expect(outcomes[0].status).toBe('rejected');
+      expect(outcomes[1].status).toBe('fulfilled');
+      expect(tripAfterRace.status).toBe(TripStatus.PUBLISHED);
+      expect(bookingAfterRace.status).toBe(BookingStatus.ACCEPTED);
+      expect(tripAfterRace.remainingGrams).toBe(
+        trip.totalGrams - booking.grams,
+      );
+    }
+  });
+});

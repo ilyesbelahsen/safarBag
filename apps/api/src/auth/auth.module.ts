@@ -29,6 +29,6 @@ const JWT_AUDIENCE = 'safarbag-clients';
   ],
   controllers: [AuthController, MeController],
   providers: [AuthService, JwtAuthGuard, OtpEmailService],
-  exports: [JwtAuthGuard],
+  exports: [JwtAuthGuard, JwtModule],
 })
 export class AuthModule {}

@@ -52,6 +52,33 @@ La connexion par e-mail prouve le contrôle de l'adresse, **pas l'identité**.
 L'identité reste `UNVERIFIED` jusqu'à la vérification séparée ; elle est toujours
 requise pour publier ou réserver.
 
+Pour les tests locaux uniquement, après avoir créé un compte avec le flux OTP,
+une commande réservée à `NODE_ENV=development` peut marquer ce compte comme
+vérifié :
+
+```powershell
+$env:NODE_ENV = "development"
+npm run dev:verify-user -- test@example.com
+```
+
+La commande refuse de s'exécuter en production et ne crée pas de compte.
+
+## Trajets
+
+- `POST /api/v1/trips` publie un trajet pour l'utilisateur authentifié ; seul un
+  compte `VERIFIED` est accepté.
+- `GET /api/v1/trips/search?departure=Paris&arrival=Lyon&date=2027-01-15&grams=2500&page=1&limit=20`
+  recherche les trajets publiés. `grams` et `totalGrams` sont en grammes
+  entiers ; la date de recherche est au format `YYYY-MM-DD`.
+- `GET /api/v1/trips/:id` retourne les informations publiques d'un trajet publié.
+- `GET /api/v1/me/trips` liste les trajets de l'utilisateur authentifié.
+- `POST /api/v1/trips/:id/cancel` annule un trajet appartenant à l'utilisateur,
+  uniquement s'il n'a pas de réservation acceptée.
+
+La recherche et le détail n'exposent ni l'identifiant, ni l'e-mail, ni le statut
+d'identité du voyageur. La création refuse les dates passées, un poids nul ou
+négatif, et les prix négatifs. Le prix zéro reste possible.
+
 ## Vérifications
 
 ```powershell
