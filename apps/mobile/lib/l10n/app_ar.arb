@@ -1,0 +1,82 @@
+{
+  "@@locale": "ar",
+  "appName": "SafarBag",
+  "profileTitle": "الملف الشخصي",
+  "loginTitle": "تسجيل الدخول بالبريد الإلكتروني",
+  "loginDescription": "احصل على رمز لمرة واحدة للدخول إلى حسابك.",
+  "emailLabel": "البريد الإلكتروني",
+  "emailRequired": "أدخل عنوان بريد إلكتروني صالحًا.",
+  "sendCode": "إرسال الرمز",
+  "codeSent": "تم إرسال رمز تسجيل الدخول إلى {email}.",
+  "@codeSent": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "codeLabel": "الرمز المكوّن من 6 أرقام",
+  "verifyCode": "تسجيل الدخول",
+  "changeEmail": "تغيير البريد الإلكتروني",
+  "searchTitle": "إلى أين تريد الذهاب؟",
+  "departureCity": "مدينة الانطلاق",
+  "arrivalCity": "مدينة الوصول",
+  "travelDate": "تاريخ السفر",
+  "anyDate": "كل التواريخ",
+  "weightGrams": "الوزن المطلوب (غ)",
+  "searchTrips": "البحث عن رحلات",
+  "requiredField": "هذا الحقل مطلوب.",
+  "invalidWeight": "أدخل وزنًا موجبًا بالجرام.",
+  "searchResults": "الرحلات المتاحة",
+  "noTrips": "لم يتم العثور على رحلات",
+  "noTripsDescription": "جرّب مدنًا أخرى أو تاريخًا أو وزنًا مختلفًا.",
+  "tripDate": "المغادرة في {date}",
+  "@tripDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "remainingCapacity": "{weight} متاحة",
+  "@remainingCapacity": {
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "pricePerKg": "السعر: {price} / كغ",
+  "@pricePerKg": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "holdLuggage": "الأمتعة المشحونة",
+  "cabinLuggage": "أمتعة المقصورة",
+  "tripDetails": "تفاصيل الرحلة",
+  "origin": "الانطلاق",
+  "destination": "الوصول",
+  "available": "الوزن المتاح",
+  "luggageType": "نوع الأمتعة",
+  "identityStatus": "حالة التحقق من الهوية",
+  "unverified": "غير متحقق منها",
+  "pending": "التحقق جارٍ",
+  "verified": "تم التحقق من الهوية",
+  "rejected": "تم رفض التحقق",
+  "emailAuthenticationNotice": "تسجيل الدخول بالبريد الإلكتروني يؤكد إمكانية الوصول إلى هذا العنوان فقط، ولا يتحقق من هويتك.",
+  "signOut": "تسجيل الخروج",
+  "language": "اللغة",
+  "french": "Français",
+  "arabic": "العربية",
+  "loading": "جارٍ التحميل…",
+  "genericError": "حدث خطأ. تحقق من اتصالك وحاول مرة أخرى.",
+  "rateLimitError": "طلبات كثيرة جدًا. انتظر قليلًا ثم حاول مرة أخرى.",
+  "invalidCode": "الرمز غير صالح أو انتهت صلاحيته. اطلب رمزًا جديدًا.",
+  "retry": "إعادة المحاولة",
+  "loadMore": "عرض المزيد من الرحلات",
+  "notFound": "لم يتم العثور على الرحلة.",
+  "requestFailed": "تعذر إرسال الرمز الآن."
+}
