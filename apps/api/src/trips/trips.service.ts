@@ -1,0 +1,222 @@
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import {
+  BookingStatus,
+  Prisma,
+  TripStatus,
+  UserIdentityStatus,
+} from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { CreateTripDto } from './dto/create-trip.dto.js';
+import { SearchTripsDto } from './dto/search-trips.dto.js';
+
+const PUBLIC_TRIP_SELECT = {
+  id: true,
+  originCity: true,
+  destinationCity: true,
+  departureAt: true,
+  flightNumber: true,
+  totalGrams: true,
+  remainingGrams: true,
+  luggageType: true,
+  pricePerKgCents: true,
+  status: true,
+} satisfies Prisma.TripSelect;
+
+const ACCEPTED_BOOKING_STATUSES: BookingStatus[] = [
+  BookingStatus.ACCEPTED,
+  BookingStatus.PAID,
+  BookingStatus.PICKED_UP,
+  BookingStatus.DELIVERED,
+  BookingStatus.TRANSFERRED,
+  BookingStatus.CLOSED,
+  BookingStatus.DISPUTED,
+];
+
+@Injectable()
+export class TripsService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async create(travelerId: string, input: CreateTripDto) {
+    const departureAt = new Date(input.departureAt);
+    if (departureAt.getTime() <= Date.now()) {
+      throw new BadRequestException('departureAt must be in the future.');
+    }
+
+    const traveler = await this.prisma.user.findUnique({
+      where: { id: travelerId },
+      select: { identityStatus: true },
+    });
+
+    if (!traveler || traveler.identityStatus !== UserIdentityStatus.VERIFIED) {
+      throw new ForbiddenException(
+        'Identity verification is required to publish a trip.',
+      );
+    }
+
+    return this.prisma.trip.create({
+      data: {
+        travelerId,
+        originCity: input.originCity,
+        destinationCity: input.destinationCity,
+        departureAt,
+        flightNumber: input.flightNumber,
+        totalGrams: input.totalGrams,
+        remainingGrams: input.totalGrams,
+        luggageType: input.luggageType,
+        pricePerKgCents: input.pricePerKgCents,
+        status: TripStatus.PUBLISHED,
+      },
+    });
+  }
+
+  async search(input: SearchTripsDto) {
+    const now = new Date();
+    const departureAt: Prisma.DateTimeFilter = { gte: now };
+    if (input.date) {
+      const startOfDay = new Date(`${input.date}T00:00:00.000Z`);
+      const startOfNextDay = new Date(
+        startOfDay.getTime() + 24 * 60 * 60 * 1_000,
+      );
+      departureAt.gte = startOfDay > now ? startOfDay : now;
+      departureAt.lt = startOfNextDay;
+    }
+
+    const where: Prisma.TripWhereInput = {
+      status: TripStatus.PUBLISHED,
+      departureAt,
+      ...(input.departure
+        ? {
+            originCity: {
+              contains: input.departure,
+              mode: Prisma.QueryMode.insensitive,
+            },
+          }
+        : {}),
+      ...(input.arrival
+        ? {
+            destinationCity: {
+              contains: input.arrival,
+              mode: Prisma.QueryMode.insensitive,
+            },
+          }
+        : {}),
+      ...(input.grams ? { remainingGrams: { gte: input.grams } } : {}),
+    };
+    const skip = (input.page - 1) * input.limit;
+
+    const [total, data] = await this.prisma.$transaction([
+      this.prisma.trip.count({ where }),
+      this.prisma.trip.findMany({
+        where,
+        select: PUBLIC_TRIP_SELECT,
+        orderBy: [{ departureAt: 'asc' }, { id: 'asc' }],
+        skip,
+        take: input.limit,
+      }),
+    ]);
+
+    return {
+      data,
+      pagination: {
+        page: input.page,
+        limit: input.limit,
+        total,
+        totalPages: Math.ceil(total / input.limit),
+      },
+    };
+  }
+
+  async getPublicById(id: string) {
+    const trip = await this.prisma.trip.findFirst({
+      where: { id, status: TripStatus.PUBLISHED },
+      select: PUBLIC_TRIP_SELECT,
+    });
+
+    if (!trip) {
+      throw new NotFoundException('Trip not found.');
+    }
+
+    return trip;
+  }
+
+  async findMyTrips(travelerId: string) {
+    return this.prisma.trip.findMany({
+      where: { travelerId },
+      orderBy: [{ departureAt: 'desc' }, { id: 'asc' }],
+    });
+  }
+
+  async cancel(id: string, travelerId: string) {
+    return this.prisma.$transaction(
+      async (transaction) => {
+        const trip = await transaction.trip.findUnique({
+          where: { id },
+          select: { id: true, travelerId: true },
+        });
+
+        if (!trip) {
+          throw new NotFoundException('Trip not found.');
+        }
+        if (trip.travelerId !== travelerId) {
+          throw new ForbiddenException(
+            'Only the trip owner can cancel this trip.',
+          );
+        }
+
+        await transaction.$queryRaw<Array<{ id: string }>>`
+          SELECT id
+          FROM trips
+          WHERE id = ${id}::uuid
+          FOR UPDATE
+        `;
+
+        const current = await transaction.trip.findUnique({
+          where: { id },
+          select: { status: true },
+        });
+
+        if (!current || current.status !== TripStatus.PUBLISHED) {
+          throw new ConflictException(
+            'Only a published trip can be cancelled.',
+          );
+        }
+
+        const acceptedBookings = await transaction.booking.count({
+          where: {
+            tripId: id,
+            status: { in: ACCEPTED_BOOKING_STATUSES },
+          },
+        });
+
+        if (acceptedBookings > 0) {
+          throw new ConflictException(
+            'A trip with an accepted booking cannot be cancelled.',
+          );
+        }
+
+        const cancelled = await transaction.trip.updateMany({
+          where: { id, travelerId, status: TripStatus.PUBLISHED },
+          data: { status: TripStatus.CANCELLED },
+        });
+
+        if (cancelled.count !== 1) {
+          throw new ConflictException('The trip can no longer be cancelled.');
+        }
+
+        await transaction.booking.updateMany({
+          where: { tripId: id, status: BookingStatus.REQUESTED },
+          data: { status: BookingStatus.CANCELLED },
+        });
+
+        return transaction.trip.findUniqueOrThrow({ where: { id } });
+      },
+      { maxWait: 10_000, timeout: 10_000 },
+    );
+  }
+}

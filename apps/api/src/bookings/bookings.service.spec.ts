@@ -50,11 +50,13 @@ describe('BookingsService', () => {
       status: BookingStatus.REQUESTED,
     });
     const tripUpdateMany = vi.fn().mockResolvedValue({ count: capacityCount });
+    const queryRaw = vi.fn().mockResolvedValue([{ id: input.tripId }]);
     const bookingFindUniqueOrThrow = vi.fn().mockResolvedValue({
       id: input.bookingId,
       status: BookingStatus.ACCEPTED,
     });
     const transactionClient = {
+      $queryRaw: queryRaw,
       user: { findUnique: userFindUnique },
       trip: { findFirst: tripFindFirst, updateMany: tripUpdateMany },
       booking: {

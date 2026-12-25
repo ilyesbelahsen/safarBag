@@ -141,7 +141,9 @@ Montants en centimes, dates en UTC.
 | `POST /api/v1/auth/refresh` | Rotation du jeton de rafraîchissement |
 | `GET /api/v1/me` | Profil du compte authentifié |
 | `POST /identity/session` | Vérification d’identité |
-| `POST /trips`, `GET /trips/search` | Publier et chercher |
+| `POST /api/v1/trips`, `GET /api/v1/trips/search` | Publier et chercher |
+| `GET /api/v1/trips/{id}`, `GET /api/v1/me/trips` | Détail public et trajets du voyageur connecté |
+| `POST /api/v1/trips/{id}/cancel` | Annuler son trajet s'il n'a pas de réservation acceptée |
 | `POST /bookings` | Demander |
 | `POST /bookings/{id}/accept`, `/reject`, `/cancel` | Décider |
 | `POST /bookings/{id}/pay` | Créer le paiement |

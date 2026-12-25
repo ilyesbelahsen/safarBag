@@ -34,6 +34,18 @@ export class BookingsService {
     }
 
     return this.prisma.$transaction(async (transaction) => {
+      const lockedTrips = await transaction.$queryRaw<Array<{ id: string }>>`
+        SELECT id
+        FROM trips
+        WHERE id = ${input.tripId}::uuid
+          AND status = ${TripStatus.PUBLISHED}::"TripStatus"
+        FOR SHARE
+      `;
+
+      if (lockedTrips.length !== 1) {
+        throw new ConflictException('The trip is unavailable.');
+      }
+
       const sender = await transaction.user.findUnique({
         where: { id: input.senderId },
         select: { identityStatus: true },
@@ -72,6 +84,24 @@ export class BookingsService {
   async accept(input: AcceptBookingInput) {
     return this.prisma.$transaction(
       async (transaction) => {
+        const request = await transaction.booking.findUnique({
+          where: { id: input.bookingId },
+          select: { tripId: true },
+        });
+
+        if (!request) {
+          throw new ForbiddenException(
+            'Only the trip traveler can accept this booking.',
+          );
+        }
+
+        await transaction.$queryRaw<Array<{ id: string }>>`
+          SELECT id
+          FROM trips
+          WHERE id = ${request.tripId}::uuid
+          FOR UPDATE
+        `;
+
         const booking = await transaction.booking.findUnique({
           where: { id: input.bookingId },
           select: {

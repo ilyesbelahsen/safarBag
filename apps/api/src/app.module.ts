@@ -6,6 +6,7 @@ import { AppController } from './app.controller.js';
 import { AuthModule } from './auth/auth.module.js';
 import { BookingsModule } from './bookings/bookings.module.js';
 import { validateEnvironment } from './config/environment.js';
+import { TripsModule } from './trips/trips.module.js';
 
 @Module({
   imports: [
@@ -17,6 +18,7 @@ import { validateEnvironment } from './config/environment.js';
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 100 }]),
     AuthModule,
     BookingsModule,
+    TripsModule,
   ],
   controllers: [AppController],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
