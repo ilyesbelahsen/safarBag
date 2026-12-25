@@ -1,0 +1,82 @@
+{
+  "@@locale": "fr",
+  "appName": "SafarBag",
+  "profileTitle": "Profil",
+  "loginTitle": "Connectez-vous par e-mail",
+  "loginDescription": "Recevez un code à usage unique pour accéder à votre compte.",
+  "emailLabel": "Adresse e-mail",
+  "emailRequired": "Saisissez une adresse e-mail valide.",
+  "sendCode": "Envoyer le code",
+  "codeSent": "Un code de connexion a été envoyé à {email}.",
+  "@codeSent": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "codeLabel": "Code à 6 chiffres",
+  "verifyCode": "Se connecter",
+  "changeEmail": "Modifier l’adresse e-mail",
+  "searchTitle": "Où souhaitez-vous aller ?",
+  "departureCity": "Ville de départ",
+  "arrivalCity": "Ville d’arrivée",
+  "travelDate": "Date du voyage",
+  "anyDate": "Toutes les dates",
+  "weightGrams": "Poids souhaité (g)",
+  "searchTrips": "Rechercher des trajets",
+  "requiredField": "Ce champ est obligatoire.",
+  "invalidWeight": "Saisissez un poids positif en grammes.",
+  "searchResults": "Trajets disponibles",
+  "noTrips": "Aucun trajet trouvé",
+  "noTripsDescription": "Essayez d’autres villes, une autre date ou un poids différent.",
+  "tripDate": "Départ le {date}",
+  "@tripDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "remainingCapacity": "{weight} disponibles",
+  "@remainingCapacity": {
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "pricePerKg": "Prix : {price} / kg",
+  "@pricePerKg": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "holdLuggage": "Soute",
+  "cabinLuggage": "Cabine",
+  "tripDetails": "Détail du trajet",
+  "origin": "Départ",
+  "destination": "Arrivée",
+  "available": "Kilos disponibles",
+  "luggageType": "Type de bagage",
+  "identityStatus": "Statut de vérification d’identité",
+  "unverified": "Non vérifiée",
+  "pending": "En cours de vérification",
+  "verified": "Identité vérifiée",
+  "rejected": "Vérification refusée",
+  "emailAuthenticationNotice": "La connexion par e-mail confirme uniquement l’accès à cette adresse. Elle ne vérifie pas votre identité.",
+  "signOut": "Se déconnecter",
+  "language": "Langue",
+  "french": "Français",
+  "arabic": "العربية",
+  "loading": "Chargement…",
+  "genericError": "Une erreur est survenue. Vérifiez votre connexion et réessayez.",
+  "rateLimitError": "Trop de demandes. Veuillez patienter avant de réessayer.",
+  "invalidCode": "Le code est invalide ou a expiré. Demandez-en un nouveau.",
+  "retry": "Réessayer",
+  "loadMore": "Voir plus de trajets",
+  "notFound": "Trajet introuvable.",
+  "requestFailed": "Impossible d’envoyer le code pour le moment."
+}
