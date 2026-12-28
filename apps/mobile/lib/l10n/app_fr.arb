@@ -36,6 +36,24 @@
   "anyDate": "Toutes les dates",
   "weightGrams": "Poids souhaité (g)",
   "searchTrips": "Rechercher des trajets",
+  "recentSearchesTitle": "Recherches récentes",
+  "clearRecentSearches": "Tout effacer",
+  "removeRecentSearch": "Supprimer cette recherche",
+  "recentSearchLoadFailed": "Impossible de charger l’historique des recherches.",
+  "recentSearchSaveFailed": "Impossible d’enregistrer l’historique. La recherche continue.",
+  "anyWeight": "Tous les poids",
+  "kilogramsUnit": "kg",
+  "recentSearchDetails": "Date : {date} · Poids : {weight}",
+  "@recentSearchDetails": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
   "requiredField": "Ce champ est obligatoire.",
   "invalidWeight": "Saisissez un poids positif en grammes.",
   "searchResults": "Trajets disponibles",

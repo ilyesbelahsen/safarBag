@@ -100,6 +100,32 @@ class AppLocalizationsAr extends AppLocalizations {
   String get searchTrips => 'البحث عن رحلات';
 
   @override
+  String get recentSearchesTitle => 'عمليات البحث الأخيرة';
+
+  @override
+  String get clearRecentSearches => 'مسح الكل';
+
+  @override
+  String get removeRecentSearch => 'حذف عملية البحث';
+
+  @override
+  String get recentSearchLoadFailed => 'تعذر تحميل سجل البحث.';
+
+  @override
+  String get recentSearchSaveFailed => 'تعذر حفظ سجل البحث. سيستمر البحث.';
+
+  @override
+  String get anyWeight => 'جميع الأوزان';
+
+  @override
+  String get kilogramsUnit => 'كغ';
+
+  @override
+  String recentSearchDetails(String date, String weight) {
+    return 'التاريخ: $date · الوزن: $weight';
+  }
+
+  @override
   String get requiredField => 'هذا الحقل مطلوب.';
 
   @override

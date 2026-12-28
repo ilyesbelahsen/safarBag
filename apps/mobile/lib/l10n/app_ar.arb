@@ -36,6 +36,24 @@
   "anyDate": "كل التواريخ",
   "weightGrams": "الوزن المطلوب (غ)",
   "searchTrips": "البحث عن رحلات",
+  "recentSearchesTitle": "عمليات البحث الأخيرة",
+  "clearRecentSearches": "مسح الكل",
+  "removeRecentSearch": "حذف عملية البحث",
+  "recentSearchLoadFailed": "تعذر تحميل سجل البحث.",
+  "recentSearchSaveFailed": "تعذر حفظ سجل البحث. سيستمر البحث.",
+  "anyWeight": "جميع الأوزان",
+  "kilogramsUnit": "كغ",
+  "recentSearchDetails": "التاريخ: {date} · الوزن: {weight}",
+  "@recentSearchDetails": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
   "requiredField": "هذا الحقل مطلوب.",
   "invalidWeight": "أدخل وزنًا موجبًا بالجرام.",
   "searchResults": "الرحلات المتاحة",

@@ -101,6 +101,34 @@ class AppLocalizationsFr extends AppLocalizations {
   String get searchTrips => 'Rechercher des trajets';
 
   @override
+  String get recentSearchesTitle => 'Recherches récentes';
+
+  @override
+  String get clearRecentSearches => 'Tout effacer';
+
+  @override
+  String get removeRecentSearch => 'Supprimer cette recherche';
+
+  @override
+  String get recentSearchLoadFailed =>
+      'Impossible de charger l’historique des recherches.';
+
+  @override
+  String get recentSearchSaveFailed =>
+      'Impossible d’enregistrer l’historique. La recherche continue.';
+
+  @override
+  String get anyWeight => 'Tous les poids';
+
+  @override
+  String get kilogramsUnit => 'kg';
+
+  @override
+  String recentSearchDetails(String date, String weight) {
+    return 'Date : $date · Poids : $weight';
+  }
+
+  @override
   String get requiredField => 'Ce champ est obligatoire.';
 
   @override

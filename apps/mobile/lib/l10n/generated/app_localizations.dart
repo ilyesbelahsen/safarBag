@@ -269,6 +269,54 @@ abstract class AppLocalizations {
   /// **'Rechercher des trajets'**
   String get searchTrips;
 
+  /// No description provided for @recentSearchesTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Recherches récentes'**
+  String get recentSearchesTitle;
+
+  /// No description provided for @clearRecentSearches.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tout effacer'**
+  String get clearRecentSearches;
+
+  /// No description provided for @removeRecentSearch.
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer cette recherche'**
+  String get removeRecentSearch;
+
+  /// No description provided for @recentSearchLoadFailed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible de charger l’historique des recherches.'**
+  String get recentSearchLoadFailed;
+
+  /// No description provided for @recentSearchSaveFailed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible d’enregistrer l’historique. La recherche continue.'**
+  String get recentSearchSaveFailed;
+
+  /// No description provided for @anyWeight.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tous les poids'**
+  String get anyWeight;
+
+  /// No description provided for @kilogramsUnit.
+  ///
+  /// In fr, this message translates to:
+  /// **'kg'**
+  String get kilogramsUnit;
+
+  /// No description provided for @recentSearchDetails.
+  ///
+  /// In fr, this message translates to:
+  /// **'Date : {date} · Poids : {weight}'**
+  String recentSearchDetails(String date, String weight);
+
   /// No description provided for @requiredField.
   ///
   /// In fr, this message translates to:
