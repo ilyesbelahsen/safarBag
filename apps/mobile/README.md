@@ -1,9 +1,27 @@
 # SafarBag mobile
 
-The first mobile slice includes email one-time-code sign-in, secure token storage
-with automatic refresh, trip search/results/details, and a profile with identity
-status and sign-out. The interface supports French and Arabic, including
-right-to-left layout.
+SafarBag mobile includes email one-time-code sign-in, secure token storage with
+automatic refresh, trip search and details, trip publication and management,
+booking requests and participant actions, and a profile with identity status and
+sign-out. The interface supports French and Arabic, including right-to-left
+layout. Payments are not part of this mobile slice.
+
+## Features and identity requirements
+
+- Publish trips and review/cancel your own trips.
+- Request a booking with parcel descriptions, categories, declared values, and
+  recipient contact information. Review sent and received requests, then accept,
+  reject, or cancel them as permitted by the API.
+- Trip publication and booking requests require a `VERIFIED` identity. Email
+  sign-in proves access to the email address only; it does not verify identity.
+  The app explains this requirement and displays the account's current identity
+  status. Identity verification itself is not performed in the app.
+- Both sender and traveler must be verified before a traveler can accept a
+  booking. The API remains authoritative for these checks and prohibited parcel
+  categories.
+
+For local development, verify a test account using the development-only API
+command documented in [the API README](../api/README.md).
 
 ## Requirements
 

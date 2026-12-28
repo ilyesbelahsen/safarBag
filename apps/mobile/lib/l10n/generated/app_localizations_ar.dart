@@ -173,4 +173,274 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get requestFailed => 'تعذر إرسال الرمز الآن.';
+
+  @override
+  String get publishTrip => 'نشر رحلة';
+
+  @override
+  String get myTrips => 'رحلاتي';
+
+  @override
+  String get myBookings => 'الحجوزات';
+
+  @override
+  String get identityRequiredTitle => 'التحقق من الهوية مطلوب';
+
+  @override
+  String get publishIdentityNotice =>
+      'لم يتم التحقق من هويتك. تسجيل الدخول بالبريد الإلكتروني يؤكد الوصول إلى بريدك فقط ولا يثبت هويتك. يلزم تحقق منفصل لنشر رحلة.';
+
+  @override
+  String get bookingIdentityNotice =>
+      'لم يتم التحقق من هويتك. تسجيل الدخول بالبريد الإلكتروني لا يثبت هويتك. يلزم تحقق منفصل لإرسال طلب حجز.';
+
+  @override
+  String get acceptRequiresBothVerified =>
+      'لقبول الطلب، يجب التحقق من هوية كل من المرسل والمسافر. تسجيل الدخول بالبريد الإلكتروني لا يكفي.';
+
+  @override
+  String get departureTime => 'وقت المغادرة';
+
+  @override
+  String get flightNumberOptional => 'رقم الرحلة (اختياري)';
+
+  @override
+  String get totalCapacityGrams => 'السعة الإجمالية (غرام)';
+
+  @override
+  String get pricePerKgLabel => 'السعر لكل كيلوغرام';
+
+  @override
+  String get invalidPrice =>
+      'أدخل مبلغًا غير سالب مع منزلتين عشريتين كحد أقصى.';
+
+  @override
+  String get departureMustBeFuture =>
+      'يجب أن يكون تاريخ ووقت المغادرة في المستقبل.';
+
+  @override
+  String get tripPublished => 'تم نشر الرحلة.';
+
+  @override
+  String get tripPublishFailed =>
+      'تعذر نشر الرحلة. تحقق من البيانات وحاول مرة أخرى.';
+
+  @override
+  String get noMyTrips => 'لم تنشر أي رحلة بعد.';
+
+  @override
+  String get tripStatus => 'الحالة';
+
+  @override
+  String get tripStatusPublished => 'منشورة';
+
+  @override
+  String get tripStatusCancelled => 'ملغاة';
+
+  @override
+  String get tripStatusCompleted => 'مكتملة';
+
+  @override
+  String get tripStatusPaused => 'متوقفة مؤقتًا';
+
+  @override
+  String get tripStatusDraft => 'مسودة';
+
+  @override
+  String get cancelTrip => 'إلغاء الرحلة';
+
+  @override
+  String get cancelTripConfirmation =>
+      'سيتم إلغاء الطلبات المعلّقة أيضًا. لا يمكن إلغاء رحلة لديها حجز مقبول.';
+
+  @override
+  String get keepTrip => 'الاحتفاظ بالرحلة';
+
+  @override
+  String get tripCancelled => 'تم إلغاء الرحلة.';
+
+  @override
+  String get tripHasAcceptedBooking =>
+      'تتضمن الرحلة حجزًا مقبولًا ولا يمكن إلغاؤها.';
+
+  @override
+  String get sentBookings => 'المرسلة';
+
+  @override
+  String get receivedBookings => 'المستلمة';
+
+  @override
+  String get noSentBookings => 'لم ترسل أي طلب بعد.';
+
+  @override
+  String get noReceivedBookings => 'لم تستلم أي طلب بعد.';
+
+  @override
+  String get loadMoreBookings => 'عرض المزيد من الحجوزات';
+
+  @override
+  String get requestBooking => 'طلب حجز';
+
+  @override
+  String get sendBookingRequest => 'إرسال الطلب';
+
+  @override
+  String get bookingRequestSent => 'تم إرسال طلب الحجز.';
+
+  @override
+  String get bookingRequestFailed =>
+      'تعذر إرسال الطلب. تحقق من البيانات وحاول مرة أخرى.';
+
+  @override
+  String get bookingStatus => 'الحالة';
+
+  @override
+  String bookingSummary(String weight, String amount) {
+    return '$weight كغ · القيمة المعلنة: $amount';
+  }
+
+  @override
+  String get bookingStatusRequested => 'قيد الانتظار';
+
+  @override
+  String get bookingStatusAccepted => 'مقبول';
+
+  @override
+  String get bookingStatusRejected => 'مرفوض';
+
+  @override
+  String get bookingStatusExpired => 'منتهي';
+
+  @override
+  String get bookingStatusCancelled => 'ملغى';
+
+  @override
+  String get bookingStatusPaid => 'مدفوع';
+
+  @override
+  String get bookingStatusPickedUp => 'تم الاستلام';
+
+  @override
+  String get bookingStatusDelivered => 'تم التسليم';
+
+  @override
+  String get bookingStatusTransferred => 'تم النقل';
+
+  @override
+  String get bookingStatusClosed => 'مغلق';
+
+  @override
+  String get bookingStatusDisputed => 'متنازع عليه';
+
+  @override
+  String get bookingStatusRefunded => 'مسترد';
+
+  @override
+  String get recipient => 'المستلم';
+
+  @override
+  String get recipientName => 'اسم المستلم';
+
+  @override
+  String get recipientEmailOptional => 'بريد المستلم الإلكتروني (اختياري)';
+
+  @override
+  String get recipientPhoneOptional => 'هاتف المستلم (اختياري)';
+
+  @override
+  String get recipientContactRequired =>
+      'أدخل بريدًا إلكترونيًا أو رقم هاتف واحدًا على الأقل.';
+
+  @override
+  String get invalidEmail => 'أدخل عنوان بريد إلكتروني صالحًا.';
+
+  @override
+  String get phoneInternationalFormat => 'التنسيق الدولي، مثال: +33612345678';
+
+  @override
+  String get invalidPhone => 'أدخل رقمًا بالتنسيق الدولي.';
+
+  @override
+  String get parcelWeightGrams => 'وزن الطرد (غرام)';
+
+  @override
+  String invalidBookingWeight(String capacity) {
+    return 'أدخل وزنًا موجبًا لا يتجاوز $capacity كغ.';
+  }
+
+  @override
+  String get parcelItems => 'محتويات الطرد';
+
+  @override
+  String get parcelItem => 'عنصر';
+
+  @override
+  String get addParcel => 'إضافة عنصر';
+
+  @override
+  String get removeParcel => 'إزالة العنصر';
+
+  @override
+  String get parcelDescription => 'وصف العنصر';
+
+  @override
+  String get parcelCategory => 'الفئة';
+
+  @override
+  String get declaredValue => 'القيمة المعلنة';
+
+  @override
+  String get declaredValueLimit =>
+      'يجب ألا تتجاوز القيمة المعلنة الإجمالية 300 يورو.';
+
+  @override
+  String get prohibitedCategoriesNotice =>
+      'تُحظر السوائل الخطرة والأدوية والنقود والتبغ والكحول والمواد سريعة التلف والأسلحة والمخدرات والسلع المقلدة والرسائل المغلقة. كما تُحظر البطاريات في الأمتعة المشحونة.';
+
+  @override
+  String get categoryClothing => 'ملابس';
+
+  @override
+  String get categoryBooks => 'كتب';
+
+  @override
+  String get categoryElectronics => 'إلكترونيات';
+
+  @override
+  String get categoryToys => 'ألعاب';
+
+  @override
+  String get categoryPersonalEffects => 'أغراض شخصية';
+
+  @override
+  String get categoryBatteries => 'بطاريات (للمقصورة فقط)';
+
+  @override
+  String get categoryOther => 'أخرى';
+
+  @override
+  String get acceptBooking => 'قبول';
+
+  @override
+  String get rejectBooking => 'رفض';
+
+  @override
+  String get cancelBooking => 'إلغاء';
+
+  @override
+  String get rejectBookingConfirmation => 'هل تريد تأكيد رفض هذا الطلب؟';
+
+  @override
+  String get cancelBookingConfirmation =>
+      'هل تريد تأكيد إلغاء هذا الحجز؟ ستُعاد الكمية المتاحة إذا كان الحجز مقبولًا.';
+
+  @override
+  String get keepBooking => 'رجوع';
+
+  @override
+  String get bookingUpdated => 'تم تحديث الحجز.';
+
+  @override
+  String get bookingActionConflict =>
+      'تغيرت حالة هذا الحجز أو لم يعد قابلًا للتعديل. حدّث القائمة.';
 }
