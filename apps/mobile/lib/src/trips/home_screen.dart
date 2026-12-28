@@ -11,6 +11,7 @@ import '../auth/login_prompt.dart';
 import '../settings/locale_controller.dart';
 import 'city_picker_screen.dart';
 import 'geo_city_catalog.dart';
+import 'recent_searches.dart';
 import 'trip_search_query.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
@@ -64,7 +65,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     onSelected: (selected) => setState(() => onSelected(selected)),
   );
 
-  void _search() {
+  Future<void> _search() async {
     final isValid = _formKey.currentState?.validate() ?? false;
     if (!isValid || _originCity == null || _destinationCity == null) return;
 
@@ -76,15 +77,152 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       date: _travelDate,
       grams: grams,
     );
+    await _searchWithQuery(query);
+  }
+
+  Future<void> _searchWithQuery(TripSearchQuery query) async {
+    try {
+      await ref.read(recentSearchesProvider.notifier).record(query);
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(AppLocalizations.of(context).recentSearchSaveFailed),
+          ),
+        );
+      }
+    }
+    if (!mounted) return;
     context.goNamed(
       'searchResults',
       queryParameters: query.toQueryParameters(),
     );
   }
 
+  Future<void> _openRecentSearch(RecentTripSearch entry) async {
+    if (entry.isPastOn(DateTime.now())) {
+      try {
+        await ref.read(recentSearchesProvider.notifier).remove(entry);
+      } catch (error) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                AppLocalizations.of(context).recentSearchSaveFailed,
+              ),
+            ),
+          );
+        }
+      }
+      return;
+    }
+    await _searchWithQuery(entry.toQuery());
+  }
+
+  Widget _recentSearchSection({
+    required AppLocalizations strings,
+    required List<RecentTripSearch> entries,
+    required AsyncValue<GeoCityCatalog> catalogState,
+    required String languageCode,
+    required String locale,
+  }) {
+    if (entries.isEmpty) return const SizedBox.shrink();
+    final catalog = catalogState.value;
+    if (catalog == null) {
+      if (!catalogState.hasError) {
+        return const Center(child: CircularProgressIndicator());
+      }
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(strings.genericError),
+          TextButton(
+            onPressed: () => ref.invalidate(geoCityCatalogProvider),
+            child: Text(strings.retry),
+          ),
+        ],
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                strings.recentSearchesTitle,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+            ),
+            TextButton(
+              key: const Key('recent-searches-clear'),
+              onPressed: () async {
+                try {
+                  await ref.read(recentSearchesProvider.notifier).clear();
+                } catch (error) {
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(strings.recentSearchSaveFailed)),
+                    );
+                  }
+                }
+              },
+              child: Text(strings.clearRecentSearches),
+            ),
+          ],
+        ),
+        for (final entry in entries)
+          Card(
+            child: ListTile(
+              key: Key('recent-search-${entry.storageKey}'),
+              title: Text(
+                '${catalog.formatCity(entry.originCityId, '', languageCode)}'
+                ' → '
+                '${catalog.formatCity(entry.destinationCityId, '', languageCode)}',
+              ),
+              subtitle: Text(
+                strings.recentSearchDetails(
+                  entry.date == null
+                      ? strings.anyDate
+                      : DateFormat.yMMMd(locale).format(entry.date!),
+                  entry.grams == null
+                      ? strings.anyWeight
+                      : '${NumberFormat.decimalPattern(locale).format(entry.grams! / 1000)} '
+                            '${strings.kilogramsUnit}',
+                ),
+              ),
+              onTap: () => _openRecentSearch(entry),
+              trailing: IconButton(
+                key: Key('remove-recent-search-${entry.storageKey}'),
+                tooltip: strings.removeRecentSearch,
+                onPressed: () async {
+                  try {
+                    await ref
+                        .read(recentSearchesProvider.notifier)
+                        .remove(entry);
+                  } catch (error) {
+                    if (mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text(strings.recentSearchSaveFailed)),
+                      );
+                    }
+                  }
+                },
+                icon: const Icon(Icons.delete_outline),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context);
+    final recentSearches = ref.watch(recentSearchesProvider);
+    final cityCatalogState = ref.watch(geoCityCatalogProvider);
+    final languageCode = Localizations.localeOf(context).languageCode;
+    final locale = Localizations.localeOf(context).toLanguageTag();
 
     return Scaffold(
       appBar: AppBar(
@@ -204,6 +342,22 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       icon: const Icon(Icons.search),
                       label: Text(strings.searchTrips),
                     ),
+                    const SizedBox(height: 24),
+                    if (recentSearches.hasError) ...[
+                      Text(strings.recentSearchLoadFailed),
+                      TextButton(
+                        onPressed: () => ref.invalidate(recentSearchesProvider),
+                        child: Text(strings.retry),
+                      ),
+                    ] else if (recentSearches.value case final entries?) ...[
+                      _recentSearchSection(
+                        strings: strings,
+                        entries: entries,
+                        catalogState: cityCatalogState,
+                        languageCode: languageCode,
+                        locale: locale,
+                      ),
+                    ],
                   ],
                 ),
               ),
