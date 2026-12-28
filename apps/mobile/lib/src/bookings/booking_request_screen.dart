@@ -275,13 +275,12 @@ class _BookingRequestScreenState extends ConsumerState<BookingRequestScreen> {
                         controller: _recipientEmailController,
                         keyboardType: TextInputType.emailAddress,
                         decoration: InputDecoration(
-                          labelText: strings.recipientEmailOptional,
+                          labelText: strings.recipientEmailLabel,
                         ),
                         validator: (value) {
                           final email = value?.trim() ?? '';
-                          final phone = _recipientPhoneController.text.trim();
-                          if (email.isEmpty && phone.isEmpty) {
-                            return strings.recipientContactRequired;
+                          if (email.isEmpty) {
+                            return strings.recipientEmailRequired;
                           }
                           if (email.isNotEmpty &&
                               !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
@@ -302,10 +301,6 @@ class _BookingRequestScreenState extends ConsumerState<BookingRequestScreen> {
                         ),
                         validator: (value) {
                           final phone = value?.trim() ?? '';
-                          final email = _recipientEmailController.text.trim();
-                          if (email.isEmpty && phone.isEmpty) {
-                            return strings.recipientContactRequired;
-                          }
                           if (phone.isNotEmpty &&
                               !RegExp(r'^\+[1-9]\d{7,14}$').hasMatch(phone)) {
                             return strings.invalidPhone;

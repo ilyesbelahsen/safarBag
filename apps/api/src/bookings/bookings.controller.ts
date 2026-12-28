@@ -13,14 +13,22 @@ import {
 } from '@nestjs/common';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.js';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
+import { BookingDeliveryService } from './booking-delivery.service.js';
 import { BookingsService } from './bookings.service.js';
+import {
+  ConfirmDeliveryDto,
+  OpenBookingDisputeDto,
+} from './dto/delivery-code.dto.js';
 import { CreateBookingDto } from './dto/create-booking.dto.js';
 import { ListBookingsDto } from './dto/list-bookings.dto.js';
 
 @Controller('bookings')
 @UseGuards(JwtAuthGuard)
 export class BookingsController {
-  constructor(private readonly bookings: BookingsService) {}
+  constructor(
+    private readonly bookings: BookingsService,
+    private readonly delivery: BookingDeliveryService,
+  ) {}
 
   @Post()
   request(
@@ -63,6 +71,44 @@ export class BookingsController {
     @Req() request: AuthenticatedRequest,
   ) {
     return this.bookings.cancel(id, request.user.id);
+  }
+
+  @Post(':id/pickup')
+  @HttpCode(HttpStatus.OK)
+  confirmPickup(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.delivery.confirmPickup(id, request.user.id);
+  }
+
+  @Post(':id/confirm-delivery')
+  @HttpCode(HttpStatus.OK)
+  confirmDelivery(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Req() request: AuthenticatedRequest,
+    @Body() body: ConfirmDeliveryDto,
+  ) {
+    return this.delivery.confirmDelivery(id, request.user.id, body.code);
+  }
+
+  @Post(':id/delivery-code/resend')
+  @HttpCode(HttpStatus.OK)
+  resendDeliveryCode(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.delivery.resendCode(id, request.user.id);
+  }
+
+  @Post(':id/disputes')
+  @HttpCode(HttpStatus.OK)
+  openDispute(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Req() request: AuthenticatedRequest,
+    @Body() body: OpenBookingDisputeDto,
+  ) {
+    return this.delivery.openDispute(id, request.user.id, body);
   }
 }
 

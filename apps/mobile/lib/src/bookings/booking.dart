@@ -10,6 +10,7 @@ class Booking {
     required this.items,
     required this.recipient,
     required this.trip,
+    this.delivery,
   });
 
   final String id;
@@ -22,6 +23,7 @@ class Booking {
   final List<BookingParcel> items;
   final BookingRecipient recipient;
   final BookingTrip trip;
+  final BookingDelivery? delivery;
 
   factory Booking.fromJson(Map<String, dynamic> json) {
     final id = json['id'];
@@ -34,6 +36,7 @@ class Booking {
     final items = json['parcelItems'];
     final recipient = json['recipient'];
     final trip = json['trip'];
+    final delivery = json['delivery'];
     if (id is! String ||
         tripId is! String ||
         grams is! int ||
@@ -43,7 +46,8 @@ class Booking {
         createdAt is! String ||
         items is! List<dynamic> ||
         recipient is! Map<String, dynamic> ||
-        trip is! Map<String, dynamic>) {
+        trip is! Map<String, dynamic> ||
+        (delivery != null && delivery is! Map<String, dynamic>)) {
       throw const FormatException('The server returned an invalid booking.');
     }
 
@@ -60,6 +64,37 @@ class Booking {
           .toList(growable: false),
       recipient: BookingRecipient.fromJson(recipient),
       trip: BookingTrip.fromJson(trip),
+      delivery: delivery == null
+          ? null
+          : BookingDelivery.fromJson(delivery as Map<String, dynamic>),
+    );
+  }
+}
+
+class BookingDelivery {
+  const BookingDelivery({
+    required this.attemptsRemaining,
+    required this.sendsRemaining,
+    this.expiresAt,
+  });
+
+  final int attemptsRemaining;
+  final int sendsRemaining;
+  final DateTime? expiresAt;
+
+  factory BookingDelivery.fromJson(Map<String, dynamic> json) {
+    final attemptsRemaining = json['attemptsRemaining'];
+    final sendsRemaining = json['sendsRemaining'];
+    final expiresAt = json['expiresAt'];
+    if (attemptsRemaining is! int ||
+        sendsRemaining is! int ||
+        (expiresAt != null && expiresAt is! String)) {
+      throw const FormatException('The server returned invalid delivery data.');
+    }
+    return BookingDelivery(
+      attemptsRemaining: attemptsRemaining,
+      sendsRemaining: sendsRemaining,
+      expiresAt: expiresAt == null ? null : DateTime.parse(expiresAt),
     );
   }
 }

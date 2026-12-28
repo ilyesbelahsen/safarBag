@@ -468,14 +468,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get recipientName => 'اسم المستلم';
 
   @override
-  String get recipientEmailOptional => 'بريد المستلم الإلكتروني (اختياري)';
-
-  @override
   String get recipientPhoneOptional => 'هاتف المستلم (اختياري)';
-
-  @override
-  String get recipientContactRequired =>
-      'أدخل بريدًا إلكترونيًا أو رقم هاتف واحدًا على الأقل.';
 
   @override
   String get invalidEmail => 'أدخل عنوان بريد إلكتروني صالحًا.';
@@ -569,4 +562,73 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get bookingActionConflict =>
       'تغيرت حالة هذا الحجز أو لم يعد قابلًا للتعديل. حدّث القائمة.';
+
+  @override
+  String get recipientEmailLabel => 'البريد الإلكتروني للمستلم';
+
+  @override
+  String get recipientEmailRequired =>
+      'البريد الإلكتروني للمستلم مطلوب لإرسال رمز التسليم إليه.';
+
+  @override
+  String get confirmPickup => 'تأكيد استلام الطرد';
+
+  @override
+  String get confirmPickupAfterInspection =>
+      'أكد الاستلام فقط بعد فحص الطرد. سيُرسل رمز من 6 أرقام إلى المستلم. بعد الاستلام لا يمكن الإلغاء العادي.';
+
+  @override
+  String get pickupConfirmed => 'تم تأكيد الاستلام وإرسال الرمز إلى المستلم.';
+
+  @override
+  String get pickupRequiresRecipientEmail =>
+      'يلزم إدخال البريد الإلكتروني للمستلم لتأكيد الاستلام.';
+
+  @override
+  String get deliveryCodeLabel => 'رمز المستلم المكوّن من 6 أرقام';
+
+  @override
+  String get verifyDeliveryCode => 'تأكيد التسليم';
+
+  @override
+  String get deliveryConfirmed => 'تم تأكيد التسليم.';
+
+  @override
+  String get deliveryCodeInvalid =>
+      'الرمز غير صحيح. تُحتسب كل محاولة ضمن الحد الأقصى البالغ 15 محاولة.';
+
+  @override
+  String get sendNewDeliveryCode => 'إرسال رمز جديد';
+
+  @override
+  String get resendDeliveryCodeConfirmation =>
+      'سيُرسل رمز جديد إلى المستلم وسيُبطل الرمز السابق.';
+
+  @override
+  String get deliveryCodeSent => 'تم إرسال رمز جديد إلى المستلم.';
+
+  @override
+  String get deliveryAttemptsExhausted =>
+      'انتهت المحاولات الـ15 لهذا الحجز. افتح نزاعًا للمتابعة.';
+
+  @override
+  String get deliverySendsExhausted =>
+      'تم بلوغ الحد الأقصى البالغ 10 رسائل لهذا الحجز.';
+
+  @override
+  String get deliveryActionLimitReached =>
+      'تم بلوغ الحد. راجع المحاولات أو الرسائل، أو افتح نزاعًا.';
+
+  @override
+  String get deliveryEmailFailed =>
+      'تعذر إرسال البريد الإلكتروني. لا يزال الاستلام مؤكدًا؛ حاول إرسال الرمز مجددًا.';
+
+  @override
+  String get openDispute => 'فتح نزاع';
+
+  @override
+  String get disputeReason => 'سبب النزاع';
+
+  @override
+  String get disputeOpened => 'تم فتح النزاع.';
 }

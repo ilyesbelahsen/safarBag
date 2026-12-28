@@ -1,6 +1,6 @@
 # SafarBag : spécification et architecture
 
-Version 1.4 — messagerie privée par réservation.
+Version 1.5 — messagerie privée, code de livraison et litiges.
 
 ## 1. Vision et périmètre
 
@@ -51,10 +51,28 @@ Un même compte peut être voyageur et expéditeur.
    capacité. Sans réponse, la demande expire après 24 h. Seuls l'expéditeur et le
    voyageur peuvent consulter ou modifier leur réservation. L'annulation d'une
    réservation acceptée restitue les kilos une seule fois, dans la même transaction.
-4. L’expéditeur paie sous 12 h.
-5. À la remise, le voyageur inspecte le colis ouvert, photographie, puis confirme ou refuse.
-6. À l’arrivée, le récepteur vérifie le colis et communique son code à 6 chiffres (ou QR).
-7. La validation déclenche le versement, puis chacun laisse un avis.
+4. Le paiement sous 12 h reste dans le parcours produit cible, mais n’est pas
+   implémenté dans cette tranche.
+5. À la remise, le voyageur inspecte le colis ouvert, puis confirme la prise en
+   charge dans l’application. L’e-mail du récepteur est obligatoire. SafarBag
+   génère alors un code aléatoire à 6 chiffres, le hache avec une clé serveur et
+   l’envoie uniquement au récepteur.
+6. À la livraison, le voyageur saisit le code communiqué par le récepteur.
+   Seul un code valide, non expiré et non consommé fait passer la réservation à
+   `DELIVERED`.
+7. Un litige peut être ouvert par l’expéditeur ou le voyageur après la prise en
+   charge et avant la livraison validée. Le récepteur, qui n’a pas de compte,
+   contacte l’expéditeur. Avant la prise en charge, utiliser l’annulation ;
+   après, l’annulation simple est impossible.
+
+Le code expire après 30 jours. Un nouveau code invalide le précédent. Au plus
+10 e-mails délivrés sont permis par réservation (envoi initial compris), avec
+un délai minimal d’une minute et trois envois réussis par heure. Un envoi
+échoué ne consomme pas le plafond total. Les 15 erreurs de saisie sont cumulées
+sur toute la réservation et ne sont pas remises à zéro lors d’un renvoi. Après
+la quinzième erreur, la saisie et les renvois sont bloqués et l’ouverture d’un
+litige est proposée. Ni l’expéditeur ni le voyageur ne peuvent lire le code
+depuis l’application ou l’API.
 
 `DEMANDÉE → ACCEPTÉE → PAYÉE → PRISE_EN_CHARGE → LIVRÉE → VERSÉE → CLOSE`
 
@@ -75,6 +93,9 @@ Sorties : `REFUSÉE`, `EXPIRÉE`, `ANNULÉE`, `LITIGE`, `REMBOURSÉE`.
 | Poids | Les kilos sont décomptés à l'acceptation dans une transaction conditionnelle ; une demande en attente ne réserve pas de capacité |
 | Demande de réservation | L'expéditeur et le voyageur doivent avoir une identité vérifiée ; contenu déclaré et contact du récepteur obligatoires |
 | Expiration et annulation | Sans réponse sous 24 h, la demande expire ; l'annulation d'une réservation acceptée restitue les kilos atomiquement et une seule fois |
+| Code de livraison | E-mail du récepteur obligatoire ; code à 6 chiffres haché, valable 30 jours, usage unique ; 15 erreurs cumulées maximum |
+| Renvoi du code | Nouveau code invalide l'ancien ; 10 envois réussis par réservation au maximum, un par minute et trois par heure ; échec e-mail non comptabilisé |
+| Litige après remise | L'expéditeur ou le voyageur peut ouvrir un litige entre `PICKED_UP` et `DELIVERED`, avec motif obligatoire ; pas d'annulation simple après prise en charge |
 | Catégories | Refuser les catégories interdites de la section 5 ; les batteries sont interdites en soute |
 
 Ces chiffres sont des hypothèses à tester.
@@ -194,6 +215,9 @@ Monolithe modulaire : `auth`, `users`, `trips`, `bookings`, `payments`, `messagi
 | trips | id, voyageur\_id, départ/arrivée (identifiants de villes), date\_vol, numéro\_vol, kg\_total, kg\_restants, type, prix\_kg, statut |
 | bookings | id, trip\_id, sender\_id, grams, declared\_value\_cents, statut, expires\_at |
 | recipients | id, booking\_id, nom, téléphone, email |
+| booking\_delivery\_codes | booking\_id, hash du code, expiration, erreurs cumulées, envois réussis |
+| delivery\_code\_email\_sends | booking\_id, date de chaque envoi réussi |
+| booking\_disputes | booking\_id, auteur, motif, date d’ouverture |
 | parcel\_items | id, booking\_id, description, catégorie, valeur déclarée |
 | payments | id, booking\_id, payment\_intent\_id, transfer\_id, statut |
 | messages | id, booking\_id, auteur\_id, texte, lu\_le, date |
@@ -217,18 +241,23 @@ Montants en centimes, dates en UTC.
 | `POST /api/v1/trips` | Publier un trajet, authentification et identité vérifiée requises |
 | `GET /api/v1/me/trips?filter=UPCOMING\|PAST\|CANCELLED` | Trajets filtrés et résumé (`estimatedEarningsCents`, `totalTrips`) du voyageur connecté |
 | `POST /api/v1/trips/{id}/cancel` | Annuler son trajet s'il n'a pas de réservation acceptée |
-| `POST /api/v1/bookings` | Demander : authentification et identité vérifiée de l’expéditeur et du voyageur, kilos, contenu et récepteur déclarés |
+| `POST /api/v1/bookings` | Demander : authentification et identité vérifiée de l’expéditeur et du voyageur, kilos, contenu et e-mail du récepteur obligatoires |
 | `GET /api/v1/me/bookings/sent`, `GET /api/v1/me/bookings/received` | Lister les demandes envoyées ou reçues |
 | `GET /api/v1/bookings/{id}` | Consulter une réservation, participants uniquement |
 | `POST /api/v1/bookings/{id}/accept`, `/reject`, `/cancel` | Décider ou annuler, participants uniquement ; kilos décomptés à l'acceptation |
+| `POST /api/v1/bookings/{id}/pickup` | Voyageur : confirmer la prise en charge après inspection et envoyer le code au récepteur |
+| `POST /api/v1/bookings/{id}/delivery-code/resend` | Voyageur : envoyer un nouveau code sous les limites de fréquence et de réservation |
+| `POST /api/v1/bookings/{id}/confirm-delivery` | Voyageur : vérifier le code fourni par le récepteur et marquer la livraison |
+| `POST /api/v1/bookings/{id}/disputes` | Expéditeur ou voyageur : ouvrir un litige après prise en charge, motif obligatoire |
+| `POST /api/v1/bookings/{id}/reviews` | Avis après la clôture (hors de cette tranche) |
 | `POST /bookings/{id}/pay` | Créer le paiement |
-| `POST /bookings/{id}/pickup` | Inspection et photos |
-| `POST /bookings/{id}/confirm-delivery` | Vérifier le code |
 | `GET /api/v1/me/messages/conversations?page&limit` | Conversations des réservations du compte, triées par activité récente avec compteur de non-lus |
 | `GET /api/v1/bookings/{id}/messages?beforeId&limit`, `POST /api/v1/bookings/{id}/messages` | Historique paginé et envoi ; accès réservé aux participants |
 | `POST /api/v1/bookings/{id}/reports` | Signalement privé d’une conversation ou d’un message (`messageId` facultatif), participants uniquement |
-| `POST /bookings/{id}/reviews`, `/disputes` | Avis et litiges |
 | `POST /webhooks/stripe` | Événements de paiement |
+
+**Périmètre de cette tranche** : aucune création de paiement, capture, retenue,
+remboursement ou versement n’est effectuée.
 
 ## 10. Paiement et sécurité
 

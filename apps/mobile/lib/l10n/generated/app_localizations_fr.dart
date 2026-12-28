@@ -473,14 +473,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get recipientName => 'Nom du récepteur';
 
   @override
-  String get recipientEmailOptional => 'E-mail du récepteur (facultatif)';
-
-  @override
   String get recipientPhoneOptional => 'Téléphone du récepteur (facultatif)';
-
-  @override
-  String get recipientContactRequired =>
-      'Saisissez au moins un e-mail ou un numéro de téléphone.';
 
   @override
   String get invalidEmail => 'Saisissez une adresse e-mail valide.';
@@ -576,4 +569,74 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get bookingActionConflict =>
       'Cette réservation a changé ou ne peut plus être modifiée. Actualisez la liste.';
+
+  @override
+  String get recipientEmailLabel => 'E-mail du récepteur';
+
+  @override
+  String get recipientEmailRequired =>
+      'L’adresse e-mail du récepteur est obligatoire pour lui envoyer le code de livraison.';
+
+  @override
+  String get confirmPickup => 'Confirmer la prise en charge';
+
+  @override
+  String get confirmPickupAfterInspection =>
+      'Confirmez uniquement après avoir inspecté le colis. Un code à 6 chiffres sera envoyé au récepteur. Après la prise en charge, l’annulation simple est impossible.';
+
+  @override
+  String get pickupConfirmed =>
+      'Prise en charge confirmée. Le code a été envoyé au récepteur.';
+
+  @override
+  String get pickupRequiresRecipientEmail =>
+      'Une adresse e-mail du récepteur est nécessaire pour confirmer la prise en charge.';
+
+  @override
+  String get deliveryCodeLabel => 'Code à 6 chiffres du récepteur';
+
+  @override
+  String get verifyDeliveryCode => 'Confirmer la livraison';
+
+  @override
+  String get deliveryConfirmed => 'Livraison confirmée.';
+
+  @override
+  String get deliveryCodeInvalid =>
+      'Code incorrect. Chaque erreur compte dans la limite de 15 tentatives.';
+
+  @override
+  String get sendNewDeliveryCode => 'Envoyer un nouveau code';
+
+  @override
+  String get resendDeliveryCodeConfirmation =>
+      'Un nouveau code sera envoyé au récepteur et invalidera l’ancien.';
+
+  @override
+  String get deliveryCodeSent => 'Un nouveau code a été envoyé au récepteur.';
+
+  @override
+  String get deliveryAttemptsExhausted =>
+      'Les 15 tentatives de cette réservation sont épuisées. Ouvrez un litige pour continuer.';
+
+  @override
+  String get deliverySendsExhausted =>
+      'La limite de 10 envois pour cette réservation est atteinte.';
+
+  @override
+  String get deliveryActionLimitReached =>
+      'Limite atteinte : vérifiez les tentatives ou les envois, ou ouvrez un litige.';
+
+  @override
+  String get deliveryEmailFailed =>
+      'L’e-mail n’a pas pu être envoyé. La prise en charge reste enregistrée ; réessayez d’envoyer le code.';
+
+  @override
+  String get openDispute => 'Ouvrir un litige';
+
+  @override
+  String get disputeReason => 'Motif du litige';
+
+  @override
+  String get disputeOpened => 'Le litige a été ouvert.';
 }

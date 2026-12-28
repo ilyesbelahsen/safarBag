@@ -959,23 +959,11 @@ abstract class AppLocalizations {
   /// **'Nom du récepteur'**
   String get recipientName;
 
-  /// No description provided for @recipientEmailOptional.
-  ///
-  /// In fr, this message translates to:
-  /// **'E-mail du récepteur (facultatif)'**
-  String get recipientEmailOptional;
-
   /// No description provided for @recipientPhoneOptional.
   ///
   /// In fr, this message translates to:
   /// **'Téléphone du récepteur (facultatif)'**
   String get recipientPhoneOptional;
-
-  /// No description provided for @recipientContactRequired.
-  ///
-  /// In fr, this message translates to:
-  /// **'Saisissez au moins un e-mail ou un numéro de téléphone.'**
-  String get recipientContactRequired;
 
   /// No description provided for @invalidEmail.
   ///
@@ -1150,6 +1138,126 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Cette réservation a changé ou ne peut plus être modifiée. Actualisez la liste.'**
   String get bookingActionConflict;
+
+  /// No description provided for @recipientEmailLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'E-mail du récepteur'**
+  String get recipientEmailLabel;
+
+  /// No description provided for @recipientEmailRequired.
+  ///
+  /// In fr, this message translates to:
+  /// **'L’adresse e-mail du récepteur est obligatoire pour lui envoyer le code de livraison.'**
+  String get recipientEmailRequired;
+
+  /// No description provided for @confirmPickup.
+  ///
+  /// In fr, this message translates to:
+  /// **'Confirmer la prise en charge'**
+  String get confirmPickup;
+
+  /// No description provided for @confirmPickupAfterInspection.
+  ///
+  /// In fr, this message translates to:
+  /// **'Confirmez uniquement après avoir inspecté le colis. Un code à 6 chiffres sera envoyé au récepteur. Après la prise en charge, l’annulation simple est impossible.'**
+  String get confirmPickupAfterInspection;
+
+  /// No description provided for @pickupConfirmed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Prise en charge confirmée. Le code a été envoyé au récepteur.'**
+  String get pickupConfirmed;
+
+  /// No description provided for @pickupRequiresRecipientEmail.
+  ///
+  /// In fr, this message translates to:
+  /// **'Une adresse e-mail du récepteur est nécessaire pour confirmer la prise en charge.'**
+  String get pickupRequiresRecipientEmail;
+
+  /// No description provided for @deliveryCodeLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Code à 6 chiffres du récepteur'**
+  String get deliveryCodeLabel;
+
+  /// No description provided for @verifyDeliveryCode.
+  ///
+  /// In fr, this message translates to:
+  /// **'Confirmer la livraison'**
+  String get verifyDeliveryCode;
+
+  /// No description provided for @deliveryConfirmed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Livraison confirmée.'**
+  String get deliveryConfirmed;
+
+  /// No description provided for @deliveryCodeInvalid.
+  ///
+  /// In fr, this message translates to:
+  /// **'Code incorrect. Chaque erreur compte dans la limite de 15 tentatives.'**
+  String get deliveryCodeInvalid;
+
+  /// No description provided for @sendNewDeliveryCode.
+  ///
+  /// In fr, this message translates to:
+  /// **'Envoyer un nouveau code'**
+  String get sendNewDeliveryCode;
+
+  /// No description provided for @resendDeliveryCodeConfirmation.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un nouveau code sera envoyé au récepteur et invalidera l’ancien.'**
+  String get resendDeliveryCodeConfirmation;
+
+  /// No description provided for @deliveryCodeSent.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un nouveau code a été envoyé au récepteur.'**
+  String get deliveryCodeSent;
+
+  /// No description provided for @deliveryAttemptsExhausted.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les 15 tentatives de cette réservation sont épuisées. Ouvrez un litige pour continuer.'**
+  String get deliveryAttemptsExhausted;
+
+  /// No description provided for @deliverySendsExhausted.
+  ///
+  /// In fr, this message translates to:
+  /// **'La limite de 10 envois pour cette réservation est atteinte.'**
+  String get deliverySendsExhausted;
+
+  /// No description provided for @deliveryActionLimitReached.
+  ///
+  /// In fr, this message translates to:
+  /// **'Limite atteinte : vérifiez les tentatives ou les envois, ou ouvrez un litige.'**
+  String get deliveryActionLimitReached;
+
+  /// No description provided for @deliveryEmailFailed.
+  ///
+  /// In fr, this message translates to:
+  /// **'L’e-mail n’a pas pu être envoyé. La prise en charge reste enregistrée ; réessayez d’envoyer le code.'**
+  String get deliveryEmailFailed;
+
+  /// No description provided for @openDispute.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ouvrir un litige'**
+  String get openDispute;
+
+  /// No description provided for @disputeReason.
+  ///
+  /// In fr, this message translates to:
+  /// **'Motif du litige'**
+  String get disputeReason;
+
+  /// No description provided for @disputeOpened.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le litige a été ouvert.'**
+  String get disputeOpened;
 }
 
 class _AppLocalizationsDelegate

@@ -14,6 +14,10 @@ import {
 } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { BookingExpirationService } from './booking-expiration.service.js';
+import {
+  DELIVERY_CODE_MAX_ATTEMPTS,
+  DELIVERY_CODE_MAX_SUCCESSFUL_SENDS,
+} from './delivery-code.constants.js';
 import { CreateBookingDto } from './dto/create-booking.dto.js';
 import { ListBookingsDto } from './dto/list-bookings.dto.js';
 
@@ -44,6 +48,13 @@ const BOOKING_INCLUDE = {
       departureAt: true,
       luggageType: true,
       pricePerKgCents: true,
+    },
+  },
+  deliveryCode: {
+    select: {
+      failedAttempts: true,
+      successfulSends: true,
+      expiresAt: true,
     },
   },
 } satisfies Prisma.BookingInclude;
@@ -80,9 +91,9 @@ export class BookingsService {
     ) {
       throw new BadRequestException('grams must be a positive whole number.');
     }
-    if (!input.recipient.email && !input.recipient.phone) {
+    if (!input.recipient.email) {
       throw new BadRequestException(
-        'The recipient must have an e-mail address or phone number.',
+        'The recipient must have an e-mail address.',
       );
     }
 
@@ -537,7 +548,25 @@ export class BookingsService {
 
   private toParticipantView(booking: BookingWithDetails) {
     const { travelerId: _travelerId, ...trip } = booking.trip;
-    return { ...booking, trip };
+    const { deliveryCode, ...participantBooking } = booking;
+    return {
+      ...participantBooking,
+      trip,
+      delivery: deliveryCode
+        ? {
+            attemptsRemaining: Math.max(
+              0,
+              DELIVERY_CODE_MAX_ATTEMPTS - deliveryCode.failedAttempts,
+            ),
+            sendsRemaining: Math.max(
+              0,
+              DELIVERY_CODE_MAX_SUCCESSFUL_SENDS -
+                deliveryCode.successfulSends,
+            ),
+            expiresAt: deliveryCode.expiresAt,
+          }
+        : null,
+    };
   }
 
   private async lockTrip(

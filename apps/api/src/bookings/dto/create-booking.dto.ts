@@ -38,13 +38,12 @@ export class BookingRecipientDto {
   @Length(1, 120)
   name!: string;
 
-  @IsOptional()
   @Transform(({ value }) =>
     typeof value === 'string' ? value.trim().toLowerCase() : value,
   )
   @IsEmail()
   @Length(1, 254)
-  email?: string;
+  email!: string;
 
   @IsOptional()
   @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))

@@ -78,6 +78,7 @@ model User {
   trips          Trip[]             @relation("TravelerTrips")
   bookings       Booking[]          @relation("SenderBookings")
   refreshTokens  RefreshToken[]
+  openedDisputes BookingDispute[]   @relation("BookingDisputesOpenedBy")
   messages       Message[]          @relation("MessageAuthor")
   messageReports MessageReport[]    @relation("MessageReportReporter")
 
@@ -166,19 +167,21 @@ model City {
 }
 
 model Booking {
-  id                 String          @id @default(uuid()) @db.Uuid
-  tripId             String          @map("trip_id") @db.Uuid
-  senderId           String          @map("sender_id") @db.Uuid
+  id                 String               @id @default(uuid()) @db.Uuid
+  tripId             String               @map("trip_id") @db.Uuid
+  senderId           String               @map("sender_id") @db.Uuid
   grams              Int
-  declaredValueCents Int             @map("declared_value_cents")
-  status             BookingStatus   @default(REQUESTED)
-  expiresAt          DateTime        @map("expires_at") @db.Timestamptz(3)
-  createdAt          DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt          DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
-  trip               Trip            @relation(fields: [tripId], references: [id], onDelete: Restrict)
-  sender             User            @relation("SenderBookings", fields: [senderId], references: [id], onDelete: Restrict)
+  declaredValueCents Int                  @map("declared_value_cents")
+  status             BookingStatus        @default(REQUESTED)
+  expiresAt          DateTime             @map("expires_at") @db.Timestamptz(3)
+  createdAt          DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+  trip               Trip                 @relation(fields: [tripId], references: [id], onDelete: Restrict)
+  sender             User                 @relation("SenderBookings", fields: [senderId], references: [id], onDelete: Restrict)
   recipient          Recipient?
   parcelItems        ParcelItem[]
+  deliveryCode       BookingDeliveryCode?
+  dispute            BookingDispute?
   messages           Message[]
   messageReports     MessageReport[]
 
@@ -186,6 +189,45 @@ model Booking {
   @@index([senderId, createdAt])
   @@index([status, expiresAt])
   @@map("bookings")
+}
+
+model BookingDeliveryCode {
+  bookingId        String                  @id @map("booking_id") @db.Uuid
+  codeHash         String?                 @map("code_hash") @db.Char(64)
+  expiresAt        DateTime?               @map("expires_at") @db.Timestamptz(3)
+  failedAttempts   Int                     @default(0) @map("failed_attempts")
+  successfulSends  Int                     @default(0) @map("successful_sends")
+  pendingSendId    String?                 @map("pending_send_id") @db.Uuid
+  pendingCodeHash  String?                 @map("pending_code_hash") @db.Char(64)
+  pendingStartedAt DateTime?               @map("pending_started_at") @db.Timestamptz(3)
+  createdAt        DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime                @updatedAt @map("updated_at") @db.Timestamptz(3)
+  booking          Booking                 @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  sends            DeliveryCodeEmailSend[]
+
+  @@map("booking_delivery_codes")
+}
+
+model DeliveryCodeEmailSend {
+  id        String              @id @default(uuid()) @db.Uuid
+  bookingId String              @map("booking_id") @db.Uuid
+  sentAt    DateTime            @default(now()) @map("sent_at") @db.Timestamptz(3)
+  delivery  BookingDeliveryCode @relation(fields: [bookingId], references: [bookingId], onDelete: Cascade)
+
+  @@index([bookingId, sentAt])
+  @@map("delivery_code_email_sends")
+}
+
+model BookingDispute {
+  bookingId  String   @id @map("booking_id") @db.Uuid
+  openedById String   @map("opened_by_id") @db.Uuid
+  reason     String   @db.VarChar(1000)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  booking    Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  openedBy   User     @relation("BookingDisputesOpenedBy", fields: [openedById], references: [id], onDelete: Restrict)
+
+  @@index([openedById, createdAt])
+  @@map("booking_disputes")
 }
 
 model Recipient {

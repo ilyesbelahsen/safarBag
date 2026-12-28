@@ -215,6 +215,9 @@ describe('Bookings API (PostgreSQL)', () => {
     await requestBooking(trip.id, tokens.sender, {
       recipient: { name: 'No contact' },
     }).expect(400);
+    await requestBooking(trip.id, tokens.sender, {
+      recipient: { name: 'Phone only', phone: '+33612345678' },
+    }).expect(400);
     await requestBooking(trip.id, tokens.unverified).expect(403);
     await requestBooking(trip.id, tokens.sender, {
       grams: trip.totalGrams + 1,

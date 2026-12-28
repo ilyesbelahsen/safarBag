@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -87,18 +88,27 @@ class _BookingsListTabState extends ConsumerState<_BookingsListTab> {
 
   Future<void> _performAction(Booking booking, String action) async {
     final strings = AppLocalizations.of(context);
-    if (action != 'accept') {
+    if (action == 'reject' ||
+        action == 'cancel' ||
+        action == 'pickup' ||
+        action == 'resend-code') {
+      final title = switch (action) {
+        'reject' => strings.rejectBooking,
+        'cancel' => strings.cancelBooking,
+        'pickup' => strings.confirmPickup,
+        _ => strings.sendNewDeliveryCode,
+      };
+      final message = switch (action) {
+        'reject' => strings.rejectBookingConfirmation,
+        'cancel' => strings.cancelBookingConfirmation,
+        'pickup' => strings.confirmPickupAfterInspection,
+        _ => strings.resendDeliveryCodeConfirmation,
+      };
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          title: Text(
-            action == 'reject' ? strings.rejectBooking : strings.cancelBooking,
-          ),
-          content: Text(
-            action == 'reject'
-                ? strings.rejectBookingConfirmation
-                : strings.cancelBookingConfirmation,
-          ),
+          title: Text(title),
+          content: Text(message),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),
@@ -106,11 +116,7 @@ class _BookingsListTabState extends ConsumerState<_BookingsListTab> {
             ),
             FilledButton(
               onPressed: () => Navigator.pop(context, true),
-              child: Text(
-                action == 'reject'
-                    ? strings.rejectBooking
-                    : strings.cancelBooking,
-              ),
+              child: Text(title),
             ),
           ],
         ),
@@ -128,23 +134,59 @@ class _BookingsListTabState extends ConsumerState<_BookingsListTab> {
           await repository.reject(booking.id);
         case 'cancel':
           await repository.cancel(booking.id);
+        case 'pickup':
+          await repository.confirmPickup(booking.id);
+        case 'resend-code':
+          await repository.resendDeliveryCode(booking.id);
       }
       if (!mounted) return;
-      setState(() {
-        _additionalBookings.clear();
-        _nextPage = 2;
-      });
-      ref.invalidate(bookingsPageProvider);
-      ref.invalidate(myTripsProvider);
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(strings.bookingUpdated)));
-      }
+      _refreshAfterBookingChange();
+      final message = switch (action) {
+        'pickup' => strings.pickupConfirmed,
+        'resend-code' => strings.deliveryCodeSent,
+        _ => strings.bookingUpdated,
+      };
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
     } catch (error) {
       if (mounted) {
+        if (action == 'pickup') _refreshAfterBookingChange();
         final message =
             action == 'accept' && error is ApiFailure && error.statusCode == 403
             ? strings.acceptRequiresBothVerified
+            : error is ApiFailure && error.statusCode == 409
+            ? strings.bookingActionConflict
+            : error is ApiFailure && error.statusCode == 429
+            ? strings.deliveryActionLimitReached
+            : error is ApiFailure && error.statusCode == 503
+            ? strings.deliveryEmailFailed
+            : strings.genericError;
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(message)));
+      }
+    } finally {
+      if (mounted) setState(() => _pendingBookingId = null);
+    }
+  }
+
+  Future<void> _confirmDelivery(Booking booking, String code) async {
+    final strings = AppLocalizations.of(context);
+    setState(() => _pendingBookingId = booking.id);
+    try {
+      await ref
+          .read(bookingsRepositoryProvider)
+          .confirmDelivery(booking.id, code);
+      if (!mounted) return;
+      _refreshAfterBookingChange();
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(strings.deliveryConfirmed)));
+    } catch (error) {
+      if (mounted) {
+        ref.invalidate(bookingsPageProvider);
+        final message = error is ApiFailure && error.statusCode == 400
+            ? strings.deliveryCodeInvalid
+            : error is ApiFailure && error.statusCode == 429
+            ? strings.deliveryActionLimitReached
             : error is ApiFailure && error.statusCode == 409
             ? strings.bookingActionConflict
             : strings.genericError;
@@ -154,6 +196,39 @@ class _BookingsListTabState extends ConsumerState<_BookingsListTab> {
     } finally {
       if (mounted) setState(() => _pendingBookingId = null);
     }
+  }
+
+  Future<void> _openDispute(Booking booking, String reason) async {
+    final strings = AppLocalizations.of(context);
+    setState(() => _pendingBookingId = booking.id);
+    try {
+      await ref
+          .read(bookingsRepositoryProvider)
+          .openDispute(booking.id, reason);
+      if (!mounted) return;
+      _refreshAfterBookingChange();
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(strings.disputeOpened)));
+    } catch (error) {
+      if (mounted) {
+        final message = error is ApiFailure && error.statusCode == 409
+            ? strings.bookingActionConflict
+            : strings.genericError;
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(message)));
+      }
+    } finally {
+      if (mounted) setState(() => _pendingBookingId = null);
+    }
+  }
+
+  void _refreshAfterBookingChange() {
+    setState(() {
+      _additionalBookings.clear();
+      _nextPage = 2;
+    });
+    ref.invalidate(bookingsPageProvider);
+    ref.invalidate(myTripsProvider);
   }
 
   @override
@@ -237,6 +312,8 @@ class _BookingsListTabState extends ConsumerState<_BookingsListTab> {
                 currentUserVerified: verified,
                 actionPending: _pendingBookingId == booking.id,
                 onAction: (action) => _performAction(booking, action),
+                onConfirmDelivery: (code) => _confirmDelivery(booking, code),
+                onOpenDispute: (reason) => _openDispute(booking, reason),
               );
             },
           ),
@@ -253,6 +330,8 @@ class _BookingCard extends ConsumerWidget {
     required this.currentUserVerified,
     required this.actionPending,
     required this.onAction,
+    required this.onConfirmDelivery,
+    required this.onOpenDispute,
   });
 
   final Booking booking;
@@ -260,6 +339,8 @@ class _BookingCard extends ConsumerWidget {
   final bool currentUserVerified;
   final bool actionPending;
   final ValueChanged<String> onAction;
+  final ValueChanged<String> onConfirmDelivery;
+  final ValueChanged<String> onOpenDispute;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -275,8 +356,12 @@ class _BookingCard extends ConsumerWidget {
     ).format(booking.declaredValueCents / 100);
     final status = _statusLabel(strings, booking.status);
     final canDecide = received && booking.status == 'REQUESTED';
+    final canPickup = received && booking.status == 'ACCEPTED';
     final canCancel =
         booking.status == 'REQUESTED' || booking.status == 'ACCEPTED';
+    final canOpenDispute = booking.status == 'PICKED_UP';
+    final attemptsRemaining = booking.delivery?.attemptsRemaining ?? 15;
+    final sendsRemaining = booking.delivery?.sendsRemaining ?? 10;
 
     return Card(
       child: Padding(
@@ -311,13 +396,28 @@ class _BookingCard extends ConsumerWidget {
                 '${item.description} · ${_categoryLabel(strings, item.category)} '
                 '· ${NumberFormat.currency(locale: locale, symbol: '€').format(item.declaredValueCents / 100)}',
               ),
+            if (canPickup && booking.recipient.email == null) ...[
+              const SizedBox(height: 12),
+              Text(strings.pickupRequiresRecipientEmail),
+            ],
+            if (received && booking.status == 'PICKED_UP') ...[
+              const SizedBox(height: 12),
+              _DeliveryCodeControls(
+                booking: booking,
+                attemptsRemaining: attemptsRemaining,
+                sendsRemaining: sendsRemaining,
+                actionPending: actionPending,
+                onConfirmDelivery: onConfirmDelivery,
+                onResendCode: () => onAction('resend-code'),
+              ),
+            ],
             if (canDecide && !currentUserVerified) ...[
               const SizedBox(height: 12),
               IdentityRequirementNotice(
                 message: strings.acceptRequiresBothVerified,
               ),
             ],
-            if (canDecide || canCancel) ...[
+            if (canDecide || canCancel || canPickup || canOpenDispute) ...[
               const SizedBox(height: 12),
               Wrap(
                 alignment: WrapAlignment.end,
@@ -341,6 +441,17 @@ class _BookingCard extends ConsumerWidget {
                           : () => onAction('reject'),
                       child: Text(strings.rejectBooking),
                     ),
+                  if (canPickup)
+                    FilledButton(
+                      key: Key('pickup-booking-${booking.id}'),
+                      onPressed:
+                          booking.recipient.email == null || actionPending
+                          ? null
+                          : () => onAction('pickup'),
+                      child: actionPending
+                          ? const CircularProgressIndicator()
+                          : Text(strings.confirmPickup),
+                    ),
                   if (canCancel)
                     OutlinedButton(
                       key: Key('cancel-booking-${booking.id}'),
@@ -348,6 +459,14 @@ class _BookingCard extends ConsumerWidget {
                           ? null
                           : () => onAction('cancel'),
                       child: Text(strings.cancelBooking),
+                    ),
+                  if (canOpenDispute)
+                    OutlinedButton(
+                      key: Key('open-dispute-${booking.id}'),
+                      onPressed: actionPending
+                          ? null
+                          : () => _showDisputeDialog(context, strings),
+                      child: Text(strings.openDispute),
                     ),
                 ],
               ),
@@ -385,4 +504,146 @@ class _BookingCard extends ConsumerWidget {
         'BATTERIES' => strings.categoryBatteries,
         _ => strings.categoryOther,
       };
+
+  Future<void> _showDisputeDialog(
+    BuildContext context,
+    AppLocalizations strings,
+  ) async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    final reason = await showDialog<String>(
+      context: context,
+      builder: (context) =>
+          _BookingDisputeDialog(bookingId: booking.id, strings: strings),
+    );
+    if (reason != null) onOpenDispute(reason);
+  }
+}
+
+class _BookingDisputeDialog extends StatefulWidget {
+  const _BookingDisputeDialog({required this.bookingId, required this.strings});
+
+  final String bookingId;
+  final AppLocalizations strings;
+
+  @override
+  State<_BookingDisputeDialog> createState() => _BookingDisputeDialogState();
+}
+
+class _BookingDisputeDialogState extends State<_BookingDisputeDialog> {
+  final _controller = TextEditingController();
+  final _formKey = GlobalKey<FormState>();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = widget.strings;
+    return AlertDialog(
+      title: Text(strings.openDispute),
+      content: Form(
+        key: _formKey,
+        child: TextFormField(
+          key: Key('dispute-reason-${widget.bookingId}'),
+          controller: _controller,
+          maxLength: 1000,
+          maxLines: 4,
+          decoration: InputDecoration(
+            labelText: strings.disputeReason,
+            alignLabelWithHint: true,
+          ),
+          validator: (value) => value == null || value.trim().isEmpty
+              ? strings.requiredField
+              : null,
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(strings.keepBooking),
+        ),
+        FilledButton(
+          key: Key('submit-dispute-${widget.bookingId}'),
+          onPressed: () {
+            if (_formKey.currentState?.validate() ?? false) {
+              Navigator.pop(context, _controller.text.trim());
+            }
+          },
+          child: Text(strings.openDispute),
+        ),
+      ],
+    );
+  }
+}
+
+class _DeliveryCodeControls extends StatefulWidget {
+  const _DeliveryCodeControls({
+    required this.booking,
+    required this.attemptsRemaining,
+    required this.sendsRemaining,
+    required this.actionPending,
+    required this.onConfirmDelivery,
+    required this.onResendCode,
+  });
+
+  final Booking booking;
+  final int attemptsRemaining;
+  final int sendsRemaining;
+  final bool actionPending;
+  final ValueChanged<String> onConfirmDelivery;
+  final VoidCallback onResendCode;
+
+  @override
+  State<_DeliveryCodeControls> createState() => _DeliveryCodeControlsState();
+}
+
+class _DeliveryCodeControlsState extends State<_DeliveryCodeControls> {
+  final _codeController = TextEditingController();
+
+  @override
+  void dispose() {
+    _codeController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = AppLocalizations.of(context);
+    if (widget.attemptsRemaining == 0) {
+      return Text(strings.deliveryAttemptsExhausted);
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TextFormField(
+          key: Key('delivery-code-${widget.booking.id}'),
+          controller: _codeController,
+          onChanged: (_) => setState(() {}),
+          keyboardType: TextInputType.number,
+          maxLength: 6,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          decoration: InputDecoration(labelText: strings.deliveryCodeLabel),
+        ),
+        FilledButton(
+          key: Key('verify-delivery-code-${widget.booking.id}'),
+          onPressed: widget.actionPending || _codeController.text.length != 6
+              ? null
+              : () => widget.onConfirmDelivery(_codeController.text),
+          child: Text(strings.verifyDeliveryCode),
+        ),
+        if (widget.sendsRemaining > 0)
+          OutlinedButton(
+            key: Key('resend-delivery-code-${widget.booking.id}'),
+            onPressed: widget.actionPending ? null : widget.onResendCode,
+            child: Text(strings.sendNewDeliveryCode),
+          )
+        else
+          Text(strings.deliverySendsExhausted),
+      ],
+    );
+  }
 }

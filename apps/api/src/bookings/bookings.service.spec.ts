@@ -77,7 +77,7 @@ describe('BookingsService request validation', () => {
     expect(transaction).not.toHaveBeenCalled();
   });
 
-  it('requires a recipient contact and rejects always-prohibited categories', async () => {
+  it('requires a recipient e-mail and rejects always-prohibited categories', async () => {
     await expect(
       service.request(
         '517e34d6-b130-4155-8994-d3bd05350fb3',
