@@ -1,0 +1,14 @@
+podman compose up -d
+
+// API
+npm ci
+npm run prisma:migrate:deploy
+npm run start:dev
+
+// MOBILE
+export ANDROID_HOME="/c/Users/ibelahsen/AppData/Local/Android/Sdk"
+export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+export PATH="/c/Users/ibelahsen/AppData/Local/flutter-sdk/flutter/bin:$PATH"
+flutter clean
+flutter pub get
+flutter run --dart-define=API_BASE_URL=http://10.0.2.2:3000/api/v1/
