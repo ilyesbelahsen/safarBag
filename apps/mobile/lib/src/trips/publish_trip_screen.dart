@@ -24,7 +24,7 @@ class PublishTripScreen extends ConsumerStatefulWidget {
 }
 
 class _PublishTripScreenState extends ConsumerState<PublishTripScreen> {
-  static const _stepCount = 7;
+  static const _stepCount = 8;
   static final _flightNumberPattern = RegExp(r'^[A-Z0-9]{2,3}\d{1,4}[A-Z]?$');
   static final _pricePattern = RegExp(r'^\d+(?:[,.]\d{1,2})?$');
 
@@ -41,6 +41,7 @@ class _PublishTripScreenState extends ConsumerState<PublishTripScreen> {
   GeoCity? _originCity;
   GeoCity? _destinationCity;
   String _luggageType = 'HOLD';
+  bool _instantBooking = false;
   int _step = 0;
   bool _dateTouched = false;
   bool _timeTouched = false;
@@ -66,6 +67,7 @@ class _PublishTripScreenState extends ConsumerState<PublishTripScreen> {
       _arrivalTime != null ||
       _arrivalDateTouched ||
       _luggageTouched ||
+      _instantBooking ||
       _flightController.text.trim().isNotEmpty ||
       _gramsController.text.trim().isNotEmpty ||
       _priceController.text.trim().isNotEmpty;
@@ -125,8 +127,9 @@ class _PublishTripScreenState extends ConsumerState<PublishTripScreen> {
   }
 
   Future<void> _chooseArrivalDate() async {
-    final initial =
-        (_arrivalDate ?? _departureDate).toIso8601String().substring(0, 10);
+    final initial = (_arrivalDate ?? _departureDate)
+        .toIso8601String()
+        .substring(0, 10);
     final selected = await context.push<DateTime>(
       '/trip-date?initial=$initial&allowPreviousDay=true',
     );
@@ -253,6 +256,7 @@ class _PublishTripScreenState extends ConsumerState<PublishTripScreen> {
               luggageType: _luggageType,
               pricePerKgCents: _parseCents(_priceController.text.trim()),
               arrivalAt: _arrivalAt,
+              instantBooking: _instantBooking,
             ),
           );
       if (!mounted) return;
@@ -498,6 +502,17 @@ class _PublishTripScreenState extends ConsumerState<PublishTripScreen> {
                 : strings.invalidPrice,
           ),
         );
+      case 6:
+        return CheckboxListTile(
+          key: const Key('trip-instant-booking'),
+          contentPadding: EdgeInsets.zero,
+          value: _instantBooking,
+          onChanged: (enabled) =>
+              setState(() => _instantBooking = enabled ?? false),
+          title: Text(strings.instantBooking),
+          subtitle: Text(strings.instantBookingDescription),
+          controlAffinity: ListTileControlAffinity.leading,
+        );
       default:
         return _buildReview(strings, languageCode, locale, user);
     }
@@ -597,6 +612,12 @@ class _PublishTripScreenState extends ConsumerState<PublishTripScreen> {
                 label: strings.pricePerKgLabel,
                 value: '$price / kg',
                 step: 5,
+              ),
+              _reviewLine(
+                key: const Key('publish-edit-step-6'),
+                label: strings.instantBooking,
+                value: _instantBooking ? strings.enabled : strings.disabled,
+                step: 6,
               ),
             ],
           ),

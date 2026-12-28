@@ -34,6 +34,7 @@ const PUBLIC_TRIP_SELECT = {
   remainingGrams: true,
   luggageType: true,
   pricePerKgCents: true,
+  instantBooking: true,
   status: true,
   traveler: {
     select: {
@@ -72,9 +73,7 @@ export class TripsService {
     const requestedDepartureAt = new Date(input.departureAt);
 
     return this.prisma.$transaction(async (transaction) => {
-      const activeTraveler = await transaction.$queryRaw<
-        Array<{ id: string }>
-      >`
+      const activeTraveler = await transaction.$queryRaw<Array<{ id: string }>>`
         SELECT id FROM users
         WHERE id = ${travelerId}::uuid AND deleted_at IS NULL
         FOR SHARE
@@ -87,7 +86,10 @@ export class TripsService {
         where: { id: travelerId },
         select: { identityStatus: true },
       });
-      if (!traveler || traveler.identityStatus !== UserIdentityStatus.VERIFIED) {
+      if (
+        !traveler ||
+        traveler.identityStatus !== UserIdentityStatus.VERIFIED
+      ) {
         throw new ForbiddenException(
           'Identity verification is required to publish a trip.',
         );
@@ -163,6 +165,7 @@ export class TripsService {
           remainingGrams: input.totalGrams,
           luggageType: input.luggageType,
           pricePerKgCents: input.pricePerKgCents,
+          instantBooking: input.instantBooking ?? false,
           status: TripStatus.PUBLISHED,
         },
       });
@@ -424,7 +427,10 @@ export class TripsService {
 
         await transaction.booking.updateMany({
           where: { tripId: id, status: BookingStatus.REQUESTED },
-          data: { status: BookingStatus.CANCELLED },
+          data: {
+            status: BookingStatus.CANCELLED,
+            senderViewedAt: null,
+          },
         });
 
         return transaction.trip.findUniqueOrThrow({ where: { id } });

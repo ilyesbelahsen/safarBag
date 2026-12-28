@@ -1,3 +1,5 @@
+import '../trips/trip.dart';
+
 class Booking {
   const Booking({
     required this.id,
@@ -10,6 +12,8 @@ class Booking {
     required this.items,
     required this.recipient,
     required this.trip,
+    this.sender,
+    this.inspectionRefusalReason,
     this.delivery,
   });
 
@@ -18,11 +22,13 @@ class Booking {
   final int grams;
   final int declaredValueCents;
   final String status;
-  final DateTime expiresAt;
+  final DateTime? expiresAt;
   final DateTime createdAt;
   final List<BookingParcel> items;
   final BookingRecipient recipient;
   final BookingTrip trip;
+  final PublicTraveler? sender;
+  final String? inspectionRefusalReason;
   final BookingDelivery? delivery;
 
   factory Booking.fromJson(Map<String, dynamic> json) {
@@ -37,16 +43,21 @@ class Booking {
     final recipient = json['recipient'];
     final trip = json['trip'];
     final delivery = json['delivery'];
+    final sender = json['sender'];
+    final inspectionRefusalReason = json['inspectionRefusalReason'];
     if (id is! String ||
         tripId is! String ||
         grams is! int ||
         declaredValueCents is! int ||
         status is! String ||
-        expiresAt is! String ||
+        (expiresAt != null && expiresAt is! String) ||
         createdAt is! String ||
         items is! List<dynamic> ||
         recipient is! Map<String, dynamic> ||
         trip is! Map<String, dynamic> ||
+        (sender != null && sender is! Map<String, dynamic>) ||
+        (inspectionRefusalReason != null &&
+            inspectionRefusalReason is! String) ||
         (delivery != null && delivery is! Map<String, dynamic>)) {
       throw const FormatException('The server returned an invalid booking.');
     }
@@ -57,13 +68,17 @@ class Booking {
       grams: grams,
       declaredValueCents: declaredValueCents,
       status: status,
-      expiresAt: DateTime.parse(expiresAt),
+      expiresAt: expiresAt == null ? null : DateTime.parse(expiresAt),
       createdAt: DateTime.parse(createdAt),
       items: items
           .map((item) => BookingParcel.fromJson(item as Map<String, dynamic>))
           .toList(growable: false),
       recipient: BookingRecipient.fromJson(recipient),
       trip: BookingTrip.fromJson(trip),
+      sender: sender == null
+          ? null
+          : PublicTraveler.fromJson(sender as Map<String, dynamic>),
+      inspectionRefusalReason: inspectionRefusalReason as String?,
       delivery: delivery == null
           ? null
           : BookingDelivery.fromJson(delivery as Map<String, dynamic>),
@@ -160,6 +175,7 @@ class BookingTrip {
     required this.departureAt,
     required this.luggageType,
     required this.pricePerKgCents,
+    this.instantBooking = false,
   });
 
   final String originCity;
@@ -169,6 +185,7 @@ class BookingTrip {
   final DateTime departureAt;
   final String luggageType;
   final int pricePerKgCents;
+  final bool instantBooking;
 
   factory BookingTrip.fromJson(Map<String, dynamic> json) {
     final originCity = json['originCity'];
@@ -178,13 +195,15 @@ class BookingTrip {
     final departureAt = json['departureAt'];
     final luggageType = json['luggageType'];
     final pricePerKgCents = json['pricePerKgCents'];
+    final instantBooking = json['instantBooking'];
     if (originCity is! String ||
         destinationCity is! String ||
         (originCityId != null && originCityId is! int) ||
         (destinationCityId != null && destinationCityId is! int) ||
         departureAt is! String ||
         luggageType is! String ||
-        pricePerKgCents is! int) {
+        pricePerKgCents is! int ||
+        (instantBooking != null && instantBooking is! bool)) {
       throw const FormatException('The server returned invalid trip details.');
     }
     return BookingTrip(
@@ -195,6 +214,7 @@ class BookingTrip {
       departureAt: DateTime.parse(departureAt),
       luggageType: luggageType,
       pricePerKgCents: pricePerKgCents,
+      instantBooking: instantBooking as bool? ?? false,
     );
   }
 }

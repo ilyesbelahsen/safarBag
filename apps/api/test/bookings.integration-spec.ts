@@ -111,11 +111,13 @@ describe('Bookings API (PostgreSQL)', () => {
     luggageType = LuggageType.HOLD,
     totalGrams = 10_000,
     remainingGrams = totalGrams,
+    instantBooking = false,
   }: {
     travelerId?: string;
     luggageType?: LuggageType;
     totalGrams?: number;
     remainingGrams?: number;
+    instantBooking?: boolean;
   } = {}) {
     if (!prisma) {
       throw new Error(
@@ -134,6 +136,7 @@ describe('Bookings API (PostgreSQL)', () => {
         remainingGrams,
         luggageType,
         pricePerKgCents: 1_000,
+        instantBooking,
         status: TripStatus.PUBLISHED,
       },
     });
@@ -244,7 +247,6 @@ describe('Bookings API (PostgreSQL)', () => {
       where: { conversationId: booking.conversationId },
       select: { authorId: true, content: true },
     });
-
     expect(booking.status).toBe(BookingStatus.REQUESTED);
     expect(messages).toEqual([
       {
@@ -252,6 +254,54 @@ describe('Bookings API (PostgreSQL)', () => {
         content: 'Je vous remercie pour ce trajet.',
       },
     ]);
+  });
+
+  it('confirms instant bookings and atomically deducts capacity', async () => {
+    if (!prisma) throw new Error('Prisma is not initialized.');
+    const trip = await createTrip({
+      totalGrams: 1_000,
+      instantBooking: true,
+    });
+
+    const booking = await requestBooking(trip.id, tokens.sender, {
+      grams: 750,
+    }).expect(201);
+
+    expect(booking.body.status).toBe(BookingStatus.ACCEPTED);
+    expect(booking.body.expiresAt).toBeNull();
+    expect(
+      (await prisma.trip.findUniqueOrThrow({ where: { id: trip.id } }))
+        .remainingGrams,
+    ).toBe(250);
+  });
+
+  it('allows only one concurrent instant booking to consume the remaining capacity', async () => {
+    if (!prisma) throw new Error('Prisma is not initialized.');
+    const trip = await createTrip({
+      totalGrams: 1_000,
+      instantBooking: true,
+    });
+    const attempts = await Promise.all([
+      requestBooking(trip.id, tokens.sender, { grams: 750 }),
+      requestBooking(trip.id, tokens.other, { grams: 750 }),
+    ]);
+
+    expect(attempts.map((response) => response.status).sort()).toEqual([
+      201, 409,
+    ]);
+    const successfulBooking = attempts.find(
+      (response) => response.status === 201,
+    );
+    expect(successfulBooking?.body.status).toBe(BookingStatus.ACCEPTED);
+    expect(
+      (await prisma.trip.findUniqueOrThrow({ where: { id: trip.id } }))
+        .remainingGrams,
+    ).toBe(250);
+    expect(
+      await prisma.booking.count({
+        where: { tripId: trip.id, status: BookingStatus.ACCEPTED },
+      }),
+    ).toBe(1);
   });
 
   it('requires a verified traveler and rejects prohibited categories and values over 300 euros', async () => {
@@ -458,5 +508,103 @@ describe('Bookings API (PostgreSQL)', () => {
     });
     expect(finalTrip.remainingGrams).toBe(trip.totalGrams);
     expect(finalBooking.status).toBe(BookingStatus.CANCELLED);
+  });
+
+  it('lets the traveler refuse an accepted parcel at inspection and restores capacity once', async () => {
+    if (!prisma) throw new Error('Prisma is not initialized.');
+    const trip = await createTrip({
+      totalGrams: 5_000,
+      instantBooking: true,
+    });
+    const created = await requestBooking(trip.id, tokens.sender, {
+      grams: 2_000,
+    }).expect(201);
+    const id = created.body.id as string;
+
+    expect(
+      (await prisma.trip.findUniqueOrThrow({ where: { id: trip.id } }))
+        .remainingGrams,
+    ).toBe(3_000);
+    await api()
+      .post(`/api/v1/bookings/${id}/refuse-at-inspection`)
+      .set('Authorization', `Bearer ${tokens.sender}`)
+      .send({ reason: 'Le colis ne correspond pas à la déclaration.' })
+      .expect(403);
+    await api()
+      .post(`/api/v1/bookings/${id}/refuse-at-inspection`)
+      .set('Authorization', `Bearer ${tokens.traveler}`)
+      .send({ reason: '   ' })
+      .expect(400);
+
+    const refused = await api()
+      .post(`/api/v1/bookings/${id}/refuse-at-inspection`)
+      .set('Authorization', `Bearer ${tokens.traveler}`)
+      .send({ reason: 'Le colis ne correspond pas à la déclaration.' })
+      .expect(200);
+    expect(refused.body).toMatchObject({
+      status: BookingStatus.REFUSED_AT_INSPECTION,
+      inspectionRefusalReason: 'Le colis ne correspond pas à la déclaration.',
+    });
+    await api()
+      .post(`/api/v1/bookings/${id}/refuse-at-inspection`)
+      .set('Authorization', `Bearer ${tokens.traveler}`)
+      .send({ reason: 'Second attempt.' })
+      .expect(409);
+    expect(
+      (await prisma.trip.findUniqueOrThrow({ where: { id: trip.id } }))
+        .remainingGrams,
+    ).toBe(trip.totalGrams);
+  });
+
+  it('summarizes pending requests, unread messages, and unseen sender responses', async () => {
+    const travelerBefore = await api()
+      .get('/api/v1/me/activity-summary')
+      .set('Authorization', `Bearer ${tokens.traveler}`)
+      .expect(200);
+    const senderBefore = await api()
+      .get('/api/v1/me/activity-summary')
+      .set('Authorization', `Bearer ${tokens.sender}`)
+      .expect(200);
+    const trip = await createTrip();
+    const created = await requestBooking(trip.id, tokens.sender, {
+      message: 'Bonjour.',
+    }).expect(201);
+
+    await api().get('/api/v1/me/activity-summary').expect(401);
+    const travelerActivity = await api()
+      .get('/api/v1/me/activity-summary')
+      .set('Authorization', `Bearer ${tokens.traveler}`)
+      .expect(200);
+    expect(travelerActivity.body.pendingBookingRequests).toBe(
+      travelerBefore.body.pendingBookingRequests + 1,
+    );
+    expect(travelerActivity.body.unreadMessages).toBe(
+      travelerBefore.body.unreadMessages + 1,
+    );
+
+    await api()
+      .post(`/api/v1/bookings/${created.body.id}/accept`)
+      .set('Authorization', `Bearer ${tokens.traveler}`)
+      .expect(200);
+    const senderActivity = await api()
+      .get('/api/v1/me/activity-summary')
+      .set('Authorization', `Bearer ${tokens.sender}`)
+      .expect(200);
+    expect(senderActivity.body.unseenBookingResponses).toBe(
+      senderBefore.body.unseenBookingResponses + 1,
+    );
+
+    await api()
+      .post('/api/v1/me/bookings/sent/mark-responses-seen')
+      .set('Authorization', `Bearer ${tokens.sender}`)
+      .send({ bookingIds: [created.body.id] })
+      .expect(200, { updatedCount: 1 });
+    const afterSeen = await api()
+      .get('/api/v1/me/activity-summary')
+      .set('Authorization', `Bearer ${tokens.sender}`)
+      .expect(200);
+    expect(afterSeen.body.unseenBookingResponses).toBe(
+      senderBefore.body.unseenBookingResponses,
+    );
   });
 });

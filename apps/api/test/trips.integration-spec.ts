@@ -138,8 +138,7 @@ describe('Trips API (PostgreSQL)', () => {
     }
 
     const departureAt =
-      overrides.departureAt ??
-      new Date(Date.now() + 2 * 24 * 60 * 60 * 1_000);
+      overrides.departureAt ?? new Date(Date.now() + 2 * 24 * 60 * 60 * 1_000);
     const trip = await prisma.trip.create({
       data: {
         travelerId,
@@ -367,6 +366,7 @@ describe('Trips API (PostgreSQL)', () => {
         'remainingGrams',
         'luggageType',
         'pricePerKgCents',
+        'instantBooking',
         'status',
         'traveler',
       ].sort(),
@@ -469,6 +469,7 @@ describe('Trips API (PostgreSQL)', () => {
         'remainingGrams',
         'luggageType',
         'pricePerKgCents',
+        'instantBooking',
         'status',
         'traveler',
       ].sort(),

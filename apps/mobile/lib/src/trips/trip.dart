@@ -13,6 +13,7 @@ class Trip {
     required this.remainingGrams,
     required this.luggageType,
     required this.pricePerKgCents,
+    this.instantBooking = false,
     this.flightNumber,
     this.status = 'PUBLISHED',
   });
@@ -30,6 +31,7 @@ class Trip {
   final int remainingGrams;
   final String luggageType;
   final int pricePerKgCents;
+  final bool instantBooking;
   final String? flightNumber;
   final String status;
 
@@ -47,6 +49,7 @@ class Trip {
     final remainingGrams = json['remainingGrams'];
     final luggageType = json['luggageType'];
     final pricePerKgCents = json['pricePerKgCents'];
+    final instantBooking = json['instantBooking'];
     final flightNumber = json['flightNumber'];
     final status = json['status'];
     if (id is! String ||
@@ -62,6 +65,7 @@ class Trip {
         remainingGrams is! int ||
         luggageType is! String ||
         pricePerKgCents is! int ||
+        (instantBooking != null && instantBooking is! bool) ||
         (flightNumber != null && flightNumber is! String) ||
         (status != null && status is! String)) {
       throw const FormatException('The server returned an invalid trip.');
@@ -83,6 +87,7 @@ class Trip {
       remainingGrams: remainingGrams,
       luggageType: luggageType,
       pricePerKgCents: pricePerKgCents,
+      instantBooking: instantBooking as bool? ?? false,
       flightNumber: flightNumber as String?,
       status: status as String? ?? 'PUBLISHED',
     );
@@ -150,6 +155,7 @@ class TripDraft {
     required this.luggageType,
     required this.pricePerKgCents,
     required this.flightNumber,
+    this.instantBooking = false,
   });
 
   final int originCityId;
@@ -160,6 +166,7 @@ class TripDraft {
   final String luggageType;
   final int pricePerKgCents;
   final String flightNumber;
+  final bool instantBooking;
 
   Map<String, dynamic> toJson() => {
     'originCityId': originCityId,
@@ -171,6 +178,7 @@ class TripDraft {
     'totalGrams': totalGrams,
     'luggageType': luggageType,
     'pricePerKgCents': pricePerKgCents,
+    'instantBooking': instantBooking,
   };
 
   static String _formatLocalDateTime(DateTime dateTime) =>

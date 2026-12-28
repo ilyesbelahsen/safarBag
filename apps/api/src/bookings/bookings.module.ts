@@ -7,13 +7,14 @@ import { BookingDeliveryService } from './booking-delivery.service.js';
 import { DeliveryCodeEmailService } from './delivery-code-email.service.js';
 import {
   BookingsController,
+  MyActivityController,
   MyBookingsController,
 } from './bookings.controller.js';
 import { BookingsService } from './bookings.service.js';
 
 @Module({
   imports: [AuthModule, MessagesModule, PrismaModule],
-  controllers: [BookingsController, MyBookingsController],
+  controllers: [BookingsController, MyBookingsController, MyActivityController],
   providers: [
     BookingsService,
     BookingExpirationService,

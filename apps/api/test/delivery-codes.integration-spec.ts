@@ -21,7 +21,10 @@ describe('Booking delivery workflow (PostgreSQL)', () => {
   let prisma: PrismaService | undefined;
   const userIds: string[] = [];
   const tripIds: string[] = [];
-  const users: Record<'traveler' | 'sender' | 'other', { id: string; email: string }> = {
+  const users: Record<
+    'traveler' | 'sender' | 'other',
+    { id: string; email: string }
+  > = {
     traveler: { id: '', email: '' },
     sender: { id: '', email: '' },
     other: { id: '', email: '' },
@@ -98,6 +101,9 @@ describe('Booking delivery workflow (PostgreSQL)', () => {
         await transaction.booking.deleteMany({
           where: { tripId: { in: tripIds } },
         });
+        await transaction.conversation.deleteMany({
+          where: { tripId: { in: tripIds } },
+        });
         await transaction.trip.deleteMany({ where: { id: { in: tripIds } } });
         await transaction.user.deleteMany({ where: { id: { in: userIds } } });
       });
@@ -162,7 +168,11 @@ describe('Booking delivery workflow (PostgreSQL)', () => {
       .post(`/api/v1/bookings/${bookingId}/accept`)
       .set('Authorization', `Bearer ${tokens.traveler}`)
       .expect(200);
-    return { trip, bookingId, recipientEmail: created.body.recipient.email as string };
+    return {
+      trip,
+      bookingId,
+      recipientEmail: created.body.recipient.email as string,
+    };
   }
 
   async function confirmPickup(bookingId: string) {

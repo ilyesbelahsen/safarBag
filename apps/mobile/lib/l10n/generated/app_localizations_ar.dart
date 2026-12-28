@@ -262,23 +262,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get searchResults => 'الرحلات المتاحة';
 
   @override
-  String searchSummary(
-    String origin,
-    String destination,
-    String date,
-    String weight,
-  ) => '$origin ← $destination · $date · $weight';
-
-  @override
-  String tripCountFound(String count) => 'تم العثور على $count رحلة';
-
-  @override
-  String get today => 'اليوم';
-
-  @override
-  String get tomorrow => 'غدًا';
-
-  @override
   String get noTrips => 'لم يتم العثور على رحلات';
 
   @override
@@ -289,6 +272,27 @@ class AppLocalizationsAr extends AppLocalizations {
   String tripDate(String date) {
     return 'المغادرة في $date';
   }
+
+  @override
+  String searchSummary(
+    String origin,
+    String destination,
+    String date,
+    String weight,
+  ) {
+    return '$origin ← $destination · $date · $weight';
+  }
+
+  @override
+  String tripCountFound(String count) {
+    return 'تم العثور على $count رحلة';
+  }
+
+  @override
+  String get today => 'اليوم';
+
+  @override
+  String get tomorrow => 'غدًا';
 
   @override
   String remainingCapacity(String weight) {
@@ -342,11 +346,14 @@ class AppLocalizationsAr extends AppLocalizations {
   String get newTraveler => 'جديد';
 
   @override
-  String travelerRating(String rating, String count) =>
-      '$rating / 5 ($count تقييم)';
+  String travelerRating(String rating, String count) {
+    return '$rating / 5 ($count تقييم)';
+  }
 
   @override
-  String reviewCount(String count) => '$count تقييم';
+  String reviewCount(String count) {
+    return '$count تقييم';
+  }
 
   @override
   String get origin => 'الانطلاق';
@@ -425,6 +432,15 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get myBookings => 'الطلبات';
+
+  @override
+  String get travelerRole => 'المسافر';
+
+  @override
+  String get senderRole => 'المرسل';
+
+  @override
+  String get newBookingRequest => 'طلب جديد';
 
   @override
   String get tripListTab => 'الرحلات';
@@ -507,6 +523,19 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get publishWizardReview => 'ملخص الرحلة';
+
+  @override
+  String get instantBooking => 'الحجز الفوري';
+
+  @override
+  String get instantBookingDescription =>
+      'يتم تأكيد الحجز فورًا وخصم الوزن عند تأكيده.';
+
+  @override
+  String get enabled => 'مفعّلة';
+
+  @override
+  String get disabled => 'غير مفعّلة';
 
   @override
   String get publishWizardEditHint => 'اضغط على أي سطر لتعديله.';
@@ -598,7 +627,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get loadMoreBookings => 'عرض المزيد من الحجوزات';
 
   @override
-  String get noConversations => 'لا توجد محادثات بعد. ستظهر هنا بعد الحجوزات.';
+  String get noConversations =>
+      'لا توجد محادثات بعد. يمكنك التواصل مع المسافر من تفاصيل الرحلة.';
 
   @override
   String get noMessagesYet => 'لا توجد رسائل. يمكنك بدء المحادثة.';
@@ -659,8 +689,7 @@ class AppLocalizationsAr extends AppLocalizations {
       'لن تتمكن بعد ذلك من تبادل الرسائل مع هذا الشخص.';
 
   @override
-  String get travelerBlocked =>
-      'تم حظر المسافر. تم تعطيل إرسال الرسائل.';
+  String get travelerBlocked => 'تم حظر المسافر. تم تعطيل إرسال الرسائل.';
 
   @override
   String get conversationBlocked =>
@@ -673,7 +702,11 @@ class AppLocalizationsAr extends AppLocalizations {
   String get bookingTotalPrice => 'السعر التقديري';
 
   @override
-  String get bookingNoPayment => 'لن يتم إجراء أي دفع مع هذا الطلب.';
+  String get bookingNoPayment => 'الدفع غير مفعّل بعد، ولم يتم خصم أي مبلغ.';
+
+  @override
+  String get bookingInstantConfirmed =>
+      'تم تأكيد الحجز. الدفع غير مفعّل بعد ولم يتم خصم أي مبلغ.';
 
   @override
   String get bookingOptionalMessage => 'رسالة إلى المسافر (اختيارية)';
@@ -716,6 +749,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get bookingStatusRejected => 'مرفوض';
+
+  @override
+  String get bookingStatusRefusedAtInspection => 'مرفوض عند الفحص';
 
   @override
   String get bookingStatusExpired => 'منتهي';
@@ -855,6 +891,16 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get confirmPickup => 'تأكيد استلام الطرد';
+
+  @override
+  String get refuseAtInspection => 'رفض الطرد عند الفحص';
+
+  @override
+  String get refusalReason => 'سبب الرفض';
+
+  @override
+  String get inspectionRefusalSaved =>
+      'تم رفض الطرد عند الفحص وإعادة الوزن المتاح.';
 
   @override
   String get confirmPickupAfterInspection =>

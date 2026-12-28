@@ -3,12 +3,14 @@ import { ParcelCategory } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { BookingExpirationService } from './booking-expiration.service.js';
 import { BookingsService } from './bookings.service.js';
+import { MessagesService } from '../messages/messages.service.js';
 
 describe('BookingsService request validation', () => {
   const transaction = vi.fn();
   const prisma = { $transaction: transaction } as unknown as PrismaService;
   const expiration = {} as BookingExpirationService;
-  const service = new BookingsService(prisma, expiration);
+  const messages = {} as MessagesService;
+  const service = new BookingsService(prisma, expiration, messages);
 
   function input(
     overrides: Partial<{

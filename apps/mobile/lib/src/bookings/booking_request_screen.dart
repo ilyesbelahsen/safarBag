@@ -34,6 +34,7 @@ class _BookingRequestScreenState extends ConsumerState<BookingRequestScreen> {
   final _messageController = TextEditingController();
   final List<_ParcelForm> _parcels = [_ParcelForm()];
   bool _submitting = false;
+  String _paymentMethod = 'APPLE_PAY';
 
   @override
   void dispose() {
@@ -78,7 +79,7 @@ class _BookingRequestScreenState extends ConsumerState<BookingRequestScreen> {
 
     setState(() => _submitting = true);
     try {
-      await ref
+      final booking = await ref
           .read(bookingsRepositoryProvider)
           .request(
             BookingRequestDraft(
@@ -101,9 +102,17 @@ class _BookingRequestScreenState extends ConsumerState<BookingRequestScreen> {
           );
       if (!mounted) return;
       ref.invalidate(bookingsPageProvider);
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(strings.bookingRequestSent)));
-      context.go('/my-trips?tab=requests');
+      ref.invalidate(activitySummaryProvider);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            booking.status == 'ACCEPTED'
+                ? strings.bookingInstantConfirmed
+                : strings.bookingRequestSent,
+          ),
+        ),
+      );
+      context.go('/my-trips');
     } catch (error) {
       if (mounted) {
         _showMessage(
@@ -202,7 +211,8 @@ class _BookingRequestScreenState extends ConsumerState<BookingRequestScreen> {
                         const SizedBox(height: 4),
                         Text(
                           DateFormat.yMMMd(locale).format(
-                            (trip.departureLocalAt ?? trip.departureAt.toLocal()),
+                            (trip.departureLocalAt ??
+                                trip.departureAt.toLocal()),
                           ),
                         ),
                         const SizedBox(height: 4),
@@ -210,6 +220,10 @@ class _BookingRequestScreenState extends ConsumerState<BookingRequestScreen> {
                           '${strings.pricePerKgLabel}: '
                           '${_formatCurrency(trip.pricePerKgCents, locale)} / kg',
                         ),
+                        if (trip.instantBooking) ...[
+                          const SizedBox(height: 8),
+                          Text(strings.instantBooking),
+                        ],
                       ],
                     ),
                   ),
@@ -280,7 +294,9 @@ class _BookingRequestScreenState extends ConsumerState<BookingRequestScreen> {
                                   locale,
                                 ),
                                 key: const Key('booking-total-price'),
-                                style: Theme.of(context).textTheme.headlineSmall,
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .headlineSmall,
                               ),
                               const SizedBox(height: 4),
                               Text(strings.bookingNoPayment),
@@ -419,24 +435,24 @@ class _BookingRequestScreenState extends ConsumerState<BookingRequestScreen> {
               Row(
                 children: [
                   _paymentOption(
+                    'APPLE_PAY',
                     strings.paymentApplePay,
                     Icons.phone_iphone,
                     const Key('payment-apple-pay'),
-                    strings,
                   ),
                   const SizedBox(width: 8),
                   _paymentOption(
+                    'CARD',
                     strings.paymentCard,
                     Icons.credit_card_outlined,
                     const Key('payment-bank-card'),
-                    strings,
                   ),
                   const SizedBox(width: 8),
                   _paymentOption(
+                    'PAYPAL',
                     strings.paymentPayPal,
                     Icons.account_balance_wallet_outlined,
                     const Key('payment-paypal'),
-                    strings,
                   ),
                 ],
               ),
@@ -451,7 +467,7 @@ class _BookingRequestScreenState extends ConsumerState<BookingRequestScreen> {
                           dimension: 20,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : Text(strings.sendBookingRequest),
+                      : Text(strings.requestBooking),
                 ),
               ),
             ],
@@ -461,40 +477,30 @@ class _BookingRequestScreenState extends ConsumerState<BookingRequestScreen> {
     );
   }
 
-  Widget _paymentOption(
-    String label,
-    IconData icon,
-    Key key,
-    AppLocalizations strings,
-  ) {
-    final disabledColor = Theme.of(context).disabledColor;
+  Widget _paymentOption(String value, String label, IconData icon, Key key) {
+    final selected = _paymentMethod == value;
+    final colorScheme = Theme.of(context).colorScheme;
     return Expanded(
       child: OutlinedButton(
         key: key,
-        onPressed: null,
+        onPressed: () => setState(() => _paymentMethod = value),
         style: OutlinedButton.styleFrom(
           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+          side: BorderSide(
+            color: selected ? colorScheme.primary : colorScheme.outline,
+            width: selected ? 2 : 1,
+          ),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 18, color: disabledColor),
+            Icon(icon, size: 18),
             const SizedBox(height: 2),
             Text(
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: disabledColor,
-              ),
-            ),
-            Text(
-              strings.comingSoon,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: disabledColor,
-              ),
+              style: Theme.of(context).textTheme.labelSmall,
             ),
           ],
         ),

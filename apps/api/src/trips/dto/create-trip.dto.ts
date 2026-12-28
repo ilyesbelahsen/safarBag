@@ -2,6 +2,7 @@ import { LuggageType } from '@prisma/client';
 import { Transform, Type } from 'class-transformer';
 import {
   IsDateString,
+  IsBoolean,
   IsEnum,
   IsInt,
   IsOptional,
@@ -63,4 +64,8 @@ export class CreateTripDto {
   @Min(0)
   @Max(2_147_483_647)
   pricePerKgCents!: number;
+
+  @IsOptional()
+  @IsBoolean()
+  instantBooking = false;
 }

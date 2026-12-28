@@ -13,3 +13,10 @@ export class OpenBookingDisputeDto {
   @Length(1, 1000)
   reason!: string;
 }
+
+export class RefuseBookingAtInspectionDto {
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @IsString()
+  @Length(1, 1000)
+  reason!: string;
+}

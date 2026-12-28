@@ -18,9 +18,13 @@ import { BookingsService } from './bookings.service.js';
 import {
   ConfirmDeliveryDto,
   OpenBookingDisputeDto,
+  RefuseBookingAtInspectionDto,
 } from './dto/delivery-code.dto.js';
 import { CreateBookingDto } from './dto/create-booking.dto.js';
-import { ListBookingsDto } from './dto/list-bookings.dto.js';
+import {
+  ListBookingsDto,
+  MarkBookingResponsesSeenDto,
+} from './dto/list-bookings.dto.js';
 
 @Controller('bookings')
 @UseGuards(JwtAuthGuard)
@@ -71,6 +75,16 @@ export class BookingsController {
     @Req() request: AuthenticatedRequest,
   ) {
     return this.bookings.cancel(id, request.user.id);
+  }
+
+  @Post(':id/refuse-at-inspection')
+  @HttpCode(HttpStatus.OK)
+  refuseAtInspection(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Req() request: AuthenticatedRequest,
+    @Body() body: RefuseBookingAtInspectionDto,
+  ) {
+    return this.bookings.refuseAtInspection(id, request.user.id, body.reason);
   }
 
   @Post(':id/pickup')
@@ -131,5 +145,28 @@ export class MyBookingsController {
     @Query() pagination: ListBookingsDto,
   ) {
     return this.bookings.findReceived(request.user.id, pagination);
+  }
+
+  @Post('sent/mark-responses-seen')
+  @HttpCode(HttpStatus.OK)
+  markSentResponsesSeen(
+    @Req() request: AuthenticatedRequest,
+    @Body() body: MarkBookingResponsesSeenDto,
+  ) {
+    return this.bookings.markSentResponsesSeen(
+      request.user.id,
+      body.bookingIds,
+    );
+  }
+}
+
+@Controller('me')
+@UseGuards(JwtAuthGuard)
+export class MyActivityController {
+  constructor(private readonly bookings: BookingsService) {}
+
+  @Get('activity-summary')
+  getActivitySummary(@Req() request: AuthenticatedRequest) {
+    return this.bookings.activitySummary(request.user.id);
   }
 }
