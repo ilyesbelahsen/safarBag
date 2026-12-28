@@ -24,12 +24,13 @@ describe('Messages API (PostgreSQL)', () => {
   const userIds: string[] = [];
   const tripIds: string[] = [];
   const users: Record<
-    'traveler' | 'sender' | 'other',
+    'traveler' | 'sender' | 'other' | 'limited',
     { id: string; email: string }
   > = {
     traveler: { id: '', email: '' },
     sender: { id: '', email: '' },
     other: { id: '', email: '' },
+    limited: { id: '', email: '' },
   };
   const tokens: Record<keyof typeof users, string> = {
     traveler: '',
@@ -82,6 +83,9 @@ describe('Messages API (PostgreSQL)', () => {
     if (!prisma) return;
     await prisma.$transaction(async (transaction) => {
       await transaction.booking.deleteMany({
+        where: { tripId: { in: tripIds } },
+      });
+      await transaction.conversation.deleteMany({
         where: { tripId: { in: tripIds } },
       });
       await transaction.trip.deleteMany({ where: { id: { in: tripIds } } });
@@ -137,6 +141,15 @@ describe('Messages API (PostgreSQL)', () => {
       })
       .expect(201);
     return response.body.id as string;
+  }
+
+  async function conversationIdFor(bookingId: string) {
+    if (!prisma) throw new Error('Prisma is not initialized.');
+    const booking = await prisma.booking.findUniqueOrThrow({
+      where: { id: bookingId },
+      select: { conversationId: true },
+    });
+    return booking.conversationId;
   }
 
   function as(user: keyof typeof tokens) {
@@ -197,6 +210,129 @@ describe('Messages API (PostgreSQL)', () => {
       .expect(404);
   });
 
+  it('opens one private trip conversation and preserves it when booking', async () => {
+    if (!prisma) throw new Error('Prisma is not initialized.');
+    const trip = await createTrip();
+
+    await api()
+      .post(`/api/v1/me/messages/trips/${trip.id}/conversation`)
+      .expect(401);
+    const opened = await api()
+      .post(`/api/v1/me/messages/trips/${trip.id}/conversation`)
+      .set('Authorization', as('sender'))
+      .expect(201);
+    expect(opened.body).toMatchObject({
+      tripId: trip.id,
+      originCity: 'Paris',
+      destinationCity: 'Lyon',
+      isBlocked: false,
+    });
+    await api()
+      .post(`/api/v1/me/messages/trips/${trip.id}/conversation`)
+      .set('Authorization', as('sender'))
+      .expect(201)
+      .expect(({ body }) => {
+        expect(body.conversationId).toBe(opened.body.conversationId);
+      });
+    await api()
+      .post(`/api/v1/me/messages/trips/${trip.id}/conversation`)
+      .set('Authorization', as('traveler'))
+      .expect(400);
+
+    const sent = await api()
+      .post(
+        `/api/v1/messages/conversations/${opened.body.conversationId}/messages`,
+      )
+      .set('Authorization', as('sender'))
+      .send({ content: 'Bonjour avant la réservation' })
+      .expect(201);
+    await api()
+      .get(
+        `/api/v1/messages/conversations/${opened.body.conversationId}/messages`,
+      )
+      .set('Authorization', as('other'))
+      .expect(404);
+    await api()
+      .post(
+        `/api/v1/messages/conversations/${opened.body.conversationId}/messages`,
+      )
+      .set('Authorization', as('other'))
+      .send({ content: 'Accès interdit' })
+      .expect(404);
+
+    const booking = await api()
+      .post('/api/v1/bookings')
+      .set('Authorization', as('sender'))
+      .send({
+        tripId: trip.id,
+        grams: 1_000,
+        items: [
+          {
+            description: 'Livres',
+            category: ParcelCategory.BOOKS,
+            declaredValueCents: 1_000,
+          },
+        ],
+        recipient: { name: 'Alex', email: 'alex@example.com' },
+      })
+      .expect(201);
+    expect(
+      (
+        await prisma.booking.findUniqueOrThrow({
+          where: { id: booking.body.id },
+          select: { conversationId: true },
+        })
+      ).conversationId,
+    ).toBe(opened.body.conversationId);
+    const history = await api()
+      .get(
+        `/api/v1/messages/conversations/${opened.body.conversationId}/messages`,
+      )
+      .set('Authorization', as('traveler'))
+      .expect(200);
+    expect(history.body.data).toContainEqual(
+      expect.objectContaining({
+        id: sent.body.id,
+        content: 'Bonjour avant la réservation',
+        isMine: false,
+      }),
+    );
+
+    await api()
+      .post(
+        `/api/v1/messages/conversations/${opened.body.conversationId}/block`,
+      )
+      .set('Authorization', as('traveler'))
+      .expect(200);
+    await api()
+      .post(
+        `/api/v1/messages/conversations/${opened.body.conversationId}/messages`,
+      )
+      .set('Authorization', as('sender'))
+      .send({ content: 'Après le blocage' })
+      .expect(403);
+    await api()
+      .post(
+        `/api/v1/messages/conversations/${opened.body.conversationId}/messages`,
+      )
+      .set('Authorization', as('traveler'))
+      .send({ content: 'Après le blocage' })
+      .expect(403);
+    await prisma.userBlock.deleteMany({
+      where: { blockerId: users.traveler.id, blockedId: users.sender.id },
+    });
+  });
+
+  it('limits new conversations per sender to ten per hour', async () => {
+    for (let index = 0; index < 11; index += 1) {
+      const trip = await createTrip();
+      const response = await api()
+        .post(`/api/v1/me/messages/trips/${trip.id}/conversation`)
+        .set('Authorization', as('limited'));
+      expect(response.status).toBe(index < 10 ? 201 : 429);
+    }
+  });
+
   it('sorts conversations by latest message and tracks unread messages', async () => {
     const firstBookingId = await createBooking();
     const secondBookingId = await createBooking();
@@ -241,11 +377,12 @@ describe('Messages API (PostgreSQL)', () => {
   it('paginates message history with stable cursors and restricts report targets', async () => {
     if (!prisma) throw new Error('Prisma is not initialized.');
     const bookingId = await createBooking();
+    const conversationId = await conversationIdFor(bookingId);
     const messages = await Promise.all(
       Array.from({ length: 3 }, (_, index) =>
         prisma!.message.create({
           data: {
-            bookingId,
+            conversationId,
             authorId: index % 2 === 0 ? users.sender.id : users.traveler.id,
             content: `Message ${index + 1}`,
             createdAt: new Date(Date.now() - (3 - index) * 1_000),
@@ -313,6 +450,7 @@ describe('Messages API (PostgreSQL)', () => {
 
   it('accepts private conversation and message reports once per target', async () => {
     const bookingId = await createBooking();
+    const conversationId = await conversationIdFor(bookingId);
     const sent = await api()
       .post(`/api/v1/bookings/${bookingId}/messages`)
       .set('Authorization', as('sender'))
@@ -329,7 +467,7 @@ describe('Messages API (PostgreSQL)', () => {
       })
       .expect(201);
     expect(messageReport.body).toMatchObject({
-      bookingId,
+      conversationId,
       messageId: sent.body.id,
     });
     await api()
@@ -364,7 +502,9 @@ describe('Messages API (PostgreSQL)', () => {
       .expect(400);
 
     if (!prisma) throw new Error('Prisma is not initialized.');
-    expect(await prisma.messageReport.count({ where: { bookingId } })).toBe(2);
+    expect(
+      await prisma.messageReport.count({ where: { conversationId } }),
+    ).toBe(2);
     const senderConversations = await api()
       .get('/api/v1/me/messages/conversations')
       .set('Authorization', as('sender'))

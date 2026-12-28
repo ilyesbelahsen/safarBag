@@ -13,6 +13,7 @@ import {
   UserIdentityStatus,
 } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { MessagesService } from '../messages/messages.service.js';
 import { BookingExpirationService } from './booking-expiration.service.js';
 import {
   DELIVERY_CODE_MAX_ATTEMPTS,
@@ -81,6 +82,7 @@ export class BookingsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly expiration: BookingExpirationService,
+    private readonly messages: MessagesService,
   ) {}
 
   async request(senderId: string, input: CreateBookingDto) {
@@ -191,10 +193,18 @@ export class BookingsService {
         );
       }
 
+      const conversation = await this.messages.getOrCreateForBooking(
+        transaction,
+        input.tripId,
+        senderId,
+        trip.travelerId,
+      );
+
       const booking = await transaction.booking.create({
         data: {
           tripId: input.tripId,
           senderId,
+          conversationId: conversation.id,
           grams: input.grams,
           declaredValueCents,
           status: BookingStatus.REQUESTED,

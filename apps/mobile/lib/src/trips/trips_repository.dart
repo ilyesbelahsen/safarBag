@@ -12,11 +12,13 @@ class TripSearchPage {
     required this.trips,
     required this.page,
     required this.totalPages,
+    required this.total,
   });
 
   final List<Trip> trips;
   final int page;
   final int totalPages;
+  final int total;
 
   bool get hasMore => page < totalPages;
 }
@@ -107,7 +109,8 @@ class ApiTripsRepository implements TripsRepository {
       final pagination = body['pagination'] as Map<String, dynamic>;
       final page = pagination['page'];
       final totalPages = pagination['totalPages'];
-      if (page is! int || totalPages is! int) {
+      final total = pagination['total'];
+      if (page is! int || totalPages is! int || total is! int) {
         throw const FormatException('The server returned invalid pagination.');
       }
       return TripSearchPage(
@@ -116,6 +119,7 @@ class ApiTripsRepository implements TripsRepository {
             .toList(growable: false),
         page: page,
         totalPages: totalPages,
+        total: total,
       );
     } on DioException catch (error) {
       throw ApiFailure.fromDio(error);

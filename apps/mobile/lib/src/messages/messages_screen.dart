@@ -148,7 +148,7 @@ class _MessagesScreenState extends ConsumerState<MessagesScreen> {
                 final conversation = conversations[index];
                 return Card(
                   child: ListTile(
-                    key: Key('conversation-${conversation.bookingId}'),
+                    key: Key('conversation-${conversation.conversationId}'),
                     title: Text(
                       '${conversation.originCity} → ${conversation.destinationCity}',
                     ),
@@ -177,7 +177,7 @@ class _MessagesScreenState extends ConsumerState<MessagesScreen> {
                         _additionalConversations.clear();
                         _nextPage = 2;
                       });
-                      context.push('/messages/${conversation.bookingId}');
+                      context.push('/messages/${conversation.conversationId}');
                     },
                   ),
                 );

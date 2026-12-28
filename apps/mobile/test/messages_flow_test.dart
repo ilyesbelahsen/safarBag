@@ -104,9 +104,9 @@ GoRouter _messagesRouter({String initialLocation = '/messages'}) => GoRouter(
       builder: (context, state) => const MessagesScreen(),
     ),
     GoRoute(
-      path: '/messages/:bookingId',
+      path: '/messages/:conversationId',
       builder: (context, state) => BookingConversationScreen(
-        bookingId: state.pathParameters['bookingId']!,
+        conversationId: state.pathParameters['conversationId']!,
       ),
     ),
   ],
@@ -137,18 +137,31 @@ class _FakeMessagesRepository implements MessagesRepository {
   int messageListCalls = 0;
 
   final _conversation = MessageConversation(
-    bookingId: 'booking-1',
-    bookingStatus: 'REQUESTED',
+    conversationId: 'conversation-1',
+    tripId: 'trip-1',
     originCity: 'Paris',
     destinationCity: 'Lyon',
     departureAt: DateTime.utc(2030),
     lastActivityAt: DateTime.utc(2030),
     unreadCount: 1,
+    isBlocked: false,
     lastMessage: MessagePreview(
       content: 'Bonjour',
       createdAt: DateTime.utc(2030),
       isMine: false,
     ),
+  );
+
+  @override
+  Future<MessageConversationSummary> openTripConversation(
+    String tripId,
+  ) async => MessageConversationSummary(
+    conversationId: 'conversation-1',
+    tripId: tripId,
+    originCity: 'Paris',
+    destinationCity: 'Lyon',
+    departureAt: DateTime.utc(2030),
+    isBlocked: false,
   );
 
   @override
@@ -162,18 +175,19 @@ class _FakeMessagesRepository implements MessagesRepository {
 
   @override
   Future<ChatMessagePage> listMessages(
-    String bookingId, {
+    String conversationId, {
     String? beforeId,
   }) async {
     messageListCalls++;
     lastBeforeId = beforeId;
     return ChatMessagePage(
       conversation: MessageConversationSummary(
-        bookingId: bookingId,
-        bookingStatus: 'REQUESTED',
+        conversationId: conversationId,
+        tripId: 'trip-1',
         originCity: 'Paris',
         destinationCity: 'Lyon',
         departureAt: DateTime.utc(2030),
+        isBlocked: false,
       ),
       messages: beforeId == null
           ? [
@@ -191,7 +205,7 @@ class _FakeMessagesRepository implements MessagesRepository {
   }
 
   @override
-  Future<ChatMessage> send(String bookingId, String content) async {
+  Future<ChatMessage> send(String conversationId, String content) async {
     sentMessages.add(content);
     return ChatMessage(
       id: 'sent-${sentMessages.length}',
@@ -203,11 +217,14 @@ class _FakeMessagesRepository implements MessagesRepository {
 
   @override
   Future<void> report(
-    String bookingId, {
+    String conversationId, {
     String? messageId,
     required MessageReportReason reason,
     String? comment,
   }) async {
     reports.add(_ReportedTarget(messageId, reason, comment));
   }
+
+  @override
+  Future<void> block(String conversationId) async {}
 }

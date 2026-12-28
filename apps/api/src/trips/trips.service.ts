@@ -14,6 +14,10 @@ import {
 } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateTripDto } from './dto/create-trip.dto.js';
+import {
+  localDateTimeInTimeZoneToUtc,
+  utcDateTimeInTimeZoneToLocal,
+} from './local-date-time.js';
 import { MyTripsQueryDto } from './dto/my-trips-query.dto.js';
 import { SearchTripsDto } from './dto/search-trips.dto.js';
 
@@ -24,11 +28,24 @@ const PUBLIC_TRIP_SELECT = {
   originCityId: true,
   destinationCityId: true,
   departureAt: true,
+  departureLocalAt: true,
+  arrivalLocalAt: true,
   totalGrams: true,
   remainingGrams: true,
   luggageType: true,
   pricePerKgCents: true,
   status: true,
+  traveler: {
+    select: {
+      id: true,
+      firstName: true,
+      name: true,
+      description: true,
+      identityStatus: true,
+      photoContentType: true,
+      deletedAt: true,
+    },
+  },
 } satisfies Prisma.TripSelect;
 
 const ACCEPTED_BOOKING_STATUSES: BookingStatus[] = [
@@ -52,10 +69,7 @@ export class TripsService {
       );
     }
 
-    const departureAt = new Date(input.departureAt);
-    if (departureAt.getTime() <= Date.now()) {
-      throw new BadRequestException('departureAt must be in the future.');
-    }
+    const requestedDepartureAt = new Date(input.departureAt);
 
     return this.prisma.$transaction(async (transaction) => {
       const activeTraveler = await transaction.$queryRaw<
@@ -82,13 +96,56 @@ export class TripsService {
       const cityIds = new Set([input.originCityId, input.destinationCityId]);
       const cities = await transaction.city.findMany({
         where: { id: { in: [...cityIds] } },
-        select: { id: true, name: true },
+        select: { id: true, name: true, timeZoneId: true },
       });
       const citiesById = new Map(cities.map((city) => [city.id, city]));
       const originCity = citiesById.get(input.originCityId);
       const destinationCity = citiesById.get(input.destinationCityId);
       if (!originCity || !destinationCity) {
         throw new BadRequestException('The selected city does not exist.');
+      }
+
+      let departureAt = requestedDepartureAt;
+      let departureLocalAt = input.departureLocalAt;
+      if (input.departureLocalAt) {
+        try {
+          departureAt = localDateTimeInTimeZoneToUtc(
+            input.departureLocalAt,
+            originCity.timeZoneId,
+          );
+        } catch (error) {
+          if (!(error instanceof RangeError)) throw error;
+          throw new BadRequestException(
+            'The departure local time is invalid for the origin city.',
+          );
+        }
+      } else {
+        departureLocalAt = utcDateTimeInTimeZoneToLocal(
+          departureAt,
+          originCity.timeZoneId,
+        );
+      }
+      if (input.arrivalLocalAt) {
+        let arrivalAt: Date;
+        try {
+          arrivalAt = localDateTimeInTimeZoneToUtc(
+            input.arrivalLocalAt,
+            destinationCity.timeZoneId,
+          );
+        } catch (error) {
+          if (!(error instanceof RangeError)) throw error;
+          throw new BadRequestException(
+            'The arrival local time is invalid for the destination city.',
+          );
+        }
+        if (arrivalAt.getTime() <= departureAt.getTime()) {
+          throw new BadRequestException(
+            'The arrival local time must follow the departure.',
+          );
+        }
+      }
+      if (departureAt.getTime() <= Date.now()) {
+        throw new BadRequestException('departureAt must be in the future.');
       }
 
       return transaction.trip.create({
@@ -99,6 +156,8 @@ export class TripsService {
           originCityId: originCity.id,
           destinationCityId: destinationCity.id,
           departureAt,
+          departureLocalAt,
+          arrivalLocalAt: input.arrivalLocalAt ?? null,
           flightNumber: input.flightNumber,
           totalGrams: input.totalGrams,
           remainingGrams: input.totalGrams,
@@ -120,22 +179,19 @@ export class TripsService {
     }
 
     const now = new Date();
-    const departureAt: Prisma.DateTimeFilter = { gte: now };
-    if (input.date) {
-      const startOfDay = new Date(`${input.date}T00:00:00.000Z`);
-      const startOfNextDay = new Date(
-        startOfDay.getTime() + 24 * 60 * 60 * 1_000,
-      );
-      departureAt.gte = startOfDay > now ? startOfDay : now;
-      departureAt.lt = startOfNextDay;
-    }
-
     const where: Prisma.TripWhereInput = {
       status: TripStatus.PUBLISHED,
-      departureAt,
       originCityId: input.originCityId,
       destinationCityId: input.destinationCityId,
       ...(input.grams ? { remainingGrams: { gte: input.grams } } : {}),
+      AND: input.date
+        ? [
+            {
+              departureLocalAt: { startsWith: input.date },
+              departureAt: { gte: now },
+            },
+          ]
+        : [{ departureAt: { gte: now } }],
     };
     const skip = (input.page - 1) * input.limit;
 
@@ -151,7 +207,7 @@ export class TripsService {
     ]);
 
     return {
-      data,
+      data: data.map((trip) => this.toPublicTrip(trip)),
       pagination: {
         page: input.page,
         limit: input.limit,
@@ -171,7 +227,77 @@ export class TripsService {
       throw new NotFoundException('Trip not found.');
     }
 
-    return trip;
+    return this.toPublicTrip(trip);
+  }
+
+  async getPublicTraveler(id: string) {
+    const traveler = await this.prisma.user.findFirst({
+      where: { id, deletedAt: null },
+      select: {
+        id: true,
+        firstName: true,
+        name: true,
+        description: true,
+        identityStatus: true,
+        photoContentType: true,
+      },
+    });
+    if (!traveler) {
+      throw new NotFoundException('Traveler not found.');
+    }
+    return this.toPublicTraveler(traveler);
+  }
+
+  async getPublicTravelerPhoto(
+    id: string,
+  ): Promise<{ bytes: Uint8Array; contentType: string }> {
+    const traveler = await this.prisma.user.findFirst({
+      where: { id, deletedAt: null },
+      select: { profilePhoto: true, photoContentType: true },
+    });
+    if (!traveler?.profilePhoto || !traveler.photoContentType) {
+      throw new NotFoundException('Traveler photo not found.');
+    }
+    return {
+      bytes: traveler.profilePhoto,
+      contentType: traveler.photoContentType,
+    };
+  }
+
+  private toPublicTrip(
+    trip: Prisma.TripGetPayload<{ select: typeof PUBLIC_TRIP_SELECT }>,
+  ) {
+    const { traveler, ...publicTrip } = trip;
+    return {
+      ...publicTrip,
+      traveler: this.toPublicTraveler(traveler),
+    };
+  }
+
+  private toPublicTraveler(traveler: {
+    id: string;
+    firstName: string | null;
+    name: string | null;
+    description: string | null;
+    identityStatus: UserIdentityStatus;
+    photoContentType: string | null;
+    deletedAt?: Date | null;
+  }) {
+    const firstName =
+      traveler.firstName?.trim() ||
+      traveler.name?.trim().split(/\s+/)[0] ||
+      null;
+    const active = traveler.deletedAt == null;
+    return {
+      id: traveler.id,
+      firstName: active ? firstName : null,
+      description: active ? traveler.description : null,
+      identityVerified:
+        active && traveler.identityStatus === UserIdentityStatus.VERIFIED,
+      profilePhotoAvailable: active && traveler.photoContentType !== null,
+      rating: null,
+      reviewCount: 0,
+    };
   }
 
   async findMyTrips(travelerId: string, query: MyTripsQueryDto) {

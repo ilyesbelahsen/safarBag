@@ -46,26 +46,34 @@ class MessagePreview {
 
 class MessageConversation {
   const MessageConversation({
-    required this.bookingId,
-    required this.bookingStatus,
+    required this.conversationId,
+    required this.tripId,
     required this.originCity,
     required this.destinationCity,
     required this.departureAt,
     required this.lastActivityAt,
     required this.unreadCount,
+    required this.isBlocked,
+    this.bookingId,
+    this.bookingStatus,
     this.lastMessage,
   });
 
-  final String bookingId;
-  final String bookingStatus;
+  final String conversationId;
+  final String tripId;
+  final String? bookingId;
+  final String? bookingStatus;
   final String originCity;
   final String destinationCity;
   final DateTime departureAt;
   final DateTime lastActivityAt;
   final int unreadCount;
+  final bool isBlocked;
   final MessagePreview? lastMessage;
 
   factory MessageConversation.fromJson(Map<String, dynamic> json) {
+    final conversationId = json['conversationId'];
+    final tripId = json['tripId'];
     final bookingId = json['bookingId'];
     final bookingStatus = json['bookingStatus'];
     final originCity = json['originCity'];
@@ -73,27 +81,34 @@ class MessageConversation {
     final departureAt = json['departureAt'];
     final lastActivityAt = json['lastActivityAt'];
     final unreadCount = json['unreadCount'];
+    final isBlocked = json['isBlocked'];
     final lastMessage = json['lastMessage'];
-    if (bookingId is! String ||
-        bookingStatus is! String ||
+    if (conversationId is! String ||
+        tripId is! String ||
+        (bookingId != null && bookingId is! String) ||
+        (bookingStatus != null && bookingStatus is! String) ||
         originCity is! String ||
         destinationCity is! String ||
         departureAt is! String ||
         lastActivityAt is! String ||
         unreadCount is! int ||
+        isBlocked is! bool ||
         (lastMessage != null && lastMessage is! Map<String, dynamic>)) {
       throw const FormatException(
         'The server returned an invalid conversation.',
       );
     }
     return MessageConversation(
-      bookingId: bookingId,
-      bookingStatus: bookingStatus,
+      conversationId: conversationId,
+      tripId: tripId,
+      bookingId: bookingId as String?,
+      bookingStatus: bookingStatus as String?,
       originCity: originCity,
       destinationCity: destinationCity,
       departureAt: DateTime.parse(departureAt),
       lastActivityAt: DateTime.parse(lastActivityAt),
       unreadCount: unreadCount,
+      isBlocked: isBlocked,
       lastMessage: lastMessage == null
           ? null
           : MessagePreview.fromJson(lastMessage as Map<String, dynamic>),
@@ -213,60 +228,111 @@ class ChatMessagePage {
 
 class MessageConversationSummary {
   const MessageConversationSummary({
-    required this.bookingId,
-    required this.bookingStatus,
+    required this.conversationId,
+    required this.tripId,
     required this.originCity,
     required this.destinationCity,
     required this.departureAt,
+    required this.isBlocked,
+    this.bookingId,
+    this.bookingStatus,
+    this.departureLocalAt,
+    this.arrivalLocalAt,
   });
 
-  final String bookingId;
-  final String bookingStatus;
+  final String conversationId;
+  final String tripId;
+  final String? bookingId;
+  final String? bookingStatus;
   final String originCity;
   final String destinationCity;
   final DateTime departureAt;
+  final String? departureLocalAt;
+  final String? arrivalLocalAt;
+  final bool isBlocked;
 
   factory MessageConversationSummary.fromJson(Map<String, dynamic> json) {
+    final conversationId = json['conversationId'];
+    final tripId = json['tripId'];
     final bookingId = json['bookingId'];
     final bookingStatus = json['bookingStatus'];
     final originCity = json['originCity'];
     final destinationCity = json['destinationCity'];
     final departureAt = json['departureAt'];
-    if (bookingId is! String ||
-        bookingStatus is! String ||
+    final departureLocalAt = json['departureLocalAt'];
+    final arrivalLocalAt = json['arrivalLocalAt'];
+    final isBlocked = json['isBlocked'];
+    if (conversationId is! String ||
+        tripId is! String ||
+        (bookingId != null && bookingId is! String) ||
+        (bookingStatus != null && bookingStatus is! String) ||
         originCity is! String ||
         destinationCity is! String ||
-        departureAt is! String) {
+        departureAt is! String ||
+        (departureLocalAt != null && departureLocalAt is! String) ||
+        (arrivalLocalAt != null && arrivalLocalAt is! String) ||
+        isBlocked is! bool) {
       throw const FormatException(
         'The server returned an invalid conversation summary.',
       );
     }
     return MessageConversationSummary(
-      bookingId: bookingId,
-      bookingStatus: bookingStatus,
+      conversationId: conversationId,
+      tripId: tripId,
+      bookingId: bookingId as String?,
+      bookingStatus: bookingStatus as String?,
       originCity: originCity,
       destinationCity: destinationCity,
       departureAt: DateTime.parse(departureAt),
+      departureLocalAt: departureLocalAt as String?,
+      arrivalLocalAt: arrivalLocalAt as String?,
+      isBlocked: isBlocked,
     );
   }
 }
 
 abstract interface class MessagesRepository {
+  Future<MessageConversationSummary> openTripConversation(String tripId);
   Future<MessageConversationsPage> listConversations({required int page});
-  Future<ChatMessagePage> listMessages(String bookingId, {String? beforeId});
-  Future<ChatMessage> send(String bookingId, String content);
+  Future<ChatMessagePage> listMessages(
+    String conversationId, {
+    String? beforeId,
+  });
+  Future<ChatMessage> send(String conversationId, String content);
   Future<void> report(
-    String bookingId, {
+    String conversationId, {
     String? messageId,
     required MessageReportReason reason,
     String? comment,
   });
+  Future<void> block(String conversationId);
 }
 
 class ApiMessagesRepository implements MessagesRepository {
   ApiMessagesRepository(this._client);
 
   final ApiClient _client;
+
+  @override
+  Future<MessageConversationSummary> openTripConversation(
+    String tripId,
+  ) async {
+    try {
+      final response = await _client.dio.post<dynamic>(
+        'me/messages/trips/$tripId/conversation',
+      );
+      if (response.data is! Map<String, dynamic>) {
+        throw const FormatException(
+          'The server returned an invalid conversation.',
+        );
+      }
+      return MessageConversationSummary.fromJson(
+        response.data as Map<String, dynamic>,
+      );
+    } on DioException catch (error) {
+      throw ApiFailure.fromDio(error);
+    }
+  }
 
   @override
   Future<MessageConversationsPage> listConversations({
@@ -292,12 +358,12 @@ class ApiMessagesRepository implements MessagesRepository {
 
   @override
   Future<ChatMessagePage> listMessages(
-    String bookingId, {
+    String conversationId, {
     String? beforeId,
   }) async {
     try {
       final response = await _client.dio.get<dynamic>(
-        'bookings/$bookingId/messages',
+        'messages/conversations/$conversationId/messages',
         queryParameters: {
           'limit': 30,
           ...?(beforeId == null ? null : {'beforeId': beforeId}),
@@ -313,10 +379,13 @@ class ApiMessagesRepository implements MessagesRepository {
   }
 
   @override
-  Future<ChatMessage> send(String bookingId, String content) async {
+  Future<ChatMessage> send(
+    String conversationId,
+    String content,
+  ) async {
     try {
       final response = await _client.dio.post<dynamic>(
-        'bookings/$bookingId/messages',
+        'messages/conversations/$conversationId/messages',
         data: {'content': content},
       );
       if (response.data is! Map<String, dynamic>) {
@@ -330,19 +399,30 @@ class ApiMessagesRepository implements MessagesRepository {
 
   @override
   Future<void> report(
-    String bookingId, {
+    String conversationId, {
     String? messageId,
     required MessageReportReason reason,
     String? comment,
   }) async {
     try {
       await _client.dio.post<dynamic>(
-        'bookings/$bookingId/reports',
+        'messages/conversations/$conversationId/reports',
         data: {
           'reason': reason.apiValue,
           'messageId': messageId,
           'comment': comment?.trim(),
         },
+      );
+    } on DioException catch (error) {
+      throw ApiFailure.fromDio(error);
+    }
+  }
+
+  @override
+  Future<void> block(String conversationId) async {
+    try {
+      await _client.dio.post<dynamic>(
+        'messages/conversations/$conversationId/block',
       );
     } on DioException catch (error) {
       throw ApiFailure.fromDio(error);
@@ -364,19 +444,19 @@ class MessageConversationsKey {
 }
 
 class ChatMessagePageKey {
-  const ChatMessagePageKey({required this.bookingId, this.beforeId});
+  const ChatMessagePageKey({required this.conversationId, this.beforeId});
 
-  final String bookingId;
+  final String conversationId;
   final String? beforeId;
 
   @override
   bool operator ==(Object other) =>
       other is ChatMessagePageKey &&
-      other.bookingId == bookingId &&
+      other.conversationId == conversationId &&
       other.beforeId == beforeId;
 
   @override
-  int get hashCode => Object.hash(bookingId, beforeId);
+  int get hashCode => Object.hash(conversationId, beforeId);
 }
 
 final messagesRepositoryProvider = Provider<MessagesRepository>(
@@ -394,5 +474,5 @@ final bookingMessagesProvider = FutureProvider.autoDispose
     .family<ChatMessagePage, ChatMessagePageKey>(
       (ref, key) => ref
           .watch(messagesRepositoryProvider)
-          .listMessages(key.bookingId, beforeId: key.beforeId),
+          .listMessages(key.conversationId, beforeId: key.beforeId),
     );

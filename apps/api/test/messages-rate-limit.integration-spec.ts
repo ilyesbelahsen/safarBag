@@ -20,6 +20,7 @@ describe('Message sending rate limit (PostgreSQL)', () => {
   let userId = '';
   let travelerId = '';
   let tripId = '';
+  let conversationId = '';
   let bookingId = '';
   let token = '';
 
@@ -82,11 +83,21 @@ describe('Message sending rate limit (PostgreSQL)', () => {
       },
     });
     tripId = trip.id;
+    const conversation = await prisma.conversation.create({
+      data: {
+        tripId,
+        senderId: user.id,
+        travelerId: traveler.id,
+      },
+      select: { id: true },
+    });
+    conversationId = conversation.id;
     bookingId = (
       await prisma.booking.create({
         data: {
           tripId,
           senderId: user.id,
+          conversationId,
           grams: 1_000,
           declaredValueCents: 0,
           status: BookingStatus.REQUESTED,
@@ -99,6 +110,9 @@ describe('Message sending rate limit (PostgreSQL)', () => {
   afterAll(async () => {
     if (prisma) {
       await prisma.booking.deleteMany({ where: { id: bookingId } });
+      await prisma.conversation.deleteMany({
+        where: { id: conversationId },
+      });
       await prisma.trip.deleteMany({ where: { id: tripId } });
       await prisma.user.deleteMany({
         where: { id: { in: [userId, travelerId].filter(Boolean) } },

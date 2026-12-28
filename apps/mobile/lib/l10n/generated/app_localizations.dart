@@ -569,6 +569,19 @@ abstract class AppLocalizations {
   /// **'Trajets disponibles'**
   String get searchResults;
 
+  String searchSummary(
+    String origin,
+    String destination,
+    String date,
+    String weight,
+  );
+
+  String tripCountFound(String count);
+
+  String get today;
+
+  String get tomorrow;
+
   /// No description provided for @noTrips.
   ///
   /// In fr, this message translates to:
@@ -616,6 +629,30 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Détail du trajet'**
   String get tripDetails;
+
+  String get notSpecified;
+
+  String get arrivalDate;
+
+  String get arrivalTimeOptional;
+
+  String get arrivalDateBeforeDeparture;
+
+  String get contactTraveler;
+
+  String get cannotContactYourself;
+
+  String get contactUnavailable;
+
+  String get publicTravelerProfile;
+
+  String get travelerNameUnavailable;
+
+  String get newTraveler;
+
+  String travelerRating(String rating, String count);
+
+  String reviewCount(String count);
 
   /// No description provided for @origin.
   ///
@@ -1192,6 +1229,14 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Vous avez déjà signalé cette cible.'**
   String get reportDuplicate;
+
+  String get blockTraveler;
+
+  String get blockTravelerConfirmation;
+
+  String get travelerBlocked;
+
+  String get conversationBlocked;
 
   /// No description provided for @requestBooking.
   ///

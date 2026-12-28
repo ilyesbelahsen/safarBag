@@ -122,6 +122,33 @@
       }
     }
   },
+  "searchSummary": "{origin} ← {destination} · {date} · {weight}",
+  "@searchSummary": {
+    "placeholders": {
+      "origin": {
+        "type": "String"
+      },
+      "destination": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      },
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "tripCountFound": "تم العثور على {count} رحلة",
+  "@tripCountFound": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "today": "اليوم",
+  "tomorrow": "غدًا",
   "remainingCapacity": "{weight} متاحة",
   "@remainingCapacity": {
     "placeholders": {
@@ -141,6 +168,35 @@
   "holdLuggage": "الأمتعة المشحونة",
   "cabinLuggage": "أمتعة المقصورة",
   "tripDetails": "تفاصيل الرحلة",
+  "notSpecified": "غير محدد",
+  "arrivalDate": "تاريخ الوصول",
+  "arrivalTimeOptional": "وقت الوصول (اختياري)",
+  "arrivalDateBeforeDeparture": "لا يمكن أن يسبق تاريخ الوصول تاريخ المغادرة.",
+  "contactTraveler": "تواصل",
+  "cannotContactYourself": "لا يمكنك التواصل مع نفسك.",
+  "contactUnavailable": "لا يمكن بدء المحادثة. الرحلة غير متاحة أو يوجد حظر يمنع التواصل.",
+  "publicTravelerProfile": "ملف المسافر",
+  "travelerNameUnavailable": "مسافر",
+  "newTraveler": "جديد",
+  "travelerRating": "{rating} / 5 ({count} تقييم)",
+  "@travelerRating": {
+    "placeholders": {
+      "rating": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewCount": "{count} تقييم",
+  "@reviewCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
   "origin": "الانطلاق",
   "destination": "الوصول",
   "available": "الوزن المتاح",
@@ -229,7 +285,7 @@
   "noSentBookings": "لم ترسل أي طلب بعد.",
   "noReceivedBookings": "لم تستلم أي طلب بعد.",
   "loadMoreBookings": "عرض المزيد من الحجوزات",
-  "noConversations": "لا توجد محادثات بعد. ستظهر هنا بعد الحجوزات.",
+  "noConversations": "لا توجد محادثات بعد. يمكنك التواصل مع المسافر من تفاصيل الرحلة.",
   "noMessagesYet": "لا توجد رسائل. يمكنك بدء المحادثة.",
   "loadMoreConversations": "عرض المزيد من المحادثات",
   "loadOlderMessages": "تحميل الرسائل السابقة",
@@ -247,6 +303,10 @@
   "submitReport": "إرسال البلاغ",
   "reportSubmitted": "تم تسجيل بلاغك بشكل خاص.",
   "reportDuplicate": "لقد أبلغت عن هذا الهدف من قبل.",
+  "blockTraveler": "حظر هذا المسافر",
+  "blockTravelerConfirmation": "لن تتمكن بعد ذلك من تبادل الرسائل مع هذا الشخص.",
+  "travelerBlocked": "تم حظر المسافر. تم تعطيل إرسال الرسائل.",
+  "conversationBlocked": "هذه المحادثة محظورة. يمكنك قراءة السجل، لكن لا يمكنك إرسال رسالة.",
   "requestBooking": "طلب حجز",
   "sendBookingRequest": "إرسال الطلب",
   "bookingRequestSent": "تم إرسال طلب الحجز.",

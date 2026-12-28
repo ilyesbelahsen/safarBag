@@ -122,6 +122,33 @@
       }
     }
   },
+  "searchSummary": "{origin} → {destination} · {date} · {weight}",
+  "@searchSummary": {
+    "placeholders": {
+      "origin": {
+        "type": "String"
+      },
+      "destination": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      },
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "tripCountFound": "{count} trajets trouvés",
+  "@tripCountFound": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "today": "Aujourd’hui",
+  "tomorrow": "Demain",
   "remainingCapacity": "{weight} disponibles",
   "@remainingCapacity": {
     "placeholders": {
@@ -141,6 +168,35 @@
   "holdLuggage": "Soute",
   "cabinLuggage": "Cabine",
   "tripDetails": "Détail du trajet",
+  "notSpecified": "Non précisée",
+  "arrivalDate": "Date d’arrivée",
+  "arrivalTimeOptional": "Heure d’arrivée (facultative)",
+  "arrivalDateBeforeDeparture": "La date d’arrivée ne peut pas précéder celle du départ.",
+  "contactTraveler": "Contacter",
+  "cannotContactYourself": "Vous ne pouvez pas vous contacter vous-même.",
+  "contactUnavailable": "Contact indisponible. Le trajet n’est plus accessible ou un blocage empêche cet échange.",
+  "publicTravelerProfile": "Profil du voyageur",
+  "travelerNameUnavailable": "Voyageur",
+  "newTraveler": "Nouveau",
+  "travelerRating": "{rating} / 5 ({count} avis)",
+  "@travelerRating": {
+    "placeholders": {
+      "rating": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewCount": "{count} avis",
+  "@reviewCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
   "origin": "Départ",
   "destination": "Arrivée",
   "available": "Kilos disponibles",
@@ -229,7 +285,7 @@
   "noSentBookings": "Vous n’avez pas encore envoyé de demande.",
   "noReceivedBookings": "Vous n’avez pas encore reçu de demande.",
   "loadMoreBookings": "Voir plus de réservations",
-  "noConversations": "Aucune conversation pour le moment. Elles apparaîtront ici à la suite de vos réservations.",
+  "noConversations": "Aucune conversation pour le moment. Vous pouvez contacter un voyageur depuis le détail d’un trajet.",
   "noMessagesYet": "Aucun message. Vous pouvez commencer la conversation.",
   "loadMoreConversations": "Voir plus de conversations",
   "loadOlderMessages": "Charger les messages précédents",
@@ -247,6 +303,10 @@
   "submitReport": "Envoyer le signalement",
   "reportSubmitted": "Votre signalement a été enregistré en privé.",
   "reportDuplicate": "Vous avez déjà signalé cette cible.",
+  "blockTraveler": "Bloquer ce voyageur",
+  "blockTravelerConfirmation": "Vous ne pourrez plus échanger de messages avec cette personne.",
+  "travelerBlocked": "Voyageur bloqué. L’envoi de messages est désactivé.",
+  "conversationBlocked": "Cette conversation est bloquée. Vous pouvez lire l’historique, mais pas envoyer de message.",
   "requestBooking": "Demander une réservation",
   "sendBookingRequest": "Envoyer la demande",
   "bookingRequestSent": "Demande de réservation envoyée.",

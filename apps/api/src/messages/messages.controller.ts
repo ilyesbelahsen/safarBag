@@ -2,6 +2,8 @@ import {
   Body,
   Controller,
   Get,
+  HttpCode,
+  HttpStatus,
   Param,
   ParseUUIDPipe,
   Post,
@@ -30,6 +32,63 @@ export class MyMessagesController {
   ) {
     return this.messages.listConversations(request.user.id, pagination);
   }
+
+  @Post('trips/:tripId/conversation')
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  openTripConversation(
+    @Param('tripId', new ParseUUIDPipe()) tripId: string,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.messages.openTripConversation(request.user.id, tripId);
+  }
+}
+
+@Controller('messages/conversations/:conversationId')
+@UseGuards(JwtAuthGuard)
+export class ConversationMessagesController {
+  constructor(private readonly messages: MessagesService) {}
+
+  @Get('messages')
+  list(
+    @Param('conversationId', new ParseUUIDPipe()) conversationId: string,
+    @Req() request: AuthenticatedRequest,
+    @Query() pagination: ListMessagesDto,
+  ) {
+    return this.messages.listMessages(
+      conversationId,
+      request.user.id,
+      pagination,
+    );
+  }
+
+  @Post('messages')
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  send(
+    @Param('conversationId', new ParseUUIDPipe()) conversationId: string,
+    @Req() request: AuthenticatedRequest,
+    @Body() body: SendMessageDto,
+  ) {
+    return this.messages.send(conversationId, request.user.id, body);
+  }
+
+  @Post('reports')
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  report(
+    @Param('conversationId', new ParseUUIDPipe()) conversationId: string,
+    @Req() request: AuthenticatedRequest,
+    @Body() body: CreateMessageReportDto,
+  ) {
+    return this.messages.report(conversationId, request.user.id, body);
+  }
+
+  @Post('block')
+  @HttpCode(HttpStatus.OK)
+  block(
+    @Param('conversationId', new ParseUUIDPipe()) conversationId: string,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.messages.block(conversationId, request.user.id);
+  }
 }
 
 @Controller('bookings/:bookingId/messages')
@@ -43,7 +102,11 @@ export class BookingMessagesController {
     @Req() request: AuthenticatedRequest,
     @Query() pagination: ListMessagesDto,
   ) {
-    return this.messages.listMessages(bookingId, request.user.id, pagination);
+    return this.messages.listBookingMessages(
+      bookingId,
+      request.user.id,
+      pagination,
+    );
   }
 
   @Post()
@@ -53,7 +116,7 @@ export class BookingMessagesController {
     @Req() request: AuthenticatedRequest,
     @Body() body: SendMessageDto,
   ) {
-    return this.messages.send(bookingId, request.user.id, body);
+    return this.messages.sendBookingMessage(bookingId, request.user.id, body);
   }
 }
 
@@ -69,6 +132,10 @@ export class BookingMessageReportsController {
     @Req() request: AuthenticatedRequest,
     @Body() body: CreateMessageReportDto,
   ) {
-    return this.messages.report(bookingId, request.user.id, body);
+    return this.messages.reportBookingMessage(
+      bookingId,
+      request.user.id,
+      body,
+    );
   }
 }

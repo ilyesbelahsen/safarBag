@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module.js';
+import { MessagesModule } from '../messages/messages.module.js';
 import { PrismaModule } from '../prisma/prisma.module.js';
 import { BookingExpirationService } from './booking-expiration.service.js';
 import { BookingDeliveryService } from './booking-delivery.service.js';
@@ -11,7 +12,7 @@ import {
 import { BookingsService } from './bookings.service.js';
 
 @Module({
-  imports: [AuthModule, PrismaModule],
+  imports: [AuthModule, MessagesModule, PrismaModule],
   controllers: [BookingsController, MyBookingsController],
   providers: [
     BookingsService,

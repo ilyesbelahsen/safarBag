@@ -4,6 +4,7 @@ import { PrismaModule } from '../prisma/prisma.module.js';
 import {
   BookingMessageReportsController,
   BookingMessagesController,
+  ConversationMessagesController,
   MyMessagesController,
 } from './messages.controller.js';
 import { MessagesService } from './messages.service.js';
@@ -14,7 +15,9 @@ import { MessagesService } from './messages.service.js';
     MyMessagesController,
     BookingMessagesController,
     BookingMessageReportsController,
+    ConversationMessagesController,
   ],
   providers: [MessagesService],
+  exports: [MessagesService],
 })
 export class MessagesModule {}

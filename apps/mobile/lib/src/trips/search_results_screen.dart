@@ -8,6 +8,7 @@ import 'geo_city_catalog.dart';
 import 'trip.dart';
 import 'trip_search_query.dart';
 import 'trips_repository.dart';
+import 'public_traveler_avatar.dart';
 
 class SearchResultsScreen extends ConsumerStatefulWidget {
   const SearchResultsScreen({required this.query, super.key});
@@ -60,55 +61,160 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
 
     return Scaffold(
       appBar: AppBar(title: Text(strings.searchResults)),
-      body: firstPage.when(
-        loading: () => Center(
-          child: Semantics(
-            label: strings.loading,
-            child: const CircularProgressIndicator(),
-          ),
-        ),
-        error: (_, _) => _SearchError(
-          message: strings.genericError,
-          onRetry: () => ref.invalidate(tripSearchProvider(widget.query)),
-        ),
-        data: (page) {
-          if (page.trips.isEmpty && _additionalTrips.isEmpty) {
-            return _EmptyResults(
-              title: strings.noTrips,
-              description: strings.noTripsDescription,
-            );
-          }
-          final trips = [...page.trips, ..._additionalTrips];
-          final hasMore = _additionalTrips.isEmpty
-              ? page.hasMore
-              : _nextPage - 1 < page.totalPages;
-          return ListView.separated(
-            key: const Key('trip-results'),
-            padding: const EdgeInsets.all(16),
-            itemCount:
-                trips.length + (hasMore || _loadMoreError != null ? 1 : 0),
-            separatorBuilder: (context, index) => const SizedBox(height: 12),
-            itemBuilder: (context, index) {
-              if (index < trips.length) {
-                return TripCard(trip: trips[index]);
-              }
-              if (_loadMoreError != null) {
-                return _SearchError(
-                  message: strings.genericError,
-                  onRetry: () => _loadMore(hasMore),
-                );
-              }
-              return Center(
-                child: TextButton(
-                  onPressed: _loadingMore ? null : () => _loadMore(hasMore),
-                  child: _loadingMore
-                      ? const CircularProgressIndicator()
-                      : Text(strings.loadMore),
-                ),
+      body: Column(
+        children: [
+          _SearchSummaryBanner(
+            query: widget.query,
+            onTap: () {
+              final query = TripSearchQuery(
+                originCityId: widget.query.originCityId,
+                destinationCityId: widget.query.destinationCityId,
+                date: widget.query.date,
+                grams: widget.query.grams,
+              );
+              context.goNamed(
+                'home',
+                queryParameters: query.toQueryParameters(),
               );
             },
+          ),
+          Expanded(
+            child: firstPage.when(
+              loading: () => Center(
+                child: Semantics(
+                  label: strings.loading,
+                  child: const CircularProgressIndicator(),
+                ),
+              ),
+              error: (_, _) => _SearchError(
+                message: strings.genericError,
+                onRetry: () => ref.invalidate(tripSearchProvider(widget.query)),
+              ),
+              data: (page) {
+                final trips = [...page.trips, ..._additionalTrips];
+                final hasMore = _additionalTrips.isEmpty
+                    ? page.hasMore
+                    : _nextPage - 1 < page.totalPages;
+                if (trips.isEmpty) {
+                  return ListView(
+                    padding: const EdgeInsets.all(16),
+                    children: [
+                      Text(
+                        strings.tripCountFound(page.total.toString()),
+                        key: const Key('trip-results-count'),
+                      ),
+                      const SizedBox(height: 16),
+                      _EmptyResults(
+                        title: strings.noTrips,
+                        description: strings.noTripsDescription,
+                      ),
+                    ],
+                  );
+                }
+                return ListView.separated(
+                  key: const Key('trip-results'),
+                  padding: const EdgeInsets.all(16),
+                  itemCount:
+                      trips.length + 1 + (hasMore || _loadMoreError != null ? 1 : 0),
+                  separatorBuilder: (context, index) =>
+                      const SizedBox(height: 12),
+                  itemBuilder: (context, index) {
+                    if (index == 0) {
+                      return Text(
+                        strings.tripCountFound(page.total.toString()),
+                        key: const Key('trip-results-count'),
+                      );
+                    }
+                    final tripIndex = index - 1;
+                    if (tripIndex < trips.length) {
+                      return TripCard(trip: trips[tripIndex]);
+                    }
+                    if (_loadMoreError != null) {
+                      return _SearchError(
+                        message: strings.genericError,
+                        onRetry: () => _loadMore(hasMore),
+                      );
+                    }
+                    return Center(
+                      child: TextButton(
+                        onPressed: _loadingMore ? null : () => _loadMore(hasMore),
+                        child: _loadingMore
+                            ? const CircularProgressIndicator()
+                            : Text(strings.loadMore),
+                      ),
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SearchSummaryBanner extends ConsumerWidget {
+  const _SearchSummaryBanner({required this.query, required this.onTap});
+
+  final TripSearchQuery query;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final strings = AppLocalizations.of(context);
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    final languageCode = Localizations.localeOf(context).languageCode;
+    final catalog = ref.watch(geoCityCatalogProvider).value;
+    final origin =
+        catalog?.formatCity(query.originCityId, '', languageCode) ??
+        query.originCityId.toString();
+    final destination =
+        catalog?.formatCity(query.destinationCityId, '', languageCode) ??
+        query.destinationCityId.toString();
+    final selectedDate = query.date == null
+        ? null
+        : DateTime(
+            query.date!.year,
+            query.date!.month,
+            query.date!.day,
           );
-        },
+    final today = DateUtils.dateOnly(DateTime.now());
+    final dateLabel = selectedDate == null
+        ? strings.anyDate
+        : DateUtils.isSameDay(selectedDate, today.add(const Duration(days: 1)))
+        ? strings.tomorrow
+        : DateUtils.isSameDay(selectedDate, today)
+        ? strings.today
+        : DateFormat.yMMMd(locale).format(selectedDate);
+    final weight = query.grams == null
+        ? strings.anyWeight
+        : '${(query.grams! / 1_000).toStringAsFixed(1)} kg';
+
+    return Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 16, 0),
+      child: Card(
+        child: InkWell(
+          key: const Key('search-summary-banner'),
+          borderRadius: BorderRadius.circular(16),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                const Icon(Icons.tune),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    strings.searchSummary(origin, destination, dateLabel, weight),
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
+                ),
+                const Icon(Icons.chevron_right),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -125,13 +231,13 @@ class TripCard extends ConsumerWidget {
     final locale = Localizations.localeOf(context).toLanguageTag();
     final cityCatalog = ref.watch(geoCityCatalogProvider).value;
     final languageCode = Localizations.localeOf(context).languageCode;
-    final date = DateFormat.yMMMd(locale).format(trip.departureAt.toLocal());
     final capacity = (trip.remainingGrams / 1_000).toStringAsFixed(1);
     final price = NumberFormat.currency(
       locale: locale,
       symbol: '€',
     ).format(trip.pricePerKgCents / 100);
 
+    final traveler = trip.traveler;
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -156,15 +262,52 @@ class TripCard extends ConsumerWidget {
                           ?.copyWith(fontWeight: FontWeight.w700),
                     ),
                   ),
-                  const Icon(Icons.chevron_right),
+                  const SizedBox(width: 10),
+                  Text(
+                    price,
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      color: Theme.of(context).colorScheme.primary,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
                 ],
               ),
-              const SizedBox(height: 12),
-              Text(strings.tripDate(date)),
-              const SizedBox(height: 6),
+              const SizedBox(height: 10),
               Text(strings.remainingCapacity('$capacity kg')),
-              const SizedBox(height: 6),
-              Text(strings.pricePerKg(price)),
+              const Divider(height: 24),
+              if (traveler != null)
+                InkWell(
+                  key: Key('trip-traveler-${trip.id}'),
+                  onTap: () => context.push(
+                    '/travelers/${traveler.id}',
+                  ),
+                  child: Row(
+                    children: [
+                      PublicTravelerAvatar(
+                        travelerId: traveler.id,
+                        firstName: traveler.firstName,
+                        radius: 22,
+                        photoAvailable: traveler.profilePhotoAvailable,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          traveler.firstName ??
+                              strings.travelerNameUnavailable,
+                          style: Theme.of(context).textTheme.titleSmall,
+                        ),
+                      ),
+                      Text(
+                        traveler.rating == null || traveler.reviewCount == 0
+                            ? strings.newTraveler
+                            : strings.travelerRating(
+                                traveler.rating!.toStringAsFixed(1),
+                                traveler.reviewCount.toString(),
+                              ),
+                      ),
+                    ],
+                  ),
+                ),
             ],
           ),
         ),

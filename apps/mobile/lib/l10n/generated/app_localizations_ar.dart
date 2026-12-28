@@ -262,6 +262,23 @@ class AppLocalizationsAr extends AppLocalizations {
   String get searchResults => 'الرحلات المتاحة';
 
   @override
+  String searchSummary(
+    String origin,
+    String destination,
+    String date,
+    String weight,
+  ) => '$origin ← $destination · $date · $weight';
+
+  @override
+  String tripCountFound(String count) => 'تم العثور على $count رحلة';
+
+  @override
+  String get today => 'اليوم';
+
+  @override
+  String get tomorrow => 'غدًا';
+
+  @override
   String get noTrips => 'لم يتم العثور على رحلات';
 
   @override
@@ -291,6 +308,45 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get tripDetails => 'تفاصيل الرحلة';
+
+  @override
+  String get notSpecified => 'غير محدد';
+
+  @override
+  String get arrivalDate => 'تاريخ الوصول';
+
+  @override
+  String get arrivalTimeOptional => 'وقت الوصول (اختياري)';
+
+  @override
+  String get arrivalDateBeforeDeparture =>
+      'لا يمكن أن يسبق تاريخ الوصول تاريخ المغادرة.';
+
+  @override
+  String get contactTraveler => 'تواصل';
+
+  @override
+  String get cannotContactYourself => 'لا يمكنك التواصل مع نفسك.';
+
+  @override
+  String get contactUnavailable =>
+      'لا يمكن بدء المحادثة. الرحلة غير متاحة أو يوجد حظر يمنع التواصل.';
+
+  @override
+  String get publicTravelerProfile => 'ملف المسافر';
+
+  @override
+  String get travelerNameUnavailable => 'مسافر';
+
+  @override
+  String get newTraveler => 'جديد';
+
+  @override
+  String travelerRating(String rating, String count) =>
+      '$rating / 5 ($count تقييم)';
+
+  @override
+  String reviewCount(String count) => '$count تقييم';
 
   @override
   String get origin => 'الانطلاق';
@@ -594,6 +650,21 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get reportDuplicate => 'لقد أبلغت عن هذا الهدف من قبل.';
+
+  @override
+  String get blockTraveler => 'حظر هذا المسافر';
+
+  @override
+  String get blockTravelerConfirmation =>
+      'لن تتمكن بعد ذلك من تبادل الرسائل مع هذا الشخص.';
+
+  @override
+  String get travelerBlocked =>
+      'تم حظر المسافر. تم تعطيل إرسال الرسائل.';
+
+  @override
+  String get conversationBlocked =>
+      'هذه المحادثة محظورة. يمكنك قراءة السجل، لكن لا يمكنك إرسال رسالة.';
 
   @override
   String get requestBooking => 'طلب حجز';
