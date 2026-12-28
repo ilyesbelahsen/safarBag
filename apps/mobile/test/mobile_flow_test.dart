@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:safarbag_mobile/l10n/generated/app_localizations.dart';
+import 'package:safarbag_mobile/src/app.dart';
 import 'package:safarbag_mobile/src/auth/auth_controller.dart';
 import 'package:safarbag_mobile/src/auth/auth_repository.dart';
 import 'package:safarbag_mobile/src/auth/login_screen.dart';
@@ -12,6 +13,23 @@ import 'package:safarbag_mobile/src/trips/trip_search_query.dart';
 import 'package:safarbag_mobile/src/trips/trips_repository.dart';
 
 void main() {
+  testWidgets('restores a signed-out session to the login screen', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authControllerProvider.overrideWith(_SignedOutController.new),
+        ],
+        child: const SafarBagApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('login-email')), findsOneWidget);
+    expect(find.byKey(const Key('login-submit')), findsOneWidget);
+  });
+
   testWidgets('login requests an email code', (tester) async {
     final repository = _FakeAuthRepository();
     await tester.pumpWidget(

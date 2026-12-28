@@ -26,13 +26,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     redirect: (context, state) {
       final auth = ref.read(authControllerProvider);
       final path = state.uri.path;
-      final onPublicRoute = path == '/login' || path == '/loading';
+      final onLoginRoute = path == '/login';
+      final onLoadingRoute = path == '/loading';
       if (auth.isLoading) return path == '/loading' ? null : '/loading';
-      if (auth.hasError) return path == '/login' ? null : '/login';
+      if (auth.hasError) return onLoginRoute ? null : '/login';
 
       final user = auth.value;
-      if (user == null) return onPublicRoute ? null : '/login';
-      if (onPublicRoute) return '/home';
+      if (user == null) return onLoginRoute ? null : '/login';
+      if (onLoginRoute || onLoadingRoute) return '/home';
       return null;
     },
     routes: [
