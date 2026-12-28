@@ -509,7 +509,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final requestButton = tester.widget<ElevatedButton>(
+    final requestButton = tester.widget<FilledButton>(
       find.byKey(const Key('booking-submit')),
     );
     expect(requestButton.onPressed, isNull);
@@ -568,10 +568,25 @@ void main() {
       final router = GoRouter(
         initialLocation: '/trips/trip-1',
         routes: [
-          GoRoute(
-            path: '/trips/:tripId',
-            builder: (context, state) =>
-                TripDetailScreen(tripId: state.pathParameters['tripId']!),
+          ShellRoute(
+            builder: (context, state, child) => Scaffold(
+              body: child,
+              bottomNavigationBar: NavigationBar(
+                destinations: const [
+                  NavigationDestination(
+                    icon: Icon(Icons.home_outlined),
+                    label: 'Home',
+                  ),
+                ],
+              ),
+            ),
+            routes: [
+              GoRoute(
+                path: '/trips/:tripId',
+                builder: (context, state) =>
+                    TripDetailScreen(tripId: state.pathParameters['tripId']!),
+              ),
+            ],
           ),
           GoRoute(
             path: '/trips/:tripId/book',
@@ -603,15 +618,29 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final requestButton = tester.widget<ElevatedButton>(
+      expect(find.byType(NavigationBar), findsOneWidget);
+      final requestButton = tester.widget<FilledButton>(
         find.byKey(const Key('request-booking')),
       );
       expect(requestButton.onPressed, isNotNull);
       await tester.tap(find.byKey(const Key('request-booking')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('booking-grams')), findsOneWidget);
+      expect(find.byType(NavigationBar), findsNothing);
+      expect(find.text('Bientôt disponible'), findsNWidgets(3));
+      for (final key in const [
+        Key('payment-apple-pay'),
+        Key('payment-bank-card'),
+        Key('payment-paypal'),
+      ]) {
+        expect(tester.widget<OutlinedButton>(find.byKey(key)).onPressed, isNull);
+      }
 
       await tester.enterText(find.byKey(const Key('booking-grams')), '1000');
+      expect(
+        tester.widget<Text>(find.byKey(const Key('booking-total-price'))).data,
+        contains('10,00'),
+      );
       await tester.enterText(
         find.byKey(const Key('parcel-description-0')),
         'Books',
@@ -621,6 +650,10 @@ void main() {
       await tester.enterText(
         find.byKey(const Key('recipient-email')),
         'alex@example.com',
+      );
+      await tester.enterText(
+        find.byKey(const Key('booking-message')),
+        'Merci pour votre aide.',
       );
       await tester.ensureVisible(find.byKey(const Key('booking-submit')));
       await tester.tap(find.byKey(const Key('booking-submit')));
@@ -645,11 +678,22 @@ void main() {
             .text,
         'Alex',
       );
+      expect(
+        tester
+            .widget<TextFormField>(find.byKey(const Key('booking-message')))
+            .controller!
+            .text,
+        'Merci pour votre aide.',
+      );
 
       await tester.ensureVisible(find.byKey(const Key('booking-submit')));
       await tester.tap(find.byKey(const Key('booking-submit')));
       await tester.pumpAndSettle();
       expect(bookingsRepository.requestedDrafts, hasLength(1));
+      expect(
+        bookingsRepository.requestedDrafts.single.message,
+        'Merci pour votre aide.',
+      );
       expect(find.text('bookings-destination'), findsOneWidget);
     },
   );

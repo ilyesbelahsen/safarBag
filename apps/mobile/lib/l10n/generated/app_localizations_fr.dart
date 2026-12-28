@@ -679,7 +679,29 @@ class AppLocalizationsFr extends AppLocalizations {
       'Cette conversation est bloquée. Vous pouvez lire l’historique, mais pas envoyer de message.';
 
   @override
-  String get requestBooking => 'Demander une réservation';
+  String get bookingSummaryTitle => 'Récapitulatif de la réservation';
+
+  @override
+  String get bookingTotalPrice => 'Prix estimé';
+
+  @override
+  String get bookingNoPayment =>
+      'Aucun paiement ne sera effectué avec cette demande.';
+
+  @override
+  String get bookingOptionalMessage => 'Message au voyageur (facultatif)';
+
+  @override
+  String get paymentApplePay => 'Apple Pay';
+
+  @override
+  String get paymentCard => 'Carte bancaire';
+
+  @override
+  String get paymentPayPal => 'PayPal';
+
+  @override
+  String get requestBooking => 'Réserver';
 
   @override
   String get sendBookingRequest => 'Envoyer la demande';

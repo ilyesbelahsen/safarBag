@@ -92,6 +92,9 @@ describe('Bookings API (PostgreSQL)', () => {
         await transaction.booking.deleteMany({
           where: { tripId: { in: tripIds } },
         });
+        await transaction.conversation.deleteMany({
+          where: { tripId: { in: tripIds } },
+        });
         await transaction.trip.deleteMany({
           where: { id: { in: tripIds } },
         });
@@ -218,10 +221,37 @@ describe('Bookings API (PostgreSQL)', () => {
     await requestBooking(trip.id, tokens.sender, {
       recipient: { name: 'Phone only', phone: '+33612345678' },
     }).expect(400);
+    await requestBooking(trip.id, tokens.sender, {
+      message: 'x'.repeat(2_001),
+    }).expect(400);
     await requestBooking(trip.id, tokens.unverified).expect(403);
     await requestBooking(trip.id, tokens.sender, {
       grams: trip.totalGrams + 1,
     }).expect(409);
+  });
+
+  it('adds an optional booking message to the trip conversation', async () => {
+    if (!prisma) throw new Error('Prisma is not initialized.');
+    const trip = await createTrip();
+    const response = await requestBooking(trip.id, tokens.sender, {
+      message: 'Je vous remercie pour ce trajet.',
+    }).expect(201);
+    const booking = await prisma.booking.findUniqueOrThrow({
+      where: { id: response.body.id as string },
+      select: { conversationId: true, status: true },
+    });
+    const messages = await prisma.message.findMany({
+      where: { conversationId: booking.conversationId },
+      select: { authorId: true, content: true },
+    });
+
+    expect(booking.status).toBe(BookingStatus.REQUESTED);
+    expect(messages).toEqual([
+      {
+        authorId: users.sender.id,
+        content: 'Je vous remercie pour ce trajet.',
+      },
+    ]);
   });
 
   it('requires a verified traveler and rejects prohibited categories and values over 300 euros', async () => {

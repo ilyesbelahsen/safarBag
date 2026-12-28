@@ -31,6 +31,7 @@ class _BookingRequestScreenState extends ConsumerState<BookingRequestScreen> {
   final _recipientNameController = TextEditingController();
   final _recipientEmailController = TextEditingController();
   final _recipientPhoneController = TextEditingController();
+  final _messageController = TextEditingController();
   final List<_ParcelForm> _parcels = [_ParcelForm()];
   bool _submitting = false;
 
@@ -40,6 +41,7 @@ class _BookingRequestScreenState extends ConsumerState<BookingRequestScreen> {
     _recipientNameController.dispose();
     _recipientEmailController.dispose();
     _recipientPhoneController.dispose();
+    _messageController.dispose();
     for (final parcel in _parcels) {
       parcel.dispose();
     }
@@ -92,6 +94,9 @@ class _BookingRequestScreenState extends ConsumerState<BookingRequestScreen> {
                     ? null
                     : _recipientPhoneController.text.trim(),
               ),
+              message: _messageController.text.trim().isEmpty
+                  ? null
+                  : _messageController.text.trim(),
             ),
           );
       if (!mounted) return;
@@ -156,9 +161,13 @@ class _BookingRequestScreenState extends ConsumerState<BookingRequestScreen> {
     final verified = user?.identityStatus == 'VERIFIED';
     final locale = Localizations.localeOf(context).toLanguageTag();
     final languageCode = Localizations.localeOf(context).languageCode;
+    final loadedTrip = trip.asData?.value;
 
     return Scaffold(
-      appBar: AppBar(title: Text(strings.requestBooking)),
+      appBar: AppBar(title: Text(strings.bookingSummaryTitle)),
+      bottomNavigationBar: loadedTrip == null
+          ? null
+          : _buildRequestFooter(strings, user == null || verified),
       body: trip.when(
         loading: () => Center(
           child: Semantics(
@@ -178,13 +187,32 @@ class _BookingRequestScreenState extends ConsumerState<BookingRequestScreen> {
             child: ListView(
               padding: const EdgeInsets.all(20),
               children: [
-                Text(
-                  '${ref.watch(geoCityCatalogProvider).value?.formatCity(trip.originCityId, trip.originCity, languageCode) ?? trip.originCity} → '
-                  '${ref.watch(geoCityCatalogProvider).value?.formatCity(trip.destinationCityId, trip.destinationCity, languageCode) ?? trip.destinationCity}',
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-                Text(
-                  DateFormat.yMMMd(locale).format(trip.departureAt.toLocal()),
+                Card(
+                  key: const Key('booking-trip-summary'),
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '${ref.watch(geoCityCatalogProvider).value?.formatCity(trip.originCityId, trip.originCity, languageCode) ?? trip.originCity} → '
+                          '${ref.watch(geoCityCatalogProvider).value?.formatCity(trip.destinationCityId, trip.destinationCity, languageCode) ?? trip.destinationCity}',
+                          style: Theme.of(context).textTheme.titleLarge,
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          DateFormat.yMMMd(locale).format(
+                            (trip.departureLocalAt ?? trip.departureAt.toLocal()),
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          '${strings.pricePerKgLabel}: '
+                          '${_formatCurrency(trip.pricePerKgCents, locale)} / kg',
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
                 const SizedBox(height: 16),
                 if (user == null) ...[
@@ -219,6 +247,7 @@ class _BookingRequestScreenState extends ConsumerState<BookingRequestScreen> {
                         decoration: InputDecoration(
                           labelText: strings.parcelWeightGrams,
                         ),
+                        onChanged: (_) => setState(() {}),
                         validator: (value) {
                           final grams = int.tryParse(value?.trim() ?? '');
                           return grams == null ||
@@ -231,6 +260,33 @@ class _BookingRequestScreenState extends ConsumerState<BookingRequestScreen> {
                                 )
                               : null;
                         },
+                      ),
+                      const SizedBox(height: 20),
+                      Card(
+                        key: const Key('booking-price-summary'),
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                strings.bookingTotalPrice,
+                                style: Theme.of(context).textTheme.titleMedium,
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                _formatEstimatedPrice(
+                                  trip.pricePerKgCents,
+                                  locale,
+                                ),
+                                key: const Key('booking-total-price'),
+                                style: Theme.of(context).textTheme.headlineSmall,
+                              ),
+                              const SizedBox(height: 4),
+                              Text(strings.bookingNoPayment),
+                            ],
+                          ),
+                        ),
                       ),
                       const SizedBox(height: 20),
                       Text(
@@ -308,15 +364,17 @@ class _BookingRequestScreenState extends ConsumerState<BookingRequestScreen> {
                           return null;
                         },
                       ),
-                      const SizedBox(height: 24),
-                      ElevatedButton(
-                        key: const Key('booking-submit'),
-                        onPressed: (user != null && !verified) || _submitting
-                            ? null
-                            : _submit,
-                        child: _submitting
-                            ? const CircularProgressIndicator()
-                            : Text(strings.sendBookingRequest),
+                      const SizedBox(height: 20),
+                      TextFormField(
+                        key: const Key('booking-message'),
+                        controller: _messageController,
+                        maxLength: 2_000,
+                        maxLines: 3,
+                        textCapitalization: TextCapitalization.sentences,
+                        decoration: InputDecoration(
+                          labelText: strings.bookingOptionalMessage,
+                          alignLabelWithHint: true,
+                        ),
                       ),
                     ],
                   ),
@@ -324,6 +382,121 @@ class _BookingRequestScreenState extends ConsumerState<BookingRequestScreen> {
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+
+  int? _estimatedPriceCents(int pricePerKgCents) {
+    final grams = int.tryParse(_gramsController.text.trim());
+    if (grams == null || grams <= 0) return null;
+    return (pricePerKgCents * grams + 500) ~/ 1_000;
+  }
+
+  String _formatEstimatedPrice(int pricePerKgCents, String locale) {
+    final priceCents = _estimatedPriceCents(pricePerKgCents);
+    if (priceCents == null) return '—';
+    return _formatCurrency(priceCents, locale);
+  }
+
+  String _formatCurrency(int priceCents, String locale) {
+    return NumberFormat.currency(
+      locale: locale,
+      symbol: '€',
+    ).format(priceCents / 100);
+  }
+
+  Widget _buildRequestFooter(AppLocalizations strings, bool canSubmit) {
+    return SafeArea(
+      top: false,
+      child: Material(
+        elevation: 8,
+        child: Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(12, 10, 12, 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  _paymentOption(
+                    strings.paymentApplePay,
+                    Icons.phone_iphone,
+                    const Key('payment-apple-pay'),
+                    strings,
+                  ),
+                  const SizedBox(width: 8),
+                  _paymentOption(
+                    strings.paymentCard,
+                    Icons.credit_card_outlined,
+                    const Key('payment-bank-card'),
+                    strings,
+                  ),
+                  const SizedBox(width: 8),
+                  _paymentOption(
+                    strings.paymentPayPal,
+                    Icons.account_balance_wallet_outlined,
+                    const Key('payment-paypal'),
+                    strings,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  key: const Key('booking-submit'),
+                  onPressed: !canSubmit || _submitting ? null : _submit,
+                  child: _submitting
+                      ? const SizedBox.square(
+                          dimension: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : Text(strings.sendBookingRequest),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _paymentOption(
+    String label,
+    IconData icon,
+    Key key,
+    AppLocalizations strings,
+  ) {
+    final disabledColor = Theme.of(context).disabledColor;
+    return Expanded(
+      child: OutlinedButton(
+        key: key,
+        onPressed: null,
+        style: OutlinedButton.styleFrom(
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 18, color: disabledColor),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: disabledColor,
+              ),
+            ),
+            Text(
+              strings.comingSoon,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: disabledColor,
+              ),
+            ),
+          ],
         ),
       ),
     );
