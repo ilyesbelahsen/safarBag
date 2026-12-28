@@ -42,6 +42,13 @@ enum BookingStatus {
   REFUNDED
 }
 
+enum MessageReportReason {
+  SCAM_OR_OFF_PLATFORM_PAYMENT
+  PROHIBITED_ITEM
+  INSULTS_OR_HARASSMENT
+  OTHER
+}
+
 enum ParcelCategory {
   CLOTHING
   BOOKS
@@ -71,6 +78,8 @@ model User {
   trips          Trip[]             @relation("TravelerTrips")
   bookings       Booking[]          @relation("SenderBookings")
   refreshTokens  RefreshToken[]
+  messages       Message[]          @relation("MessageAuthor")
+  messageReports MessageReport[]    @relation("MessageReportReporter")
 
   @@map("users")
 }
@@ -157,19 +166,21 @@ model City {
 }
 
 model Booking {
-  id                 String        @id @default(uuid()) @db.Uuid
-  tripId             String        @map("trip_id") @db.Uuid
-  senderId           String        @map("sender_id") @db.Uuid
+  id                 String          @id @default(uuid()) @db.Uuid
+  tripId             String          @map("trip_id") @db.Uuid
+  senderId           String          @map("sender_id") @db.Uuid
   grams              Int
-  declaredValueCents Int           @map("declared_value_cents")
-  status             BookingStatus @default(REQUESTED)
-  expiresAt          DateTime      @map("expires_at") @db.Timestamptz(3)
-  createdAt          DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt          DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
-  trip               Trip          @relation(fields: [tripId], references: [id], onDelete: Restrict)
-  sender             User          @relation("SenderBookings", fields: [senderId], references: [id], onDelete: Restrict)
+  declaredValueCents Int             @map("declared_value_cents")
+  status             BookingStatus   @default(REQUESTED)
+  expiresAt          DateTime        @map("expires_at") @db.Timestamptz(3)
+  createdAt          DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+  trip               Trip            @relation(fields: [tripId], references: [id], onDelete: Restrict)
+  sender             User            @relation("SenderBookings", fields: [senderId], references: [id], onDelete: Restrict)
   recipient          Recipient?
   parcelItems        ParcelItem[]
+  messages           Message[]
+  messageReports     MessageReport[]
 
   @@index([tripId, status])
   @@index([senderId, createdAt])
@@ -200,4 +211,38 @@ model ParcelItem {
 
   @@index([bookingId])
   @@map("parcel_items")
+}
+
+model Message {
+  id        String          @id @default(uuid()) @db.Uuid
+  bookingId String          @map("booking_id") @db.Uuid
+  authorId  String          @map("author_id") @db.Uuid
+  content   String          @db.VarChar(2000)
+  readAt    DateTime?       @map("read_at") @db.Timestamptz(3)
+  createdAt DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  booking   Booking         @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  author    User            @relation("MessageAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+  reports   MessageReport[]
+
+  @@unique([id, bookingId])
+  @@index([bookingId, createdAt, id])
+  @@index([authorId, createdAt])
+  @@map("messages")
+}
+
+model MessageReport {
+  id         String              @id @default(uuid()) @db.Uuid
+  bookingId  String              @map("booking_id") @db.Uuid
+  messageId  String?             @map("message_id") @db.Uuid
+  reporterId String              @map("reporter_id") @db.Uuid
+  reason     MessageReportReason
+  comment    String?             @db.VarChar(500)
+  createdAt  DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  booking    Booking             @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  message    Message?            @relation(fields: [messageId, bookingId], references: [id, bookingId], onDelete: Cascade)
+  reporter   User                @relation("MessageReportReporter", fields: [reporterId], references: [id], onDelete: Restrict)
+
+  @@index([bookingId, reporterId])
+  @@index([messageId, reporterId])
+  @@map("message_reports")
 }
