@@ -175,4 +175,276 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get requestFailed => 'Impossible d’envoyer le code pour le moment.';
+
+  @override
+  String get publishTrip => 'Publier un trajet';
+
+  @override
+  String get myTrips => 'Mes trajets';
+
+  @override
+  String get myBookings => 'Réservations';
+
+  @override
+  String get identityRequiredTitle => 'Vérification d’identité requise';
+
+  @override
+  String get publishIdentityNotice =>
+      'Votre identité n’est pas vérifiée. La connexion par e-mail confirme uniquement l’accès à votre adresse, pas votre identité. Une vérification séparée est nécessaire pour publier un trajet.';
+
+  @override
+  String get bookingIdentityNotice =>
+      'Votre identité n’est pas vérifiée. La connexion par e-mail ne vérifie pas votre identité. Une vérification séparée est nécessaire pour envoyer une demande de réservation.';
+
+  @override
+  String get acceptRequiresBothVerified =>
+      'Pour accepter une demande, l’expéditeur et le voyageur doivent tous deux avoir une identité vérifiée. La connexion par e-mail ne suffit pas.';
+
+  @override
+  String get departureTime => 'Heure de départ';
+
+  @override
+  String get flightNumberOptional => 'Numéro de vol (facultatif)';
+
+  @override
+  String get totalCapacityGrams => 'Capacité totale (grammes)';
+
+  @override
+  String get pricePerKgLabel => 'Prix par kilo';
+
+  @override
+  String get invalidPrice =>
+      'Saisissez un montant positif ou nul avec au plus deux décimales.';
+
+  @override
+  String get departureMustBeFuture =>
+      'La date et l’heure du départ doivent être dans le futur.';
+
+  @override
+  String get tripPublished => 'Trajet publié.';
+
+  @override
+  String get tripPublishFailed =>
+      'Impossible de publier le trajet. Vérifiez les informations et réessayez.';
+
+  @override
+  String get noMyTrips => 'Vous n’avez pas encore publié de trajet.';
+
+  @override
+  String get tripStatus => 'Statut';
+
+  @override
+  String get tripStatusPublished => 'Publié';
+
+  @override
+  String get tripStatusCancelled => 'Annulé';
+
+  @override
+  String get tripStatusCompleted => 'Terminé';
+
+  @override
+  String get tripStatusPaused => 'En pause';
+
+  @override
+  String get tripStatusDraft => 'Brouillon';
+
+  @override
+  String get cancelTrip => 'Annuler le trajet';
+
+  @override
+  String get cancelTripConfirmation =>
+      'Les demandes en attente seront également annulées. Un trajet avec une réservation acceptée ne peut pas être annulé.';
+
+  @override
+  String get keepTrip => 'Garder le trajet';
+
+  @override
+  String get tripCancelled => 'Trajet annulé.';
+
+  @override
+  String get tripHasAcceptedBooking =>
+      'Ce trajet comporte une réservation acceptée et ne peut pas être annulé.';
+
+  @override
+  String get sentBookings => 'Envoyées';
+
+  @override
+  String get receivedBookings => 'Reçues';
+
+  @override
+  String get noSentBookings => 'Vous n’avez pas encore envoyé de demande.';
+
+  @override
+  String get noReceivedBookings => 'Vous n’avez pas encore reçu de demande.';
+
+  @override
+  String get loadMoreBookings => 'Voir plus de réservations';
+
+  @override
+  String get requestBooking => 'Demander une réservation';
+
+  @override
+  String get sendBookingRequest => 'Envoyer la demande';
+
+  @override
+  String get bookingRequestSent => 'Demande de réservation envoyée.';
+
+  @override
+  String get bookingRequestFailed =>
+      'Impossible d’envoyer la demande. Vérifiez les informations et réessayez.';
+
+  @override
+  String get bookingStatus => 'Statut';
+
+  @override
+  String bookingSummary(String weight, String amount) {
+    return '$weight kg · valeur déclarée : $amount';
+  }
+
+  @override
+  String get bookingStatusRequested => 'En attente';
+
+  @override
+  String get bookingStatusAccepted => 'Acceptée';
+
+  @override
+  String get bookingStatusRejected => 'Refusée';
+
+  @override
+  String get bookingStatusExpired => 'Expirée';
+
+  @override
+  String get bookingStatusCancelled => 'Annulée';
+
+  @override
+  String get bookingStatusPaid => 'Payée';
+
+  @override
+  String get bookingStatusPickedUp => 'Récupérée';
+
+  @override
+  String get bookingStatusDelivered => 'Livrée';
+
+  @override
+  String get bookingStatusTransferred => 'Transférée';
+
+  @override
+  String get bookingStatusClosed => 'Clôturée';
+
+  @override
+  String get bookingStatusDisputed => 'En litige';
+
+  @override
+  String get bookingStatusRefunded => 'Remboursée';
+
+  @override
+  String get recipient => 'Récepteur';
+
+  @override
+  String get recipientName => 'Nom du récepteur';
+
+  @override
+  String get recipientEmailOptional => 'E-mail du récepteur (facultatif)';
+
+  @override
+  String get recipientPhoneOptional => 'Téléphone du récepteur (facultatif)';
+
+  @override
+  String get recipientContactRequired =>
+      'Saisissez au moins un e-mail ou un numéro de téléphone.';
+
+  @override
+  String get invalidEmail => 'Saisissez une adresse e-mail valide.';
+
+  @override
+  String get phoneInternationalFormat =>
+      'Format international, par exemple +33612345678';
+
+  @override
+  String get invalidPhone => 'Saisissez un numéro au format international.';
+
+  @override
+  String get parcelWeightGrams => 'Poids du colis (grammes)';
+
+  @override
+  String invalidBookingWeight(String capacity) {
+    return 'Saisissez un poids positif ne dépassant pas $capacity kg.';
+  }
+
+  @override
+  String get parcelItems => 'Contenu du colis';
+
+  @override
+  String get parcelItem => 'Article';
+
+  @override
+  String get addParcel => 'Ajouter un article';
+
+  @override
+  String get removeParcel => 'Retirer l’article';
+
+  @override
+  String get parcelDescription => 'Description de l’article';
+
+  @override
+  String get parcelCategory => 'Catégorie';
+
+  @override
+  String get declaredValue => 'Valeur déclarée';
+
+  @override
+  String get declaredValueLimit =>
+      'La valeur déclarée totale ne peut pas dépasser 300 €.';
+
+  @override
+  String get prohibitedCategoriesNotice =>
+      'Les liquides dangereux, médicaments, espèces, tabac, alcool, denrées périssables, armes, stupéfiants, contrefaçons et courriers scellés sont interdits. Les batteries sont interdites en soute.';
+
+  @override
+  String get categoryClothing => 'Vêtements';
+
+  @override
+  String get categoryBooks => 'Livres';
+
+  @override
+  String get categoryElectronics => 'Électronique';
+
+  @override
+  String get categoryToys => 'Jouets';
+
+  @override
+  String get categoryPersonalEffects => 'Effets personnels';
+
+  @override
+  String get categoryBatteries => 'Batteries (cabine uniquement)';
+
+  @override
+  String get categoryOther => 'Autre';
+
+  @override
+  String get acceptBooking => 'Accepter';
+
+  @override
+  String get rejectBooking => 'Refuser';
+
+  @override
+  String get cancelBooking => 'Annuler';
+
+  @override
+  String get rejectBookingConfirmation =>
+      'Confirmer le refus de cette demande ?';
+
+  @override
+  String get cancelBookingConfirmation =>
+      'Confirmer l’annulation de cette réservation ? Les kilos seront restitués si elle avait été acceptée.';
+
+  @override
+  String get keepBooking => 'Retour';
+
+  @override
+  String get bookingUpdated => 'Réservation mise à jour.';
+
+  @override
+  String get bookingActionConflict =>
+      'Cette réservation a changé ou ne peut plus être modifiée. Actualisez la liste.';
 }

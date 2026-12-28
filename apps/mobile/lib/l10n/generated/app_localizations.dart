@@ -400,6 +400,510 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Impossible d’envoyer le code pour le moment.'**
   String get requestFailed;
+
+  /// No description provided for @publishTrip.
+  ///
+  /// In fr, this message translates to:
+  /// **'Publier un trajet'**
+  String get publishTrip;
+
+  /// No description provided for @myTrips.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mes trajets'**
+  String get myTrips;
+
+  /// No description provided for @myBookings.
+  ///
+  /// In fr, this message translates to:
+  /// **'Réservations'**
+  String get myBookings;
+
+  /// No description provided for @identityRequiredTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vérification d’identité requise'**
+  String get identityRequiredTitle;
+
+  /// No description provided for @publishIdentityNotice.
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre identité n’est pas vérifiée. La connexion par e-mail confirme uniquement l’accès à votre adresse, pas votre identité. Une vérification séparée est nécessaire pour publier un trajet.'**
+  String get publishIdentityNotice;
+
+  /// No description provided for @bookingIdentityNotice.
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre identité n’est pas vérifiée. La connexion par e-mail ne vérifie pas votre identité. Une vérification séparée est nécessaire pour envoyer une demande de réservation.'**
+  String get bookingIdentityNotice;
+
+  /// No description provided for @acceptRequiresBothVerified.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pour accepter une demande, l’expéditeur et le voyageur doivent tous deux avoir une identité vérifiée. La connexion par e-mail ne suffit pas.'**
+  String get acceptRequiresBothVerified;
+
+  /// No description provided for @departureTime.
+  ///
+  /// In fr, this message translates to:
+  /// **'Heure de départ'**
+  String get departureTime;
+
+  /// No description provided for @flightNumberOptional.
+  ///
+  /// In fr, this message translates to:
+  /// **'Numéro de vol (facultatif)'**
+  String get flightNumberOptional;
+
+  /// No description provided for @totalCapacityGrams.
+  ///
+  /// In fr, this message translates to:
+  /// **'Capacité totale (grammes)'**
+  String get totalCapacityGrams;
+
+  /// No description provided for @pricePerKgLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Prix par kilo'**
+  String get pricePerKgLabel;
+
+  /// No description provided for @invalidPrice.
+  ///
+  /// In fr, this message translates to:
+  /// **'Saisissez un montant positif ou nul avec au plus deux décimales.'**
+  String get invalidPrice;
+
+  /// No description provided for @departureMustBeFuture.
+  ///
+  /// In fr, this message translates to:
+  /// **'La date et l’heure du départ doivent être dans le futur.'**
+  String get departureMustBeFuture;
+
+  /// No description provided for @tripPublished.
+  ///
+  /// In fr, this message translates to:
+  /// **'Trajet publié.'**
+  String get tripPublished;
+
+  /// No description provided for @tripPublishFailed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible de publier le trajet. Vérifiez les informations et réessayez.'**
+  String get tripPublishFailed;
+
+  /// No description provided for @noMyTrips.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous n’avez pas encore publié de trajet.'**
+  String get noMyTrips;
+
+  /// No description provided for @tripStatus.
+  ///
+  /// In fr, this message translates to:
+  /// **'Statut'**
+  String get tripStatus;
+
+  /// No description provided for @tripStatusPublished.
+  ///
+  /// In fr, this message translates to:
+  /// **'Publié'**
+  String get tripStatusPublished;
+
+  /// No description provided for @tripStatusCancelled.
+  ///
+  /// In fr, this message translates to:
+  /// **'Annulé'**
+  String get tripStatusCancelled;
+
+  /// No description provided for @tripStatusCompleted.
+  ///
+  /// In fr, this message translates to:
+  /// **'Terminé'**
+  String get tripStatusCompleted;
+
+  /// No description provided for @tripStatusPaused.
+  ///
+  /// In fr, this message translates to:
+  /// **'En pause'**
+  String get tripStatusPaused;
+
+  /// No description provided for @tripStatusDraft.
+  ///
+  /// In fr, this message translates to:
+  /// **'Brouillon'**
+  String get tripStatusDraft;
+
+  /// No description provided for @cancelTrip.
+  ///
+  /// In fr, this message translates to:
+  /// **'Annuler le trajet'**
+  String get cancelTrip;
+
+  /// No description provided for @cancelTripConfirmation.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les demandes en attente seront également annulées. Un trajet avec une réservation acceptée ne peut pas être annulé.'**
+  String get cancelTripConfirmation;
+
+  /// No description provided for @keepTrip.
+  ///
+  /// In fr, this message translates to:
+  /// **'Garder le trajet'**
+  String get keepTrip;
+
+  /// No description provided for @tripCancelled.
+  ///
+  /// In fr, this message translates to:
+  /// **'Trajet annulé.'**
+  String get tripCancelled;
+
+  /// No description provided for @tripHasAcceptedBooking.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce trajet comporte une réservation acceptée et ne peut pas être annulé.'**
+  String get tripHasAcceptedBooking;
+
+  /// No description provided for @sentBookings.
+  ///
+  /// In fr, this message translates to:
+  /// **'Envoyées'**
+  String get sentBookings;
+
+  /// No description provided for @receivedBookings.
+  ///
+  /// In fr, this message translates to:
+  /// **'Reçues'**
+  String get receivedBookings;
+
+  /// No description provided for @noSentBookings.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous n’avez pas encore envoyé de demande.'**
+  String get noSentBookings;
+
+  /// No description provided for @noReceivedBookings.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous n’avez pas encore reçu de demande.'**
+  String get noReceivedBookings;
+
+  /// No description provided for @loadMoreBookings.
+  ///
+  /// In fr, this message translates to:
+  /// **'Voir plus de réservations'**
+  String get loadMoreBookings;
+
+  /// No description provided for @requestBooking.
+  ///
+  /// In fr, this message translates to:
+  /// **'Demander une réservation'**
+  String get requestBooking;
+
+  /// No description provided for @sendBookingRequest.
+  ///
+  /// In fr, this message translates to:
+  /// **'Envoyer la demande'**
+  String get sendBookingRequest;
+
+  /// No description provided for @bookingRequestSent.
+  ///
+  /// In fr, this message translates to:
+  /// **'Demande de réservation envoyée.'**
+  String get bookingRequestSent;
+
+  /// No description provided for @bookingRequestFailed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible d’envoyer la demande. Vérifiez les informations et réessayez.'**
+  String get bookingRequestFailed;
+
+  /// No description provided for @bookingStatus.
+  ///
+  /// In fr, this message translates to:
+  /// **'Statut'**
+  String get bookingStatus;
+
+  /// No description provided for @bookingSummary.
+  ///
+  /// In fr, this message translates to:
+  /// **'{weight} kg · valeur déclarée : {amount}'**
+  String bookingSummary(String weight, String amount);
+
+  /// No description provided for @bookingStatusRequested.
+  ///
+  /// In fr, this message translates to:
+  /// **'En attente'**
+  String get bookingStatusRequested;
+
+  /// No description provided for @bookingStatusAccepted.
+  ///
+  /// In fr, this message translates to:
+  /// **'Acceptée'**
+  String get bookingStatusAccepted;
+
+  /// No description provided for @bookingStatusRejected.
+  ///
+  /// In fr, this message translates to:
+  /// **'Refusée'**
+  String get bookingStatusRejected;
+
+  /// No description provided for @bookingStatusExpired.
+  ///
+  /// In fr, this message translates to:
+  /// **'Expirée'**
+  String get bookingStatusExpired;
+
+  /// No description provided for @bookingStatusCancelled.
+  ///
+  /// In fr, this message translates to:
+  /// **'Annulée'**
+  String get bookingStatusCancelled;
+
+  /// No description provided for @bookingStatusPaid.
+  ///
+  /// In fr, this message translates to:
+  /// **'Payée'**
+  String get bookingStatusPaid;
+
+  /// No description provided for @bookingStatusPickedUp.
+  ///
+  /// In fr, this message translates to:
+  /// **'Récupérée'**
+  String get bookingStatusPickedUp;
+
+  /// No description provided for @bookingStatusDelivered.
+  ///
+  /// In fr, this message translates to:
+  /// **'Livrée'**
+  String get bookingStatusDelivered;
+
+  /// No description provided for @bookingStatusTransferred.
+  ///
+  /// In fr, this message translates to:
+  /// **'Transférée'**
+  String get bookingStatusTransferred;
+
+  /// No description provided for @bookingStatusClosed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Clôturée'**
+  String get bookingStatusClosed;
+
+  /// No description provided for @bookingStatusDisputed.
+  ///
+  /// In fr, this message translates to:
+  /// **'En litige'**
+  String get bookingStatusDisputed;
+
+  /// No description provided for @bookingStatusRefunded.
+  ///
+  /// In fr, this message translates to:
+  /// **'Remboursée'**
+  String get bookingStatusRefunded;
+
+  /// No description provided for @recipient.
+  ///
+  /// In fr, this message translates to:
+  /// **'Récepteur'**
+  String get recipient;
+
+  /// No description provided for @recipientName.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nom du récepteur'**
+  String get recipientName;
+
+  /// No description provided for @recipientEmailOptional.
+  ///
+  /// In fr, this message translates to:
+  /// **'E-mail du récepteur (facultatif)'**
+  String get recipientEmailOptional;
+
+  /// No description provided for @recipientPhoneOptional.
+  ///
+  /// In fr, this message translates to:
+  /// **'Téléphone du récepteur (facultatif)'**
+  String get recipientPhoneOptional;
+
+  /// No description provided for @recipientContactRequired.
+  ///
+  /// In fr, this message translates to:
+  /// **'Saisissez au moins un e-mail ou un numéro de téléphone.'**
+  String get recipientContactRequired;
+
+  /// No description provided for @invalidEmail.
+  ///
+  /// In fr, this message translates to:
+  /// **'Saisissez une adresse e-mail valide.'**
+  String get invalidEmail;
+
+  /// No description provided for @phoneInternationalFormat.
+  ///
+  /// In fr, this message translates to:
+  /// **'Format international, par exemple +33612345678'**
+  String get phoneInternationalFormat;
+
+  /// No description provided for @invalidPhone.
+  ///
+  /// In fr, this message translates to:
+  /// **'Saisissez un numéro au format international.'**
+  String get invalidPhone;
+
+  /// No description provided for @parcelWeightGrams.
+  ///
+  /// In fr, this message translates to:
+  /// **'Poids du colis (grammes)'**
+  String get parcelWeightGrams;
+
+  /// No description provided for @invalidBookingWeight.
+  ///
+  /// In fr, this message translates to:
+  /// **'Saisissez un poids positif ne dépassant pas {capacity} kg.'**
+  String invalidBookingWeight(String capacity);
+
+  /// No description provided for @parcelItems.
+  ///
+  /// In fr, this message translates to:
+  /// **'Contenu du colis'**
+  String get parcelItems;
+
+  /// No description provided for @parcelItem.
+  ///
+  /// In fr, this message translates to:
+  /// **'Article'**
+  String get parcelItem;
+
+  /// No description provided for @addParcel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajouter un article'**
+  String get addParcel;
+
+  /// No description provided for @removeParcel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Retirer l’article'**
+  String get removeParcel;
+
+  /// No description provided for @parcelDescription.
+  ///
+  /// In fr, this message translates to:
+  /// **'Description de l’article'**
+  String get parcelDescription;
+
+  /// No description provided for @parcelCategory.
+  ///
+  /// In fr, this message translates to:
+  /// **'Catégorie'**
+  String get parcelCategory;
+
+  /// No description provided for @declaredValue.
+  ///
+  /// In fr, this message translates to:
+  /// **'Valeur déclarée'**
+  String get declaredValue;
+
+  /// No description provided for @declaredValueLimit.
+  ///
+  /// In fr, this message translates to:
+  /// **'La valeur déclarée totale ne peut pas dépasser 300 €.'**
+  String get declaredValueLimit;
+
+  /// No description provided for @prohibitedCategoriesNotice.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les liquides dangereux, médicaments, espèces, tabac, alcool, denrées périssables, armes, stupéfiants, contrefaçons et courriers scellés sont interdits. Les batteries sont interdites en soute.'**
+  String get prohibitedCategoriesNotice;
+
+  /// No description provided for @categoryClothing.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vêtements'**
+  String get categoryClothing;
+
+  /// No description provided for @categoryBooks.
+  ///
+  /// In fr, this message translates to:
+  /// **'Livres'**
+  String get categoryBooks;
+
+  /// No description provided for @categoryElectronics.
+  ///
+  /// In fr, this message translates to:
+  /// **'Électronique'**
+  String get categoryElectronics;
+
+  /// No description provided for @categoryToys.
+  ///
+  /// In fr, this message translates to:
+  /// **'Jouets'**
+  String get categoryToys;
+
+  /// No description provided for @categoryPersonalEffects.
+  ///
+  /// In fr, this message translates to:
+  /// **'Effets personnels'**
+  String get categoryPersonalEffects;
+
+  /// No description provided for @categoryBatteries.
+  ///
+  /// In fr, this message translates to:
+  /// **'Batteries (cabine uniquement)'**
+  String get categoryBatteries;
+
+  /// No description provided for @categoryOther.
+  ///
+  /// In fr, this message translates to:
+  /// **'Autre'**
+  String get categoryOther;
+
+  /// No description provided for @acceptBooking.
+  ///
+  /// In fr, this message translates to:
+  /// **'Accepter'**
+  String get acceptBooking;
+
+  /// No description provided for @rejectBooking.
+  ///
+  /// In fr, this message translates to:
+  /// **'Refuser'**
+  String get rejectBooking;
+
+  /// No description provided for @cancelBooking.
+  ///
+  /// In fr, this message translates to:
+  /// **'Annuler'**
+  String get cancelBooking;
+
+  /// No description provided for @rejectBookingConfirmation.
+  ///
+  /// In fr, this message translates to:
+  /// **'Confirmer le refus de cette demande ?'**
+  String get rejectBookingConfirmation;
+
+  /// No description provided for @cancelBookingConfirmation.
+  ///
+  /// In fr, this message translates to:
+  /// **'Confirmer l’annulation de cette réservation ? Les kilos seront restitués si elle avait été acceptée.'**
+  String get cancelBookingConfirmation;
+
+  /// No description provided for @keepBooking.
+  ///
+  /// In fr, this message translates to:
+  /// **'Retour'**
+  String get keepBooking;
+
+  /// No description provided for @bookingUpdated.
+  ///
+  /// In fr, this message translates to:
+  /// **'Réservation mise à jour.'**
+  String get bookingUpdated;
+
+  /// No description provided for @bookingActionConflict.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette réservation a changé ou ne peut plus être modifiée. Actualisez la liste.'**
+  String get bookingActionConflict;
 }
 
 class _AppLocalizationsDelegate

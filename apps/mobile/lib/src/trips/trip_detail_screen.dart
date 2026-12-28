@@ -1,8 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/generated/app_localizations.dart';
+import '../auth/auth_controller.dart';
+import '../common/identity_requirement_notice.dart';
 import '../core/api_failure.dart';
 import 'trip.dart';
 import 'trips_repository.dart';
@@ -38,15 +41,17 @@ class TripDetailScreen extends ConsumerWidget {
   }
 }
 
-class _TripDetail extends StatelessWidget {
+class _TripDetail extends ConsumerWidget {
   const _TripDetail({required this.trip});
 
   final Trip trip;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final strings = AppLocalizations.of(context);
     final locale = Localizations.localeOf(context).toLanguageTag();
+    final verified =
+        ref.watch(authControllerProvider).value?.identityStatus == 'VERIFIED';
     final date = DateFormat.yMMMMd(locale).format(trip.departureAt.toLocal());
     final capacity = (trip.remainingGrams / 1_000).toStringAsFixed(1);
     final price = NumberFormat.currency(
@@ -92,6 +97,24 @@ class _TripDetail extends StatelessWidget {
                 Text(
                   strings.pricePerKg(price),
                   style: Theme.of(context).textTheme.titleMedium,
+                ),
+                const SizedBox(height: 16),
+                if (!verified) ...[
+                  IdentityRequirementNotice(
+                    message: strings.bookingIdentityNotice,
+                  ),
+                  const SizedBox(height: 8),
+                ],
+                ElevatedButton.icon(
+                  key: const Key('request-booking'),
+                  onPressed: verified
+                      ? () => context.pushNamed(
+                          'bookingRequest',
+                          pathParameters: {'tripId': trip.id},
+                        )
+                      : null,
+                  icon: const Icon(Icons.inventory_2_outlined),
+                  label: Text(strings.requestBooking),
                 ),
               ],
             ),
