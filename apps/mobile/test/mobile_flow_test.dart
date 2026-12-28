@@ -16,6 +16,7 @@ import 'package:safarbag_mobile/src/core/token_store.dart';
 import 'package:safarbag_mobile/src/bookings/booking.dart';
 import 'package:safarbag_mobile/src/bookings/booking_request_screen.dart';
 import 'package:safarbag_mobile/src/bookings/bookings_repository.dart';
+import 'package:safarbag_mobile/src/messages/messages_repository.dart';
 import 'package:safarbag_mobile/src/bookings/my_bookings_screen.dart';
 import 'package:safarbag_mobile/src/profile/profile_screen.dart';
 import 'package:safarbag_mobile/src/trips/city_picker_screen.dart';
@@ -52,7 +53,7 @@ void main() {
     expect(find.byKey(const Key('login-email')), findsNothing);
     expect(
       tester.widget<NavigationBar>(find.byType(NavigationBar)).destinations,
-      hasLength(4),
+      hasLength(5),
     );
 
     await tester.tap(find.text('Vos trajets'));
@@ -62,6 +63,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('departure-city')), findsOneWidget);
     expect(find.byKey(const Key('login-email')), findsNothing);
+
+    await tester.tap(find.text('Messages'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('login-email')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('close-login')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('departure-city')), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('guest-language-menu')));
     await tester.pumpAndSettle();
@@ -106,6 +114,7 @@ void main() {
           child: const SafarBagApp(),
         ),
       );
+
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Profil'));
@@ -119,6 +128,45 @@ void main() {
       expect(find.text('test@example.com'), findsNothing);
     },
   );
+
+  testWidgets('Messages tab requires sign-in and opens the private inbox', (
+    tester,
+  ) async {
+    _setTallViewport(tester);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authControllerProvider.overrideWith(
+            () => _SignInController(_profile),
+          ),
+          authRepositoryProvider.overrideWithValue(_FakeAuthRepository()),
+          messageConversationsProvider(const MessageConversationsKey(1))
+              .overrideWith(
+                (ref) async => const MessageConversationsPage(
+                  conversations: [],
+                  page: 1,
+                  totalPages: 0,
+                ),
+              ),
+        ],
+        child: const SafarBagApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Messages'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('login-email')), findsOneWidget);
+    await _completeSignIn(tester);
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text(
+        'Aucune conversation pour le moment. Elles apparaîtront ici à la suite de vos réservations.',
+      ),
+      findsOneWidget,
+    );
+  });
 
   testWidgets('login requests an email code', (tester) async {
     final repository = _FakeAuthRepository();

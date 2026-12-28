@@ -7,6 +7,7 @@ import { AppController } from './app.controller.js';
 import { AuthModule } from './auth/auth.module.js';
 import { BookingsModule } from './bookings/bookings.module.js';
 import { validateEnvironment } from './config/environment.js';
+import { MessagesModule } from './messages/messages.module.js';
 import { TripsModule } from './trips/trips.module.js';
 
 @Module({
@@ -20,6 +21,7 @@ import { TripsModule } from './trips/trips.module.js';
     ScheduleModule.forRoot(),
     AuthModule,
     BookingsModule,
+    MessagesModule,
     TripsModule,
   ],
   controllers: [AppController],

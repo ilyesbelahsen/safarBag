@@ -1,6 +1,6 @@
 # SafarBag : spécification et architecture
 
-Version 1.4 — remise du colis, code de livraison et ouverture de litige.
+Version 1.5 — messagerie privée, code de livraison et litiges.
 
 ## 1. Vision et périmètre
 
@@ -125,15 +125,15 @@ Ces chiffres sont des hypothèses à tester.
 | Police | Nunito, corps 16 pt minimum |
 | Formes | Cartes arrondies (16 pt), illustrations sobres, mode sombre |
 
-**Navigation mobile** : Rechercher, Publier, Vos trajets, Profil.
+**Navigation mobile** : Rechercher, Publier, Vos trajets, Messages, Profil.
 
 En mode invité, la recherche, les résultats, le détail public, le choix de
 langue et la préparation des formulaires restent accessibles. L’authentification
 intervient au moment de confirmer une action ou d’ouvrir une destination privée ;
 elle ne déclenche jamais automatiquement la confirmation.
 
-La barre de navigation mobile comporte quatre onglets : **Rechercher**,
-**Publier**, **Vos trajets** et **Profil**. « Vos trajets » regroupe les trajets
+La barre de navigation mobile comporte cinq onglets : **Rechercher**,
+**Publier**, **Vos trajets**, **Messages** et **Profil**. « Vos trajets » regroupe les trajets
 publiés et les demandes de réservation, avec les vues « Envoyées » et « Reçues »
 et leurs actions accepter, refuser et annuler. Les trajets sont filtrés par
 « À venir », « Passés » et « Annulés ». Chaque filtre présente « Gains estimés »
@@ -147,6 +147,15 @@ Les états vides précisent le filtre courant et proposent « Rechercher votre
 prochain trajet ». Les sélecteurs de départ et d’arrivée sont des écrans plein
 écran avec recherche et suggestions, ouverts avec le clavier. Le calendrier est
 également plein écran et désactive les dates passées.
+
+L’onglet **Messages** et les conversations exigent une connexion. Chaque
+réservation possède une conversation accessible uniquement à l’expéditeur et
+au voyageur. La liste est triée par dernier message et affiche les non-lus ;
+l’historique est paginé et actualisé périodiquement, sans WebSocket. Un
+participant peut signaler un message reçu par appui long ou la conversation
+depuis son menu. Le motif est obligatoire, le commentaire est facultatif
+(500 caractères maximum), le signalement reste privé et une même cible ne peut
+pas être signalée deux fois par la même personne.
 
 Le catalogue embarqué est mondial et provient de GeoNames `cities15000`. Il
 comprend les identifiants GeoNames, les noms principaux, les noms français et
@@ -167,6 +176,7 @@ recherche utilisent les mêmes identifiants de ville.
 | Suivi | Frise des états et prochaine action |
 | Publication | Ville de départ et d’arrivée partagées avec la recherche |
 | Vos trajets | Filtres, gains et total calculés par l’API ; demandes envoyées et reçues |
+| Messages | Conversations privées par réservation, non-lus, historique paginé, envoi et signalement |
 
 Accessibilité : contraste AA, cibles de 44 pt, lecteur d’écran, états jamais signalés par la seule couleur.
 
@@ -210,7 +220,8 @@ Monolithe modulaire : `auth`, `users`, `trips`, `bookings`, `payments`, `messagi
 | booking\_disputes | booking\_id, auteur, motif, date d’ouverture |
 | parcel\_items | id, booking\_id, description, catégorie, valeur déclarée |
 | payments | id, booking\_id, payment\_intent\_id, transfer\_id, statut |
-| messages | id, booking\_id, auteur\_id, texte, date |
+| messages | id, booking\_id, auteur\_id, texte, lu\_le, date |
+| message\_reports | réservation, message facultatif, auteur du signalement, motif, commentaire ≤ 500 caractères, date |
 | reviews | id, booking\_id, auteur\_id, cible\_id, note, texte |
 | disputes | id, booking\_id, motif, preuves, décision |
 | audit\_log | id, acteur, action, objet, date |
@@ -238,8 +249,11 @@ Montants en centimes, dates en UTC.
 | `POST /api/v1/bookings/{id}/delivery-code/resend` | Voyageur : envoyer un nouveau code sous les limites de fréquence et de réservation |
 | `POST /api/v1/bookings/{id}/confirm-delivery` | Voyageur : vérifier le code fourni par le récepteur et marquer la livraison |
 | `POST /api/v1/bookings/{id}/disputes` | Expéditeur ou voyageur : ouvrir un litige après prise en charge, motif obligatoire |
-| `GET`, `POST /bookings/{id}/messages` | Messagerie |
 | `POST /api/v1/bookings/{id}/reviews` | Avis après la clôture (hors de cette tranche) |
+| `POST /bookings/{id}/pay` | Créer le paiement |
+| `GET /api/v1/me/messages/conversations?page&limit` | Conversations des réservations du compte, triées par activité récente avec compteur de non-lus |
+| `GET /api/v1/bookings/{id}/messages?beforeId&limit`, `POST /api/v1/bookings/{id}/messages` | Historique paginé et envoi ; accès réservé aux participants |
+| `POST /api/v1/bookings/{id}/reports` | Signalement privé d’une conversation ou d’un message (`messageId` facultatif), participants uniquement |
 | `POST /webhooks/stripe` | Événements de paiement |
 
 **Périmètre de cette tranche** : aucune création de paiement, capture, retenue,
@@ -257,6 +271,8 @@ remboursement ou versement n’est effectuée.
 - Le code n'est affiché dans les journaux qu'en développement ; en production, l'envoi passe par SMTP et aucun code ne doit être journalisé.
 - La connexion e-mail ne remplace pas la vérification d'identité.
 - Contrôle d'accès par réservation, limitation de débit, chiffrement, double authentification pour l'administration.
+- Une conversation est associée à chaque réservation et accessible uniquement à son expéditeur et au voyageur. La lecture marque comme lus les messages de la page affichée ; listes et conversations sont actualisées périodiquement, sans WebSocket.
+- L’envoi est limité à 10 messages par minute et les signalements à 20 par minute. Un signalement exige un motif (arnaque/paiement hors application, objet interdit, insultes/harcèlement ou autre), accepte un commentaire facultatif de 500 caractères maximum et n’est pas communiqué à l’autre participant. Un auteur ne peut pas signaler deux fois la même conversation ou le même message.
 
 ## 11. Exigences non fonctionnelles
 

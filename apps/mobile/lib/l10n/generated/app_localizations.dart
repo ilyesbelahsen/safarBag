@@ -119,6 +119,12 @@ abstract class AppLocalizations {
   /// **'Publier'**
   String get navPublish;
 
+  /// No description provided for @navMessages.
+  ///
+  /// In fr, this message translates to:
+  /// **'Messages'**
+  String get navMessages;
+
   /// No description provided for @loginTitle.
   ///
   /// In fr, this message translates to:
@@ -724,6 +730,114 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Voir plus de réservations'**
   String get loadMoreBookings;
+
+  /// No description provided for @noConversations.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune conversation pour le moment. Elles apparaîtront ici à la suite de vos réservations.'**
+  String get noConversations;
+
+  /// No description provided for @noMessagesYet.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun message. Vous pouvez commencer la conversation.'**
+  String get noMessagesYet;
+
+  /// No description provided for @loadMoreConversations.
+  ///
+  /// In fr, this message translates to:
+  /// **'Voir plus de conversations'**
+  String get loadMoreConversations;
+
+  /// No description provided for @loadOlderMessages.
+  ///
+  /// In fr, this message translates to:
+  /// **'Charger les messages précédents'**
+  String get loadOlderMessages;
+
+  /// No description provided for @messageInputHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Écrire un message'**
+  String get messageInputHint;
+
+  /// No description provided for @sendMessage.
+  ///
+  /// In fr, this message translates to:
+  /// **'Envoyer'**
+  String get sendMessage;
+
+  /// No description provided for @reportConversation.
+  ///
+  /// In fr, this message translates to:
+  /// **'Signaler la conversation'**
+  String get reportConversation;
+
+  /// No description provided for @reportMessage.
+  ///
+  /// In fr, this message translates to:
+  /// **'Signaler ce message'**
+  String get reportMessage;
+
+  /// No description provided for @reportReason.
+  ///
+  /// In fr, this message translates to:
+  /// **'Motif obligatoire'**
+  String get reportReason;
+
+  /// No description provided for @reportScam.
+  ///
+  /// In fr, this message translates to:
+  /// **'Arnaque ou paiement hors application'**
+  String get reportScam;
+
+  /// No description provided for @reportProhibitedItem.
+  ///
+  /// In fr, this message translates to:
+  /// **'Objet interdit'**
+  String get reportProhibitedItem;
+
+  /// No description provided for @reportHarassment.
+  ///
+  /// In fr, this message translates to:
+  /// **'Insultes ou harcèlement'**
+  String get reportHarassment;
+
+  /// No description provided for @reportOther.
+  ///
+  /// In fr, this message translates to:
+  /// **'Autre'**
+  String get reportOther;
+
+  /// No description provided for @reportCommentHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Commentaire facultatif'**
+  String get reportCommentHint;
+
+  /// No description provided for @reportPrivacyNotice.
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre signalement est privé et ne sera pas communiqué à l’autre participant.'**
+  String get reportPrivacyNotice;
+
+  /// No description provided for @submitReport.
+  ///
+  /// In fr, this message translates to:
+  /// **'Envoyer le signalement'**
+  String get submitReport;
+
+  /// No description provided for @reportSubmitted.
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre signalement a été enregistré en privé.'**
+  String get reportSubmitted;
+
+  /// No description provided for @reportDuplicate.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous avez déjà signalé cette cible.'**
+  String get reportDuplicate;
 
   /// No description provided for @requestBooking.
   ///

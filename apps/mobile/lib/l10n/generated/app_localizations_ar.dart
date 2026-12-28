@@ -22,6 +22,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get navPublish => 'نشر';
 
   @override
+  String get navMessages => 'الرسائل';
+
+  @override
   String get loginTitle => 'تسجيل الدخول بالبريد الإلكتروني';
 
   @override
@@ -346,6 +349,60 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get loadMoreBookings => 'عرض المزيد من الحجوزات';
+
+  @override
+  String get noConversations => 'لا توجد محادثات بعد. ستظهر هنا بعد الحجوزات.';
+
+  @override
+  String get noMessagesYet => 'لا توجد رسائل. يمكنك بدء المحادثة.';
+
+  @override
+  String get loadMoreConversations => 'عرض المزيد من المحادثات';
+
+  @override
+  String get loadOlderMessages => 'تحميل الرسائل السابقة';
+
+  @override
+  String get messageInputHint => 'اكتب رسالة';
+
+  @override
+  String get sendMessage => 'إرسال';
+
+  @override
+  String get reportConversation => 'الإبلاغ عن المحادثة';
+
+  @override
+  String get reportMessage => 'الإبلاغ عن هذه الرسالة';
+
+  @override
+  String get reportReason => 'السبب مطلوب';
+
+  @override
+  String get reportScam => 'احتيال أو طلب دفع خارج التطبيق';
+
+  @override
+  String get reportProhibitedItem => 'غرض محظور';
+
+  @override
+  String get reportHarassment => 'إهانات أو مضايقة';
+
+  @override
+  String get reportOther => 'سبب آخر';
+
+  @override
+  String get reportCommentHint => 'تعليق اختياري';
+
+  @override
+  String get reportPrivacyNotice => 'بلاغك خاص ولن يتم إبلاغ المشارك الآخر به.';
+
+  @override
+  String get submitReport => 'إرسال البلاغ';
+
+  @override
+  String get reportSubmitted => 'تم تسجيل بلاغك بشكل خاص.';
+
+  @override
+  String get reportDuplicate => 'لقد أبلغت عن هذا الهدف من قبل.';
 
   @override
   String get requestBooking => 'طلب حجز';

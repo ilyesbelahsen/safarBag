@@ -22,6 +22,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get navPublish => 'Publier';
 
   @override
+  String get navMessages => 'Messages';
+
+  @override
   String get loginTitle => 'Connectez-vous par e-mail';
 
   @override
@@ -348,6 +351,63 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get loadMoreBookings => 'Voir plus de réservations';
+
+  @override
+  String get noConversations =>
+      'Aucune conversation pour le moment. Elles apparaîtront ici à la suite de vos réservations.';
+
+  @override
+  String get noMessagesYet =>
+      'Aucun message. Vous pouvez commencer la conversation.';
+
+  @override
+  String get loadMoreConversations => 'Voir plus de conversations';
+
+  @override
+  String get loadOlderMessages => 'Charger les messages précédents';
+
+  @override
+  String get messageInputHint => 'Écrire un message';
+
+  @override
+  String get sendMessage => 'Envoyer';
+
+  @override
+  String get reportConversation => 'Signaler la conversation';
+
+  @override
+  String get reportMessage => 'Signaler ce message';
+
+  @override
+  String get reportReason => 'Motif obligatoire';
+
+  @override
+  String get reportScam => 'Arnaque ou paiement hors application';
+
+  @override
+  String get reportProhibitedItem => 'Objet interdit';
+
+  @override
+  String get reportHarassment => 'Insultes ou harcèlement';
+
+  @override
+  String get reportOther => 'Autre';
+
+  @override
+  String get reportCommentHint => 'Commentaire facultatif';
+
+  @override
+  String get reportPrivacyNotice =>
+      'Votre signalement est privé et ne sera pas communiqué à l’autre participant.';
+
+  @override
+  String get submitReport => 'Envoyer le signalement';
+
+  @override
+  String get reportSubmitted => 'Votre signalement a été enregistré en privé.';
+
+  @override
+  String get reportDuplicate => 'Vous avez déjà signalé cette cible.';
 
   @override
   String get requestBooking => 'Demander une réservation';

@@ -6,6 +6,8 @@ import '../l10n/generated/app_localizations.dart';
 import 'auth/auth_controller.dart';
 import 'auth/login_prompt.dart';
 import 'bookings/booking_request_screen.dart';
+import 'messages/booking_conversation_screen.dart';
+import 'messages/messages_screen.dart';
 import 'profile/profile_screen.dart';
 import 'trips/city_picker_screen.dart';
 import 'trips/home_screen.dart';
@@ -30,8 +32,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     refreshListenable: refresh,
     redirect: (context, state) {
       final path = state.uri.path;
-      const privateRoutes = {'/my-trips', '/profile'};
-      if (privateRoutes.contains(path)) {
+      const privateRoutes = {'/my-trips', '/messages', '/profile'};
+      if (privateRoutes.contains(path) || path.startsWith('/messages/')) {
         final auth = ref.read(authControllerProvider);
         if (auth.isLoading || auth.value == null) return '/home';
       }
@@ -95,6 +97,18 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             ),
           ),
           GoRoute(
+            path: '/messages',
+            name: 'messages',
+            builder: (context, state) => const MessagesScreen(),
+          ),
+          GoRoute(
+            path: '/messages/:bookingId',
+            name: 'bookingConversation',
+            builder: (context, state) => BookingConversationScreen(
+              bookingId: state.pathParameters['bookingId']!,
+            ),
+          ),
+          GoRoute(
             path: '/profile',
             name: 'profile',
             builder: (context, state) => const ProfileScreen(),
@@ -123,7 +137,9 @@ class AppShell extends ConsumerWidget {
     final selectedIndex = switch (location) {
       '/publish-trip' => 1,
       '/my-trips' => 2,
-      '/profile' => 3,
+      '/messages' => 3,
+      '/profile' => 4,
+      final path when path.startsWith('/messages/') => 3,
       _ => 0,
     };
     return Scaffold(
@@ -135,10 +151,13 @@ class AppShell extends ConsumerWidget {
             '/home',
             '/publish-trip',
             '/my-trips',
+            '/messages',
             '/profile',
           ];
           final destination = destinations[index];
-          if (destination == '/my-trips' || destination == '/profile') {
+          if (destination == '/my-trips' ||
+              destination == '/messages' ||
+              destination == '/profile') {
             if (!await requireSignIn(context, ref) || !context.mounted) return;
           }
           context.go(destination);
@@ -155,6 +174,10 @@ class AppShell extends ConsumerWidget {
           NavigationDestination(
             icon: const Icon(Icons.flight_outlined),
             label: strings.myTrips,
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.chat_bubble_outline),
+            label: strings.navMessages,
           ),
           NavigationDestination(
             icon: const Icon(Icons.person_outline),
