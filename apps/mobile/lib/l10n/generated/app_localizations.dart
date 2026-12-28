@@ -587,11 +587,83 @@ abstract class AppLocalizations {
   /// **'Heure de départ'**
   String get departureTime;
 
-  /// No description provided for @flightNumberOptional.
+  /// No description provided for @publishStepProgress.
   ///
   /// In fr, this message translates to:
-  /// **'Numéro de vol (facultatif)'**
-  String get flightNumberOptional;
+  /// **'Étape {current} sur {total}'**
+  String publishStepProgress(String current, String total);
+
+  /// No description provided for @publishWizardContinue.
+  ///
+  /// In fr, this message translates to:
+  /// **'Continuer'**
+  String get publishWizardContinue;
+
+  /// No description provided for @publishWizardBack.
+  ///
+  /// In fr, this message translates to:
+  /// **'Retour'**
+  String get publishWizardBack;
+
+  /// No description provided for @publishWizardCloseConfirmation.
+  ///
+  /// In fr, this message translates to:
+  /// **'Quitter la publication ?'**
+  String get publishWizardCloseConfirmation;
+
+  /// No description provided for @publishWizardCloseMessage.
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre saisie ne sera pas enregistrée.'**
+  String get publishWizardCloseMessage;
+
+  /// No description provided for @publishWizardKeepEditing.
+  ///
+  /// In fr, this message translates to:
+  /// **'Continuer la saisie'**
+  String get publishWizardKeepEditing;
+
+  /// No description provided for @publishWizardDiscard.
+  ///
+  /// In fr, this message translates to:
+  /// **'Quitter'**
+  String get publishWizardDiscard;
+
+  /// No description provided for @publishWizardReview.
+  ///
+  /// In fr, this message translates to:
+  /// **'Récapitulatif du trajet'**
+  String get publishWizardReview;
+
+  /// No description provided for @publishWizardEditHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Touchez une ligne pour la modifier.'**
+  String get publishWizardEditHint;
+
+  /// No description provided for @sameCities.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les villes de départ et d’arrivée doivent être différentes.'**
+  String get sameCities;
+
+  /// No description provided for @flightNumberLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Numéro de vol'**
+  String get flightNumberLabel;
+
+  /// No description provided for @flightNumberFormatHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Exemple : AF1234 ou RYR123'**
+  String get flightNumberFormatHint;
+
+  /// No description provided for @invalidFlightNumber.
+  ///
+  /// In fr, this message translates to:
+  /// **'Saisissez un numéro de vol valide, par exemple AF1234.'**
+  String get invalidFlightNumber;
 
   /// No description provided for @totalCapacityGrams.
   ///

@@ -1,6 +1,6 @@
 # SafarBag : spécification et architecture
 
-Version 1.5 — messagerie privée, code de livraison et litiges.
+Version 1.6 — parcours de publication et numéro de vol obligatoire.
 
 ## 1. Vision et périmètre
 
@@ -142,6 +142,16 @@ calcule les gains en centimes à partir des réservations acceptées et de leur
 poids (`prixParKiloEnCentimes × grammes / 1 000`, arrondi au centime),
 uniquement pour les trajets passés non annulés. Les réservations
 annulées, refusées, expirées ou remboursées ne contribuent pas au montant.
+
+La publication se fait dans un parcours plein écran, une étape par écran :
+départ, arrivée, date et heure, type et capacité de bagage, numéro de vol, prix
+au kilo, puis récapitulatif modifiable. Les villes de départ et d’arrivée
+doivent être différentes. Le numéro de vol est obligatoire pour les nouveaux
+trajets et validé avant publication ; il n’est pas renvoyé par les API publiques
+de recherche et de détail. Une fermeture avec saisie demande confirmation, et
+les données restent présentes lors du retour aux étapes précédentes ou de la
+connexion. Après la connexion, la publication nécessite une nouvelle action
+explicite de l’utilisateur. Les dates passées sont désactivées.
 
 Les états vides précisent le filtre courant et proposent « Rechercher votre
 prochain trajet ». Les sélecteurs de départ et d’arrivée sont des écrans plein

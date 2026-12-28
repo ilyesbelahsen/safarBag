@@ -144,47 +144,51 @@ class AppShell extends ConsumerWidget {
     };
     return Scaffold(
       body: child,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: selectedIndex,
-        onDestinationSelected: (index) async {
-          const destinations = [
-            '/home',
-            '/publish-trip',
-            '/my-trips',
-            '/messages',
-            '/profile',
-          ];
-          final destination = destinations[index];
-          if (destination == '/my-trips' ||
-              destination == '/messages' ||
-              destination == '/profile') {
-            if (!await requireSignIn(context, ref) || !context.mounted) return;
-          }
-          context.go(destination);
-        },
-        destinations: [
-          NavigationDestination(
-            icon: const Icon(Icons.search),
-            label: strings.navSearch,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.add_circle_outline),
-            label: strings.navPublish,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.flight_outlined),
-            label: strings.myTrips,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.chat_bubble_outline),
-            label: strings.navMessages,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.person_outline),
-            label: strings.profileTitle,
-          ),
-        ],
-      ),
+      bottomNavigationBar: location == '/publish-trip'
+          ? null
+          : NavigationBar(
+              selectedIndex: selectedIndex,
+              onDestinationSelected: (index) async {
+                const destinations = [
+                  '/home',
+                  '/publish-trip',
+                  '/my-trips',
+                  '/messages',
+                  '/profile',
+                ];
+                final destination = destinations[index];
+                if (destination == '/my-trips' ||
+                    destination == '/messages' ||
+                    destination == '/profile') {
+                  if (!await requireSignIn(context, ref) || !context.mounted) {
+                    return;
+                  }
+                }
+                context.go(destination);
+              },
+              destinations: [
+                NavigationDestination(
+                  icon: const Icon(Icons.search),
+                  label: strings.navSearch,
+                ),
+                NavigationDestination(
+                  icon: const Icon(Icons.add_circle_outline),
+                  label: strings.navPublish,
+                ),
+                NavigationDestination(
+                  icon: const Icon(Icons.flight_outlined),
+                  label: strings.myTrips,
+                ),
+                NavigationDestination(
+                  icon: const Icon(Icons.chat_bubble_outline),
+                  label: strings.navMessages,
+                ),
+                NavigationDestination(
+                  icon: const Icon(Icons.person_outline),
+                  label: strings.profileTitle,
+                ),
+              ],
+            ),
     );
   }
 }

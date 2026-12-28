@@ -110,7 +110,29 @@
   "guestBookingNotice": "Vous pouvez préparer votre demande sans compte. Connectez-vous pour l’envoyer. Une identité vérifiée reste obligatoire.",
   "acceptRequiresBothVerified": "Pour accepter une demande, l’expéditeur et le voyageur doivent tous deux avoir une identité vérifiée. La connexion par e-mail ne suffit pas.",
   "departureTime": "Heure de départ",
-  "flightNumberOptional": "Numéro de vol (facultatif)",
+  "publishStepProgress": "Étape {current} sur {total}",
+  "@publishStepProgress": {
+    "placeholders": {
+      "current": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "publishWizardContinue": "Continuer",
+  "publishWizardBack": "Retour",
+  "publishWizardCloseConfirmation": "Quitter la publication ?",
+  "publishWizardCloseMessage": "Votre saisie ne sera pas enregistrée.",
+  "publishWizardKeepEditing": "Continuer la saisie",
+  "publishWizardDiscard": "Quitter",
+  "publishWizardReview": "Récapitulatif du trajet",
+  "publishWizardEditHint": "Touchez une ligne pour la modifier.",
+  "sameCities": "Les villes de départ et d’arrivée doivent être différentes.",
+  "flightNumberLabel": "Numéro de vol",
+  "flightNumberFormatHint": "Exemple : AF1234 ou RYR123",
+  "invalidFlightNumber": "Saisissez un numéro de vol valide, par exemple AF1234.",
   "totalCapacityGrams": "Capacité totale (grammes)",
   "pricePerKgLabel": "Prix par kilo",
   "invalidPrice": "Saisissez un montant positif ou nul avec au plus deux décimales.",

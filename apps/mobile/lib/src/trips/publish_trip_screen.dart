@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../auth/auth_controller.dart';
 import '../auth/login_prompt.dart';
+import '../auth/user_profile.dart';
 import '../common/guest_action_notice.dart';
 import '../common/identity_requirement_notice.dart';
 import '../core/api_failure.dart';
@@ -23,6 +24,10 @@ class PublishTripScreen extends ConsumerStatefulWidget {
 }
 
 class _PublishTripScreenState extends ConsumerState<PublishTripScreen> {
+  static const _stepCount = 7;
+  static final _flightNumberPattern = RegExp(r'^[A-Z0-9]{2,3}\d{1,4}[A-Z]?$');
+  static final _pricePattern = RegExp(r'^\d+(?:[,.]\d{1,2})?$');
+
   final _formKey = GlobalKey<FormState>();
   final _flightController = TextEditingController();
   final _gramsController = TextEditingController();
@@ -34,7 +39,13 @@ class _PublishTripScreenState extends ConsumerState<PublishTripScreen> {
   GeoCity? _originCity;
   GeoCity? _destinationCity;
   String _luggageType = 'HOLD';
+  int _step = 0;
+  bool _dateTouched = false;
+  bool _timeTouched = false;
+  bool _luggageTouched = false;
   bool _submitting = false;
+  bool _closing = false;
+  String? _stepError;
 
   @override
   void dispose() {
@@ -44,13 +55,40 @@ class _PublishTripScreenState extends ConsumerState<PublishTripScreen> {
     super.dispose();
   }
 
+  bool get _hasInput =>
+      _originCity != null ||
+      _destinationCity != null ||
+      _dateTouched ||
+      _timeTouched ||
+      _luggageTouched ||
+      _flightController.text.trim().isNotEmpty ||
+      _gramsController.text.trim().isNotEmpty ||
+      _priceController.text.trim().isNotEmpty;
+
+  DateTime get _departureAt => DateTime(
+    _departureDate.year,
+    _departureDate.month,
+    _departureDate.day,
+    _departureTime.hour,
+    _departureTime.minute,
+  );
+
+  String get _normalizedFlightNumber => _flightController.text
+      .trim()
+      .replaceAll(RegExp(r'[\s-]'), '')
+      .toUpperCase();
+
   Future<void> _chooseDate() async {
     final initial = _departureDate.toIso8601String().substring(0, 10);
     final selected = await context.push<DateTime>(
       '/trip-date?initial=$initial',
     );
     if (selected != null && mounted) {
-      setState(() => _departureDate = selected);
+      setState(() {
+        _departureDate = selected;
+        _dateTouched = true;
+        _stepError = null;
+      });
     }
   }
 
@@ -60,38 +98,105 @@ class _PublishTripScreenState extends ConsumerState<PublishTripScreen> {
       initialTime: _departureTime,
     );
     if (selected != null && mounted) {
-      setState(() => _departureTime = selected);
+      setState(() {
+        _departureTime = selected;
+        _timeTouched = true;
+        _stepError = null;
+      });
     }
+  }
+
+  bool _validateStep() {
+    final strings = AppLocalizations.of(context);
+    if (_step == 0 || _step == 1 || _step == 3 || _step == 4 || _step == 5) {
+      if (!(_formKey.currentState?.validate() ?? false)) return false;
+    }
+
+    if (_step == 1 && _originCity?.id == _destinationCity?.id) {
+      setState(() => _stepError = strings.sameCities);
+      return false;
+    }
+    if (_step == 2 && !_departureAt.isAfter(DateTime.now())) {
+      setState(() => _stepError = strings.departureMustBeFuture);
+      return false;
+    }
+
+    setState(() => _stepError = null);
+    return true;
+  }
+
+  void _continue() {
+    if (!_validateStep()) return;
+    setState(() {
+      _step++;
+      _stepError = null;
+    });
+  }
+
+  void _back() {
+    if (_step == 0) {
+      _requestClose();
+      return;
+    }
+    setState(() {
+      _step--;
+      _stepError = null;
+    });
+  }
+
+  Future<void> _requestClose() async {
+    if (_closing || !mounted) return;
+    _closing = true;
+    if (_hasInput) {
+      final strings = AppLocalizations.of(context);
+      final discard = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(strings.publishWizardCloseConfirmation),
+          content: Text(strings.publishWizardCloseMessage),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(strings.publishWizardKeepEditing),
+            ),
+            FilledButton(
+              key: const Key('publish-wizard-discard'),
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(strings.publishWizardDiscard),
+            ),
+          ],
+        ),
+      );
+      if (discard != true || !mounted) {
+        _closing = false;
+        return;
+      }
+    }
+    context.go('/home');
   }
 
   Future<void> _publish() async {
     final strings = AppLocalizations.of(context);
-    final user = ref.read(authControllerProvider).value;
-    if (user != null && user.identityStatus != 'VERIFIED') {
-      _showMessage(strings.publishIdentityNotice);
-      return;
-    }
-    if (!(_formKey.currentState?.validate() ?? false) ||
-        _originCity == null ||
-        _destinationCity == null) {
+    final invalidStep = _firstInvalidStep();
+    if (invalidStep != null) {
+      setState(() {
+        _step = invalidStep;
+        _stepError = invalidStep == 1 && _originCity?.id == _destinationCity?.id
+            ? strings.sameCities
+            : invalidStep == 2
+            ? strings.departureMustBeFuture
+            : null;
+      });
       return;
     }
 
-    final grams = int.parse(_gramsController.text.trim());
-    final priceCents = _parseCents(_priceController.text.trim());
-    final departureAt = DateTime(
-      _departureDate.year,
-      _departureDate.month,
-      _departureDate.day,
-      _departureTime.hour,
-      _departureTime.minute,
-    );
-    if (!departureAt.isAfter(DateTime.now())) {
-      _showMessage(strings.departureMustBeFuture);
-      return;
-    }
+    final user = ref.read(authControllerProvider).value;
     if (user == null) {
       await requireSignIn(context, ref);
+      return;
+    }
+    if (user.identityStatus != 'VERIFIED') {
+      _showMessage(strings.publishIdentityNotice);
       return;
     }
 
@@ -103,13 +208,11 @@ class _PublishTripScreenState extends ConsumerState<PublishTripScreen> {
             TripDraft(
               originCityId: _originCity!.id,
               destinationCityId: _destinationCity!.id,
-              departureAt: departureAt,
-              flightNumber: _flightController.text.trim().isEmpty
-                  ? null
-                  : _flightController.text.trim(),
-              totalGrams: grams,
+              departureAt: _departureAt,
+              flightNumber: _normalizedFlightNumber,
+              totalGrams: int.parse(_gramsController.text.trim()),
               luggageType: _luggageType,
-              pricePerKgCents: priceCents,
+              pricePerKgCents: _parseCents(_priceController.text.trim()),
             ),
           );
       if (!mounted) return;
@@ -130,174 +233,437 @@ class _PublishTripScreenState extends ConsumerState<PublishTripScreen> {
     }
   }
 
-  void _showMessage(String message) {
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(message)));
+  int? _firstInvalidStep() {
+    final validFlightNumber = _flightNumberPattern.hasMatch(
+      _normalizedFlightNumber,
+    );
+    final grams = int.tryParse(_gramsController.text.trim());
+    final price = _priceController.text.trim();
+    if (_originCity == null) return 0;
+    if (_destinationCity == null || _originCity!.id == _destinationCity!.id) {
+      return 1;
+    }
+    if (!_departureAt.isAfter(DateTime.now())) return 2;
+    if (grams == null || grams <= 0 || grams > 2_147_483_647) return 3;
+    if (!validFlightNumber) return 4;
+    if (!_pricePattern.hasMatch(price)) return 5;
+    return null;
   }
 
   int _parseCents(String value) {
-    final normalized = value.replaceAll(',', '.');
-    final parts = normalized.split('.');
+    final parts = value.replaceAll(',', '.').split('.');
     final euros = int.parse(parts[0]);
     final cents = parts.length == 1 ? 0 : int.parse(parts[1].padRight(2, '0'));
     return euros * 100 + cents;
   }
 
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Widget _buildStep(
+    AppLocalizations strings,
+    String languageCode,
+    String locale,
+    UserProfile? user,
+  ) {
+    switch (_step) {
+      case 0:
+        return Form(
+          key: _formKey,
+          child: CitySelectorField(
+            fieldKey: const Key('trip-origin'),
+            label: strings.departureCity,
+            icon: Icons.trip_origin,
+            city: _originCity,
+            onSelected: (city) => setState(() {
+              _originCity = city;
+              _stepError = null;
+            }),
+          ),
+        );
+      case 1:
+        return Form(
+          key: _formKey,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              CitySelectorField(
+                fieldKey: const Key('trip-destination'),
+                label: strings.arrivalCity,
+                icon: Icons.location_on_outlined,
+                city: _destinationCity,
+                onSelected: (city) => setState(() {
+                  _destinationCity = city;
+                  _stepError = null;
+                }),
+              ),
+              if (_stepError != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  _stepError!,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+              ],
+            ],
+          ),
+        );
+      case 2:
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            OutlinedButton.icon(
+              key: const Key('trip-date'),
+              onPressed: _chooseDate,
+              icon: const Icon(Icons.calendar_month_outlined),
+              label: Text(
+                '${strings.travelDate}: '
+                '${DateFormat.yMMMd(locale).format(_departureDate)}',
+              ),
+            ),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              key: const Key('trip-time'),
+              onPressed: _chooseTime,
+              icon: const Icon(Icons.schedule),
+              label: Text(
+                '${strings.departureTime}: '
+                '${_departureTime.format(context)}',
+              ),
+            ),
+            if (_stepError != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                _stepError!,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ],
+          ],
+        );
+      case 3:
+        return Form(
+          key: _formKey,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              DropdownButtonFormField<String>(
+                key: const Key('trip-luggage-type'),
+                initialValue: _luggageType,
+                decoration: InputDecoration(labelText: strings.luggageType),
+                items: [
+                  DropdownMenuItem(
+                    value: 'HOLD',
+                    child: Text(strings.holdLuggage),
+                  ),
+                  DropdownMenuItem(
+                    value: 'CABIN',
+                    child: Text(strings.cabinLuggage),
+                  ),
+                ],
+                onChanged: (value) {
+                  if (value != null) {
+                    setState(() {
+                      _luggageType = value;
+                      _luggageTouched = true;
+                    });
+                  }
+                },
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                key: const Key('trip-capacity'),
+                controller: _gramsController,
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                decoration: InputDecoration(
+                  labelText: strings.totalCapacityGrams,
+                ),
+                validator: (value) {
+                  final grams = int.tryParse(value?.trim() ?? '');
+                  return grams == null || grams <= 0 || grams > 2_147_483_647
+                      ? strings.invalidWeight
+                      : null;
+                },
+              ),
+            ],
+          ),
+        );
+      case 4:
+        return Form(
+          key: _formKey,
+          child: TextFormField(
+            key: const Key('trip-flight-number'),
+            controller: _flightController,
+            textCapitalization: TextCapitalization.characters,
+            textInputAction: TextInputAction.done,
+            maxLength: 20,
+            inputFormatters: [
+              FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z0-9 -]')),
+            ],
+            decoration: InputDecoration(
+              labelText: strings.flightNumberLabel,
+              helperText: strings.flightNumberFormatHint,
+            ),
+            validator: (value) =>
+                _flightNumberPattern.hasMatch(
+                  (value ?? '')
+                      .trim()
+                      .replaceAll(RegExp(r'[\s-]'), '')
+                      .toUpperCase(),
+                )
+                ? null
+                : strings.invalidFlightNumber,
+          ),
+        );
+      case 5:
+        return Form(
+          key: _formKey,
+          child: TextFormField(
+            key: const Key('trip-price'),
+            controller: _priceController,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            inputFormatters: [
+              FilteringTextInputFormatter.allow(RegExp(r'[0-9,.]')),
+            ],
+            decoration: InputDecoration(
+              labelText: strings.pricePerKgLabel,
+              prefixText: '€ ',
+            ),
+            validator: (value) => _pricePattern.hasMatch(value?.trim() ?? '')
+                ? null
+                : strings.invalidPrice,
+          ),
+        );
+      default:
+        return _buildReview(strings, languageCode, locale, user);
+    }
+  }
+
+  Widget _buildReview(
+    AppLocalizations strings,
+    String languageCode,
+    String locale,
+    UserProfile? user,
+  ) {
+    final departure = DateFormat.yMMMd(locale).add_jm().format(_departureAt);
+    final capacityKg = (int.tryParse(_gramsController.text.trim()) ?? 0) / 1000;
+    final priceCents = _priceController.text.trim().isEmpty
+        ? 0
+        : _parseCents(_priceController.text.trim());
+    final price = NumberFormat.currency(
+      locale: locale,
+      symbol: '€',
+    ).format(priceCents / 100);
+    final origin = _originCity?.displayName(languageCode) ?? '';
+    final destination = _destinationCity?.displayName(languageCode) ?? '';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          strings.publishWizardReview,
+          style: Theme.of(context).textTheme.headlineSmall,
+        ),
+        const SizedBox(height: 8),
+        Text(
+          strings.publishWizardEditHint,
+          style: Theme.of(context).textTheme.bodyMedium,
+        ),
+        const SizedBox(height: 8),
+        Card(
+          child: Column(
+            children: [
+              _reviewLine(
+                key: const Key('publish-edit-step-0'),
+                label: strings.departureCity,
+                value: origin,
+                step: 0,
+              ),
+              _reviewLine(
+                key: const Key('publish-edit-step-1'),
+                label: strings.arrivalCity,
+                value: destination,
+                step: 1,
+              ),
+              _reviewLine(
+                key: const Key('publish-edit-step-2-date'),
+                label: strings.travelDate,
+                value: departure,
+                step: 2,
+              ),
+              _reviewLine(
+                key: const Key('publish-edit-step-2-time'),
+                label: strings.departureTime,
+                value: _departureTime.format(context),
+                step: 2,
+              ),
+              _reviewLine(
+                key: const Key('publish-edit-step-3-luggage'),
+                label: strings.luggageType,
+                value: _luggageType == 'HOLD'
+                    ? strings.holdLuggage
+                    : strings.cabinLuggage,
+                step: 3,
+              ),
+              _reviewLine(
+                key: const Key('publish-edit-step-3-capacity'),
+                label: strings.available,
+                value:
+                    '${capacityKg.toStringAsFixed(1)} kg '
+                    '(${_gramsController.text.trim()} g)',
+                step: 3,
+              ),
+              _reviewLine(
+                key: const Key('publish-edit-step-4'),
+                label: strings.flightNumberLabel,
+                value: _normalizedFlightNumber,
+                step: 4,
+              ),
+              _reviewLine(
+                key: const Key('publish-edit-step-5'),
+                label: strings.pricePerKgLabel,
+                value: '$price / kg',
+                step: 5,
+              ),
+            ],
+          ),
+        ),
+        if (user == null) ...[
+          const SizedBox(height: 12),
+          GuestActionNotice(message: strings.guestPublishNotice),
+        ] else if (user.identityStatus != 'VERIFIED') ...[
+          const SizedBox(height: 12),
+          IdentityRequirementNotice(message: strings.publishIdentityNotice),
+        ],
+      ],
+    );
+  }
+
+  Widget _reviewLine({
+    required Key key,
+    required String label,
+    required String value,
+    required int step,
+  }) => ListTile(
+    key: key,
+    title: Text(label),
+    subtitle: Text(value),
+    trailing: const Icon(Icons.edit_outlined),
+    onTap: () => setState(() {
+      _step = step;
+      _stepError = null;
+    }),
+  );
+
   @override
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context);
     final user = ref.watch(authControllerProvider).value;
-    final verified = user?.identityStatus == 'VERIFIED';
+    final languageCode = Localizations.localeOf(context).languageCode;
     final locale = Localizations.localeOf(context).toLanguageTag();
 
-    return Scaffold(
-      appBar: AppBar(title: Text(strings.publishTrip)),
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 600),
-            child: ListView(
-              padding: const EdgeInsets.all(20),
-              children: [
-                if (!verified) ...[
-                  if (user == null)
-                    GuestActionNotice(message: strings.guestPublishNotice)
-                  else
-                    IdentityRequirementNotice(
-                      message: strings.publishIdentityNotice,
+    return PopScope<void>(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _requestClose();
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          leading: IconButton(
+            key: const Key('publish-wizard-back'),
+            tooltip: strings.publishWizardBack,
+            onPressed: _back,
+            icon: const Icon(Icons.arrow_back),
+          ),
+          title: Text(strings.publishTrip),
+          actions: [
+            IconButton(
+              key: const Key('publish-wizard-close'),
+              tooltip: strings.close,
+              onPressed: _requestClose,
+              icon: const Icon(Icons.close),
+            ),
+          ],
+          bottom: PreferredSize(
+            preferredSize: const Size.fromHeight(4),
+            child: Semantics(
+              label: strings.publishStepProgress(
+                (_step + 1).toString(),
+                _stepCount.toString(),
+              ),
+              child: LinearProgressIndicator(value: (_step + 1) / _stepCount),
+            ),
+          ),
+        ),
+        body: SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 600),
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsetsDirectional.fromSTEB(
+                      20,
+                      12,
+                      20,
+                      0,
                     ),
-                  const SizedBox(height: 12),
-                ],
-                Form(
-                  key: _formKey,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      CitySelectorField(
-                        fieldKey: const Key('trip-origin'),
-                        label: strings.departureCity,
-                        icon: Icons.trip_origin,
-                        city: _originCity,
-                        onSelected: (city) =>
-                            setState(() => _originCity = city),
-                      ),
-                      const SizedBox(height: 12),
-                      CitySelectorField(
-                        fieldKey: const Key('trip-destination'),
-                        label: strings.arrivalCity,
-                        icon: Icons.location_on_outlined,
-                        city: _destinationCity,
-                        onSelected: (city) =>
-                            setState(() => _destinationCity = city),
-                      ),
-                      const SizedBox(height: 12),
-                      OutlinedButton.icon(
-                        key: const Key('trip-date'),
-                        onPressed: _chooseDate,
-                        icon: const Icon(Icons.calendar_month_outlined),
-                        label: Text(
-                          '${strings.travelDate}: '
-                          '${DateFormat.yMMMd(locale).format(_departureDate)}',
+                    child: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Text(
+                        strings.publishStepProgress(
+                          (_step + 1).toString(),
+                          _stepCount.toString(),
                         ),
+                        key: const Key('publish-wizard-step'),
                       ),
-                      const SizedBox(height: 8),
-                      OutlinedButton.icon(
-                        key: const Key('trip-time'),
-                        onPressed: _chooseTime,
-                        icon: const Icon(Icons.schedule),
-                        label: Text(
-                          '${strings.departureTime}: '
-                          '${_departureTime.format(context)}',
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      TextFormField(
-                        key: const Key('trip-flight-number'),
-                        controller: _flightController,
-                        textCapitalization: TextCapitalization.characters,
-                        maxLength: 20,
-                        decoration: InputDecoration(
-                          labelText: strings.flightNumberOptional,
-                        ),
-                      ),
-                      TextFormField(
-                        key: const Key('trip-capacity'),
-                        controller: _gramsController,
-                        keyboardType: TextInputType.number,
-                        inputFormatters: [
-                          FilteringTextInputFormatter.digitsOnly,
-                        ],
-                        decoration: InputDecoration(
-                          labelText: strings.totalCapacityGrams,
-                        ),
-                        validator: (value) {
-                          final grams = int.tryParse(value?.trim() ?? '');
-                          return grams == null ||
-                                  grams <= 0 ||
-                                  grams > 2_147_483_647
-                              ? strings.invalidWeight
-                              : null;
-                        },
-                      ),
-                      const SizedBox(height: 12),
-                      DropdownButtonFormField<String>(
-                        key: const Key('trip-luggage-type'),
-                        initialValue: _luggageType,
-                        decoration: InputDecoration(
-                          labelText: strings.luggageType,
-                        ),
-                        items: [
-                          DropdownMenuItem(
-                            value: 'HOLD',
-                            child: Text(strings.holdLuggage),
-                          ),
-                          DropdownMenuItem(
-                            value: 'CABIN',
-                            child: Text(strings.cabinLuggage),
-                          ),
-                        ],
-                        onChanged: (value) {
-                          if (value != null) {
-                            setState(() => _luggageType = value);
-                          }
-                        },
-                      ),
-                      const SizedBox(height: 12),
-                      TextFormField(
-                        key: const Key('trip-price'),
-                        controller: _priceController,
-                        keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true,
-                        ),
-                        inputFormatters: [
-                          FilteringTextInputFormatter.allow(RegExp(r'[0-9,.]')),
-                        ],
-                        decoration: InputDecoration(
-                          labelText: strings.pricePerKgLabel,
-                          prefixText: '€ ',
-                        ),
-                        validator: (value) {
-                          final price = value?.trim() ?? '';
-                          return RegExp(r'^\d+(?:[,.]\d{1,2})?$')
-                                  .hasMatch(price)
-                              ? null
-                              : strings.invalidPrice;
-                        },
-                      ),
-                      const SizedBox(height: 24),
-                      ElevatedButton(
-                        key: const Key('publish-trip-submit'),
-                        onPressed: (user != null && !verified) || _submitting
-                            ? null
-                            : _publish,
-                        child: _submitting
-                            ? const CircularProgressIndicator()
-                            : Text(strings.publishTrip),
-                      ),
-                    ],
+                    ),
                   ),
-                ),
-              ],
+                  Expanded(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.all(20),
+                      child: _buildStep(strings, languageCode, locale, user),
+                    ),
+                  ),
+                  SafeArea(
+                    top: false,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+                      child: Row(
+                        children: [
+                          if (_step > 0)
+                            OutlinedButton(
+                              key: const Key('publish-wizard-previous'),
+                              onPressed: _submitting ? null : _back,
+                              child: Text(strings.publishWizardBack),
+                            ),
+                          const Spacer(),
+                          FilledButton(
+                            key: Key(
+                              _step == _stepCount - 1
+                                  ? 'publish-trip-submit'
+                                  : 'publish-wizard-next',
+                            ),
+                            onPressed: _submitting
+                                ? null
+                                : _step == _stepCount - 1
+                                ? _publish
+                                : _continue,
+                            child: _submitting
+                                ? const CircularProgressIndicator()
+                                : Text(
+                                    _step == _stepCount - 1
+                                        ? strings.publishTrip
+                                        : strings.publishWizardContinue,
+                                  ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

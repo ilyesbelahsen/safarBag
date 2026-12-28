@@ -153,10 +153,12 @@ class CitySelectorField extends StatelessWidget {
             prefixIcon: Icon(icon),
             suffixIcon: const Icon(Icons.arrow_forward_ios, size: 16),
           ),
-          child: Text(
-            field.value?.displayName(languageCode) ?? strings.selectCity,
-            textAlign: TextAlign.start,
-          ),
+          child: field.value == null
+              ? const SizedBox.shrink()
+              : Text(
+                  field.value!.displayName(languageCode),
+                  textAlign: TextAlign.start,
+                ),
         ),
       ),
     );

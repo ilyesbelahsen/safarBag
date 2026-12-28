@@ -165,6 +165,7 @@ describe('Trips API (PostgreSQL)', () => {
       originCityId: PARIS_CITY_ID,
       destinationCityId: LYON_CITY_ID,
       departureAt,
+      flightNumber: 'AF1234',
       totalGrams: 12_500,
       luggageType: LuggageType.HOLD,
       pricePerKgCents: 1_250,
@@ -193,10 +194,35 @@ describe('Trips API (PostgreSQL)', () => {
       destinationCityId: LYON_CITY_ID,
       totalGrams: 12_500,
       remainingGrams: 12_500,
+      flightNumber: 'AF1234',
       luggageType: LuggageType.HOLD,
       pricePerKgCents: 1_250,
       status: TripStatus.PUBLISHED,
     });
+
+    await api()
+      .post('/api/v1/trips')
+      .set('Authorization', `Bearer ${tokens.verified}`)
+      .send({ ...payload, flightNumber: undefined })
+      .expect(400);
+    await api()
+      .post('/api/v1/trips')
+      .set('Authorization', `Bearer ${tokens.verified}`)
+      .send({ ...payload, flightNumber: 'invalid' })
+      .expect(400);
+    const normalizedFlightTrip = await api()
+      .post('/api/v1/trips')
+      .set('Authorization', `Bearer ${tokens.verified}`)
+      .send({ ...payload, flightNumber: ' af-1234 ' })
+      .expect(201);
+    tripIds.push(normalizedFlightTrip.body.id);
+    verifiedTripIds.push(normalizedFlightTrip.body.id);
+    expect(normalizedFlightTrip.body.flightNumber).toBe('AF1234');
+    await api()
+      .post('/api/v1/trips')
+      .set('Authorization', `Bearer ${tokens.verified}`)
+      .send({ ...payload, destinationCityId: PARIS_CITY_ID })
+      .expect(400);
 
     await api()
       .post('/api/v1/trips')
@@ -288,7 +314,6 @@ describe('Trips API (PostgreSQL)', () => {
         'originCityId',
         'destinationCityId',
         'departureAt',
-        'flightNumber',
         'totalGrams',
         'remainingGrams',
         'luggageType',
@@ -299,6 +324,7 @@ describe('Trips API (PostgreSQL)', () => {
     expect(firstPage.body.data[0]).not.toHaveProperty('travelerId');
     expect(firstPage.body.data[0]).not.toHaveProperty('email');
     expect(firstPage.body.data[0]).not.toHaveProperty('identityStatus');
+    expect(firstPage.body.data[0]).not.toHaveProperty('flightNumber');
 
     const secondPage = await api()
       .get('/api/v1/trips/search')
@@ -333,6 +359,7 @@ describe('Trips API (PostgreSQL)', () => {
     expect(detail.body).not.toHaveProperty('travelerId');
     expect(detail.body).not.toHaveProperty('email');
     expect(detail.body).not.toHaveProperty('identityStatus');
+    expect(detail.body).not.toHaveProperty('flightNumber');
     expect(Object.keys(detail.body).sort()).toEqual(
       [
         'id',
@@ -341,7 +368,6 @@ describe('Trips API (PostgreSQL)', () => {
         'originCityId',
         'destinationCityId',
         'departureAt',
-        'flightNumber',
         'totalGrams',
         'remainingGrams',
         'luggageType',
