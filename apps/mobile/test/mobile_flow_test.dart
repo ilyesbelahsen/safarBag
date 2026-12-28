@@ -251,6 +251,48 @@ void main() {
     expect(find.byKey(const Key('recipient-name')), findsOneWidget);
   });
 
+  testWidgets('booking request requires recipient e-mail even with a phone', (
+    tester,
+  ) async {
+    _setTallViewport(tester);
+    final repository = _FakeBookingsRepository();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authControllerProvider.overrideWith(
+            () => _SignedInController(_profile),
+          ),
+          bookingsRepositoryProvider.overrideWithValue(repository),
+          tripDetailProvider('trip-1').overrideWith((ref) async => _trip),
+        ],
+        child: _localizedApp(const BookingRequestScreen(tripId: 'trip-1')),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('booking-grams')), '1000');
+    await tester.enterText(
+      find.byKey(const Key('parcel-description-0')),
+      'Books',
+    );
+    await tester.enterText(find.byKey(const Key('parcel-value-0')), '25');
+    await tester.enterText(find.byKey(const Key('recipient-name')), 'Alex');
+    await tester.enterText(
+      find.byKey(const Key('recipient-phone')),
+      '+33612345678',
+    );
+    await tester.ensureVisible(find.byKey(const Key('booking-submit')));
+    await tester.tap(find.byKey(const Key('booking-submit')));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text(
+        'L’adresse e-mail du récepteur est obligatoire pour lui envoyer le code de livraison.',
+      ),
+      findsOneWidget,
+    );
+    expect(repository.requestedDrafts, isEmpty);
+  });
+
   testWidgets(
     'guest can open trip detail and keep booking form through login without auto-send',
     (tester) async {
@@ -378,6 +420,193 @@ void main() {
 
     expect(repository.acceptedBookingIds, ['booking-1']);
   });
+
+  testWidgets('traveler confirms pickup only after inspecting the parcel', (
+    tester,
+  ) async {
+    final repository = _FakeBookingsRepository();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authControllerProvider.overrideWith(
+            () => _SignedInController(_profile),
+          ),
+          bookingsRepositoryProvider.overrideWithValue(repository),
+          bookingsPageProvider(const BookingPageKey(received: false, page: 1))
+              .overrideWith(
+                (ref) async =>
+                    const BookingPage(bookings: [], page: 1, totalPages: 1),
+              ),
+          bookingsPageProvider(const BookingPageKey(received: true, page: 1))
+              .overrideWith(
+                (ref) async => BookingPage(
+                  bookings: [_bookingWithStatus('ACCEPTED')],
+                  page: 1,
+                  totalPages: 1,
+                ),
+              ),
+        ],
+        child: _localizedApp(const Scaffold(body: MyBookingsScreen())),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Reçues'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('pickup-booking-booking-1')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('inspecté le colis'), findsOneWidget);
+    final confirmation = find.descendant(
+      of: find.byType(AlertDialog),
+      matching: find.text('Confirmer la prise en charge'),
+    );
+    await tester.tap(confirmation.last);
+    await tester.pumpAndSettle();
+
+    expect(repository.pickupBookingIds, ['booking-1']);
+  });
+
+  testWidgets(
+    'traveler enters delivery code and either participant can dispute',
+    (tester) async {
+      final repository = _FakeBookingsRepository();
+      final pickedUp = _bookingWithStatus(
+        'PICKED_UP',
+        delivery: const BookingDelivery(
+          attemptsRemaining: 15,
+          sendsRemaining: 9,
+        ),
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            authControllerProvider.overrideWith(
+              () => _SignedInController(_profile),
+            ),
+            bookingsRepositoryProvider.overrideWithValue(repository),
+            bookingsPageProvider(const BookingPageKey(received: false, page: 1))
+                .overrideWith(
+                  (ref) async =>
+                      const BookingPage(bookings: [], page: 1, totalPages: 1),
+                ),
+            bookingsPageProvider(const BookingPageKey(received: true, page: 1))
+                .overrideWith(
+                  (ref) async =>
+                      BookingPage(bookings: [pickedUp], page: 1, totalPages: 1),
+                ),
+          ],
+          child: _localizedApp(const Scaffold(body: MyBookingsScreen())),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Reçues'));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('delivery-code-booking-1')), findsOneWidget);
+      expect(find.byKey(const Key('open-dispute-booking-1')), findsOneWidget);
+      await tester.enterText(
+        find.byKey(const Key('delivery-code-booking-1')),
+        '123456',
+      );
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('verify-delivery-code-booking-1')));
+      await tester.pumpAndSettle();
+      expect(repository.confirmedDeliveries, [('booking-1', '123456')]);
+
+      await tester.tap(find.byKey(const Key('open-dispute-booking-1')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('submit-dispute-booking-1')));
+      await tester.pumpAndSettle();
+      expect(repository.openedDisputes, isEmpty);
+      await tester.enterText(
+        find.byKey(const Key('dispute-reason-booking-1')),
+        'Le colis est endommagé.',
+      );
+      await tester.tap(find.byKey(const Key('submit-dispute-booking-1')));
+      await tester.pumpAndSettle();
+      expect(repository.openedDisputes, [
+        ('booking-1', 'Le colis est endommagé.'),
+      ]);
+    },
+  );
+
+  testWidgets(
+    'locked delivery code input is hidden while dispute stays available',
+    (tester) async {
+      final locked = _bookingWithStatus(
+        'PICKED_UP',
+        delivery: const BookingDelivery(
+          attemptsRemaining: 0,
+          sendsRemaining: 5,
+        ),
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            authControllerProvider.overrideWith(
+              () => _SignedInController(_profile),
+            ),
+            bookingsPageProvider(const BookingPageKey(received: false, page: 1))
+                .overrideWith(
+                  (ref) async =>
+                      const BookingPage(bookings: [], page: 1, totalPages: 1),
+                ),
+            bookingsPageProvider(const BookingPageKey(received: true, page: 1))
+                .overrideWith(
+                  (ref) async =>
+                      BookingPage(bookings: [locked], page: 1, totalPages: 1),
+                ),
+          ],
+          child: _localizedApp(const Scaffold(body: MyBookingsScreen())),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Reçues'));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('delivery-code-booking-1')), findsNothing);
+      expect(find.textContaining('15 tentatives'), findsOneWidget);
+      expect(find.byKey(const Key('open-dispute-booking-1')), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'sender can open a dispute but never sees the delivery-code field',
+    (tester) async {
+      final senderView = _bookingWithStatus(
+        'PICKED_UP',
+        delivery: const BookingDelivery(
+          attemptsRemaining: 15,
+          sendsRemaining: 9,
+        ),
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            authControllerProvider.overrideWith(
+              () => _SignedInController(_profile),
+            ),
+            bookingsPageProvider(
+              const BookingPageKey(received: false, page: 1),
+            ).overrideWith(
+              (ref) async =>
+                  BookingPage(bookings: [senderView], page: 1, totalPages: 1),
+            ),
+            bookingsPageProvider(const BookingPageKey(received: true, page: 1))
+                .overrideWith(
+                  (ref) async =>
+                      const BookingPage(bookings: [], page: 1, totalPages: 1),
+                ),
+          ],
+          child: _localizedApp(const Scaffold(body: MyBookingsScreen())),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('delivery-code-booking-1')), findsNothing);
+      expect(find.byKey(const Key('open-dispute-booking-1')), findsOneWidget);
+    },
+  );
 
   testWidgets(
     'city picker puts localized suggestions below an autofocus field',
@@ -723,6 +952,21 @@ final _booking = Booking(
   ),
 );
 
+Booking _bookingWithStatus(String status, {BookingDelivery? delivery}) =>
+    Booking(
+      id: _booking.id,
+      tripId: _booking.tripId,
+      grams: _booking.grams,
+      declaredValueCents: _booking.declaredValueCents,
+      status: status,
+      expiresAt: _booking.expiresAt,
+      createdAt: _booking.createdAt,
+      items: _booking.items,
+      recipient: _booking.recipient,
+      trip: _booking.trip,
+      delivery: delivery,
+    );
+
 class _SignedOutController extends AuthController {
   @override
   Future<UserProfile?> build() async => null;
@@ -786,6 +1030,10 @@ class _FakeTokenStore extends TokenStore {
 class _FakeBookingsRepository implements BookingsRepository {
   final List<String> acceptedBookingIds = [];
   final List<BookingRequestDraft> requestedDrafts = [];
+  final List<String> pickupBookingIds = [];
+  final List<String> resentCodeBookingIds = [];
+  final List<(String, String)> confirmedDeliveries = [];
+  final List<(String, String)> openedDisputes = [];
 
   @override
   Future<Booking> accept(String id) async {
@@ -798,6 +1046,30 @@ class _FakeBookingsRepository implements BookingsRepository {
 
   @override
   Future<Booking> reject(String id) async => _booking;
+
+  @override
+  Future<Booking> confirmPickup(String id) async {
+    pickupBookingIds.add(id);
+    return _bookingWithStatus('PICKED_UP');
+  }
+
+  @override
+  Future<Booking> confirmDelivery(String id, String code) async {
+    confirmedDeliveries.add((id, code));
+    return _bookingWithStatus('DELIVERED');
+  }
+
+  @override
+  Future<Booking> resendDeliveryCode(String id) async {
+    resentCodeBookingIds.add(id);
+    return _bookingWithStatus('PICKED_UP');
+  }
+
+  @override
+  Future<Booking> openDispute(String id, String reason) async {
+    openedDisputes.add((id, reason));
+    return _bookingWithStatus('DISPUTED');
+  }
 
   @override
   Future<BookingPage> list({required bool received, required int page}) async =>

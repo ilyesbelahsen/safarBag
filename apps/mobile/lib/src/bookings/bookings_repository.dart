@@ -12,6 +12,10 @@ abstract interface class BookingsRepository {
   Future<Booking> accept(String id);
   Future<Booking> reject(String id);
   Future<Booking> cancel(String id);
+  Future<Booking> confirmPickup(String id);
+  Future<Booking> confirmDelivery(String id, String code);
+  Future<Booking> resendDeliveryCode(String id);
+  Future<Booking> openDispute(String id, String reason);
 }
 
 class ApiBookingsRepository implements BookingsRepository {
@@ -60,9 +64,31 @@ class ApiBookingsRepository implements BookingsRepository {
   @override
   Future<Booking> cancel(String id) => _action(id, 'cancel');
 
-  Future<Booking> _action(String id, String action) async {
+  @override
+  Future<Booking> confirmPickup(String id) => _action(id, 'pickup');
+
+  @override
+  Future<Booking> resendDeliveryCode(String id) =>
+      _action(id, 'delivery-code/resend');
+
+  @override
+  Future<Booking> confirmDelivery(String id, String code) =>
+      _action(id, 'confirm-delivery', data: {'code': code});
+
+  @override
+  Future<Booking> openDispute(String id, String reason) =>
+      _action(id, 'disputes', data: {'reason': reason});
+
+  Future<Booking> _action(
+    String id,
+    String action, {
+    Map<String, dynamic>? data,
+  }) async {
     try {
-      final response = await _client.dio.post<dynamic>('bookings/$id/$action');
+      final response = await _client.dio.post<dynamic>(
+        'bookings/$id/$action',
+        data: data,
+      );
       if (response.data is! Map<String, dynamic>) {
         throw const FormatException('The server returned an invalid booking.');
       }
