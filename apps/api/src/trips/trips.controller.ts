@@ -14,6 +14,7 @@ import {
 import type { AuthenticatedRequest } from '../auth/authenticated-request.js';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
 import { CreateTripDto } from './dto/create-trip.dto.js';
+import { MyTripsQueryDto } from './dto/my-trips-query.dto.js';
 import { SearchTripsDto } from './dto/search-trips.dto.js';
 import { TripsService } from './trips.service.js';
 
@@ -54,7 +55,10 @@ export class MyTripsController {
 
   @Get()
   @UseGuards(JwtAuthGuard)
-  findMyTrips(@Req() request: AuthenticatedRequest) {
-    return this.trips.findMyTrips(request.user.id);
+  findMyTrips(
+    @Req() request: AuthenticatedRequest,
+    @Query() query: MyTripsQueryDto,
+  ) {
+    return this.trips.findMyTrips(request.user.id, query);
   }
 }

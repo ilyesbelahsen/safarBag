@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  InternalServerErrorException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -13,12 +14,15 @@ import {
 } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateTripDto } from './dto/create-trip.dto.js';
+import { MyTripsQueryDto } from './dto/my-trips-query.dto.js';
 import { SearchTripsDto } from './dto/search-trips.dto.js';
 
 const PUBLIC_TRIP_SELECT = {
   id: true,
   originCity: true,
   destinationCity: true,
+  originCityId: true,
+  destinationCityId: true,
   departureAt: true,
   flightNumber: true,
   totalGrams: true,
@@ -59,11 +63,25 @@ export class TripsService {
       );
     }
 
+    const cityIds = new Set([input.originCityId, input.destinationCityId]);
+    const cities = await this.prisma.city.findMany({
+      where: { id: { in: [...cityIds] } },
+      select: { id: true, name: true },
+    });
+    const citiesById = new Map(cities.map((city) => [city.id, city]));
+    const originCity = citiesById.get(input.originCityId);
+    const destinationCity = citiesById.get(input.destinationCityId);
+    if (!originCity || !destinationCity) {
+      throw new BadRequestException('The selected city does not exist.');
+    }
+
     return this.prisma.trip.create({
       data: {
         travelerId,
-        originCity: input.originCity,
-        destinationCity: input.destinationCity,
+        originCity: originCity.name,
+        destinationCity: destinationCity.name,
+        originCityId: originCity.id,
+        destinationCityId: destinationCity.id,
         departureAt,
         flightNumber: input.flightNumber,
         totalGrams: input.totalGrams,
@@ -76,6 +94,14 @@ export class TripsService {
   }
 
   async search(input: SearchTripsDto) {
+    const cityIds = new Set([input.originCityId, input.destinationCityId]);
+    const cityCount = await this.prisma.city.count({
+      where: { id: { in: [...cityIds] } },
+    });
+    if (cityCount !== cityIds.size) {
+      throw new BadRequestException('The selected city does not exist.');
+    }
+
     const now = new Date();
     const departureAt: Prisma.DateTimeFilter = { gte: now };
     if (input.date) {
@@ -90,22 +116,8 @@ export class TripsService {
     const where: Prisma.TripWhereInput = {
       status: TripStatus.PUBLISHED,
       departureAt,
-      ...(input.departure
-        ? {
-            originCity: {
-              contains: input.departure,
-              mode: Prisma.QueryMode.insensitive,
-            },
-          }
-        : {}),
-      ...(input.arrival
-        ? {
-            destinationCity: {
-              contains: input.arrival,
-              mode: Prisma.QueryMode.insensitive,
-            },
-          }
-        : {}),
+      originCityId: input.originCityId,
+      destinationCityId: input.destinationCityId,
       ...(input.grams ? { remainingGrams: { gte: input.grams } } : {}),
     };
     const skip = (input.page - 1) * input.limit;
@@ -145,11 +157,69 @@ export class TripsService {
     return trip;
   }
 
-  async findMyTrips(travelerId: string) {
-    return this.prisma.trip.findMany({
-      where: { travelerId },
-      orderBy: [{ departureAt: 'desc' }, { id: 'asc' }],
-    });
+  async findMyTrips(travelerId: string, query: MyTripsQueryDto) {
+    const now = new Date();
+    const eligibleTripStatuses = [
+      TripStatus.PUBLISHED,
+      TripStatus.PAUSED,
+      TripStatus.COMPLETED,
+    ];
+    const where: Prisma.TripWhereInput = {
+      travelerId,
+      ...(query.filter === 'CANCELLED'
+        ? { status: TripStatus.CANCELLED }
+        : {
+            status: { in: eligibleTripStatuses },
+            departureAt: query.filter === 'PAST' ? { lt: now } : { gte: now },
+          }),
+    };
+    const [data, totalTrips, earnings] = await Promise.all([
+      this.prisma.trip.findMany({
+        where,
+        orderBy: [
+          { departureAt: query.filter === 'UPCOMING' ? 'asc' : 'desc' },
+          { id: 'asc' },
+        ],
+      }),
+      this.prisma.trip.count({ where: { travelerId } }),
+      this.prisma.$queryRaw<Array<{ total: bigint }>>`
+        SELECT COALESCE(
+          SUM(ROUND(
+            booking.grams::numeric * trip.price_per_kg_cents::numeric / 1000
+          )),
+          0
+        )::bigint AS total
+        FROM bookings AS booking
+        INNER JOIN trips AS trip ON trip.id = booking.trip_id
+        WHERE trip.traveler_id = ${travelerId}::uuid
+          AND trip.departure_at < ${now}
+          AND trip.status IN (
+            'PUBLISHED'::"TripStatus",
+            'PAUSED'::"TripStatus",
+            'COMPLETED'::"TripStatus"
+          )
+          AND booking.status IN (
+            'ACCEPTED'::"BookingStatus",
+            'PAID'::"BookingStatus",
+            'PICKED_UP'::"BookingStatus",
+            'DELIVERED'::"BookingStatus",
+            'TRANSFERRED'::"BookingStatus",
+            'CLOSED'::"BookingStatus",
+            'DISPUTED'::"BookingStatus"
+          )
+      `,
+    ]);
+    const estimatedEarningsCents = Number(earnings[0]?.total ?? 0n);
+    if (!Number.isSafeInteger(estimatedEarningsCents)) {
+      throw new InternalServerErrorException(
+        'Estimated earnings exceed the supported range.',
+      );
+    }
+
+    return {
+      data,
+      summary: { estimatedEarningsCents, totalTrips },
+    };
   }
 
   async cancel(id: string, travelerId: string) {

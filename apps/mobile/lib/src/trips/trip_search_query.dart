@@ -1,21 +1,21 @@
 class TripSearchQuery {
   const TripSearchQuery({
-    required this.departure,
-    required this.arrival,
+    required this.originCityId,
+    required this.destinationCityId,
     this.date,
     this.grams,
     this.page = 1,
   });
 
-  final String departure;
-  final String arrival;
+  final int originCityId;
+  final int destinationCityId;
   final DateTime? date;
   final int? grams;
   final int page;
 
   Map<String, String> toQueryParameters() => {
-    'departure': departure,
-    'arrival': arrival,
+    'originCityId': originCityId.toString(),
+    'destinationCityId': destinationCityId.toString(),
     if (date != null)
       'date':
           '${date!.year.toString().padLeft(4, '0')}-'
@@ -27,10 +27,18 @@ class TripSearchQuery {
   };
 
   factory TripSearchQuery.fromRoute(Map<String, String> parameters) {
+    final originCityId = int.tryParse(parameters['originCityId'] ?? '');
+    final destinationCityId = int.tryParse(
+      parameters['destinationCityId'] ?? '',
+    );
     final gramsValue = parameters['grams'];
     final pageValue = int.tryParse(parameters['page'] ?? '1') ?? 1;
     final grams = gramsValue == null ? null : int.tryParse(gramsValue);
-    if ((gramsValue != null &&
+    if (originCityId == null ||
+        originCityId <= 0 ||
+        destinationCityId == null ||
+        destinationCityId <= 0 ||
+        (gramsValue != null &&
             (grams == null || grams <= 0 || grams > 2_147_483_647)) ||
         pageValue <= 0) {
       throw const FormatException('Invalid trip search parameters.');
@@ -45,8 +53,8 @@ class TripSearchQuery {
     }
 
     return TripSearchQuery(
-      departure: parameters['departure']?.trim() ?? '',
-      arrival: parameters['arrival']?.trim() ?? '',
+      originCityId: originCityId,
+      destinationCityId: destinationCityId,
       date: date,
       grams: grams,
       page: pageValue,
@@ -54,8 +62,8 @@ class TripSearchQuery {
   }
 
   TripSearchQuery nextPage() => TripSearchQuery(
-    departure: departure,
-    arrival: arrival,
+    originCityId: originCityId,
+    destinationCityId: destinationCityId,
     date: date,
     grams: grams,
     page: page + 1,
@@ -64,12 +72,13 @@ class TripSearchQuery {
   @override
   bool operator ==(Object other) =>
       other is TripSearchQuery &&
-      other.departure == departure &&
-      other.arrival == arrival &&
+      other.originCityId == originCityId &&
+      other.destinationCityId == destinationCityId &&
       other.date == date &&
       other.grams == grams &&
       other.page == page;
 
   @override
-  int get hashCode => Object.hash(departure, arrival, date, grams, page);
+  int get hashCode =>
+      Object.hash(originCityId, destinationCityId, date, grams, page);
 }

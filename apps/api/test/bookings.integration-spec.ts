@@ -15,6 +15,9 @@ import type { App } from 'supertest/types.js';
 import { AppModule } from '../src/app.module.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 
+const PARIS_CITY_ID = 2_988_507;
+const LYON_CITY_ID = 2_996_944;
+
 describe('Bookings API (PostgreSQL)', () => {
   let app: import('@nestjs/common').INestApplication<App> | undefined;
   let prisma: PrismaService | undefined;
@@ -121,6 +124,8 @@ describe('Bookings API (PostgreSQL)', () => {
         travelerId,
         originCity: 'Paris',
         destinationCity: 'Lyon',
+        originCityId: PARIS_CITY_ID,
+        destinationCityId: LYON_CITY_ID,
         departureAt: new Date(Date.now() + 48 * 60 * 60 * 1_000),
         totalGrams,
         remainingGrams,
@@ -183,6 +188,10 @@ describe('Bookings API (PostgreSQL)', () => {
       grams: 2_500,
       declaredValueCents: 5_000,
       status: BookingStatus.REQUESTED,
+      trip: {
+        originCityId: PARIS_CITY_ID,
+        destinationCityId: LYON_CITY_ID,
+      },
       parcelItems: [
         {
           description: 'Livres',
