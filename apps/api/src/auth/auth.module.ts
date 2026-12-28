@@ -7,6 +7,8 @@ import { AuthService } from './auth.service.js';
 import { JwtAuthGuard } from './jwt-auth.guard.js';
 import { MeController } from './me.controller.js';
 import { OtpEmailService } from './otp-email.service.js';
+import { ProfileRetentionService } from './profile-retention.service.js';
+import { ProfileService } from './profile.service.js';
 
 const JWT_ISSUER = 'safarbag-api';
 const JWT_AUDIENCE = 'safarbag-clients';
@@ -28,7 +30,13 @@ const JWT_AUDIENCE = 'safarbag-clients';
     }),
   ],
   controllers: [AuthController, MeController],
-  providers: [AuthService, JwtAuthGuard, OtpEmailService],
+  providers: [
+    AuthService,
+    JwtAuthGuard,
+    OtpEmailService,
+    ProfileService,
+    ProfileRetentionService,
+  ],
   exports: [JwtAuthGuard, JwtModule],
 })
 export class AuthModule {}

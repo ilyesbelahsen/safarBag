@@ -27,12 +27,42 @@ class AuthController extends AsyncNotifier<UserProfile?> {
     }
   }
 
-  Future<void> signIn(String email, String code) async {
+  Future<void> signIn(String email, String password) async {
     state = const AsyncLoading();
     try {
       final profile = await ref
           .read(authRepositoryProvider)
-          .signIn(email, code);
+          .signIn(email, password);
+      state = AsyncData(profile);
+    } catch (error, stackTrace) {
+      state = AsyncError(error, stackTrace);
+    }
+  }
+
+  Future<void> register({
+    required String email,
+    required String verificationToken,
+    required String firstName,
+    required String lastName,
+    required String birthDate,
+    required String salutation,
+    required String password,
+    required String phone,
+  }) async {
+    state = const AsyncLoading();
+    try {
+      final profile = await ref
+          .read(authRepositoryProvider)
+          .register(
+            email: email,
+            verificationToken: verificationToken,
+            firstName: firstName,
+            lastName: lastName,
+            birthDate: birthDate,
+            salutation: salutation,
+            password: password,
+            phone: phone,
+          );
       state = AsyncData(profile);
     } catch (error, stackTrace) {
       state = AsyncError(error, stackTrace);
@@ -52,5 +82,9 @@ class AuthController extends AsyncNotifier<UserProfile?> {
   Future<void> signOut() async {
     await ref.read(tokenStoreProvider).clear();
     state = const AsyncData(null);
+  }
+
+  void updateProfile(UserProfile profile) {
+    state = AsyncData(profile);
   }
 }

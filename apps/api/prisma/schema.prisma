@@ -14,6 +14,17 @@ enum UserIdentityStatus {
   REJECTED
 }
 
+enum UserSalutation {
+  MADAME
+  MONSIEUR
+  PREFER_NOT_TO_SAY
+}
+
+enum EmailOtpPurpose {
+  REGISTRATION
+  PASSWORD_RESET
+}
+
 enum TripStatus {
   DRAFT
   PUBLISHED
@@ -70,33 +81,62 @@ enum ParcelCategory {
 }
 
 model User {
-  email          String?            @unique @db.VarChar(254)
-  id             String             @id @default(uuid()) @db.Uuid
-  identityStatus UserIdentityStatus @default(UNVERIFIED) @map("identity_status")
-  createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt      DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
-  trips          Trip[]             @relation("TravelerTrips")
-  bookings       Booking[]          @relation("SenderBookings")
-  refreshTokens  RefreshToken[]
-  openedDisputes BookingDispute[]   @relation("BookingDisputesOpenedBy")
-  messages       Message[]          @relation("MessageAuthor")
-  messageReports MessageReport[]    @relation("MessageReportReporter")
+  email               String?            @unique @db.VarChar(254)
+  id                  String             @id @default(uuid()) @db.Uuid
+  name                String?            @db.VarChar(120)
+  firstName           String?            @map("first_name") @db.VarChar(80)
+  lastName            String?            @map("last_name") @db.VarChar(80)
+  birthDate           DateTime?          @map("birth_date") @db.Date
+  salutation          UserSalutation?
+  passwordHash        String?            @map("password_hash") @db.VarChar(255)
+  emailVerifiedAt     DateTime?          @map("email_verified_at") @db.Timestamptz(3)
+  phone               String?            @db.VarChar(20)
+  postalAddress       String?            @map("postal_address") @db.VarChar(500)
+  description         String?            @db.VarChar(500)
+  profilePhoto        Bytes?             @map("profile_photo") @db.ByteA
+  photoContentType    String?            @map("photo_content_type") @db.VarChar(32)
+  emailProductUpdates Boolean            @default(false) @map("email_product_updates")
+  emailPromotions     Boolean            @default(false) @map("email_promotions")
+  deletedAt           DateTime?          @map("deleted_at") @db.Timestamptz(3)
+  identityStatus      UserIdentityStatus @default(UNVERIFIED) @map("identity_status")
+  createdAt           DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+  trips               Trip[]             @relation("TravelerTrips")
+  bookings            Booking[]          @relation("SenderBookings")
+  refreshTokens       RefreshToken[]
+  openedDisputes      BookingDispute[]   @relation("BookingDisputesOpenedBy")
+  messages            Message[]          @relation("MessageAuthor")
+  messageReports      MessageReport[]    @relation("MessageReportReporter")
 
   @@map("users")
 }
 
 model EmailOtp {
-  id         String    @id @default(uuid()) @db.Uuid
-  emailKey   String    @map("email_key") @db.Char(64)
-  codeHash   String    @map("code_hash") @db.Char(64)
-  attempts   Int       @default(0)
-  expiresAt  DateTime  @map("expires_at") @db.Timestamptz(3)
-  consumedAt DateTime? @map("consumed_at") @db.Timestamptz(3)
-  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  id         String          @id @default(uuid()) @db.Uuid
+  emailKey   String          @map("email_key") @db.Char(64)
+  codeHash   String          @map("code_hash") @db.Char(64)
+  attempts   Int             @default(0)
+  purpose    EmailOtpPurpose @default(REGISTRATION)
+  expiresAt  DateTime        @map("expires_at") @db.Timestamptz(3)
+  consumedAt DateTime?       @map("consumed_at") @db.Timestamptz(3)
+  createdAt  DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
 
   @@index([emailKey, createdAt])
   @@index([expiresAt])
   @@map("email_otps")
+}
+
+model EmailVerificationChallenge {
+  id         String    @id @default(uuid()) @db.Uuid
+  emailKey   String    @map("email_key") @db.Char(64)
+  tokenHash  String    @unique @map("token_hash") @db.Char(64)
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz(3)
+  consumedAt DateTime? @map("consumed_at") @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([emailKey, expiresAt])
+  @@index([expiresAt])
+  @@map("email_verification_challenges")
 }
 
 model OtpSendEvent {
@@ -109,6 +149,18 @@ model OtpSendEvent {
   @@index([ipKey, createdAt])
   @@index([createdAt])
   @@map("otp_send_events")
+}
+
+model AuthLoginAttempt {
+  id        String   @id @default(uuid()) @db.Uuid
+  emailKey  String   @map("email_key") @db.Char(64)
+  ipKey     String   @map("ip_key") @db.Char(64)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([emailKey, createdAt])
+  @@index([ipKey, createdAt])
+  @@index([createdAt])
+  @@map("auth_login_attempts")
 }
 
 model RefreshToken {
@@ -219,12 +271,13 @@ model DeliveryCodeEmailSend {
 }
 
 model BookingDispute {
-  bookingId  String   @id @map("booking_id") @db.Uuid
-  openedById String   @map("opened_by_id") @db.Uuid
-  reason     String   @db.VarChar(1000)
-  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  booking    Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
-  openedBy   User     @relation("BookingDisputesOpenedBy", fields: [openedById], references: [id], onDelete: Restrict)
+  bookingId  String    @id @map("booking_id") @db.Uuid
+  openedById String    @map("opened_by_id") @db.Uuid
+  reason     String    @db.VarChar(1000)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  closedAt   DateTime? @map("closed_at") @db.Timestamptz(3)
+  booking    Booking   @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  openedBy   User      @relation("BookingDisputesOpenedBy", fields: [openedById], references: [id], onDelete: Restrict)
 
   @@index([openedById, createdAt])
   @@map("booking_disputes")
@@ -280,6 +333,7 @@ model MessageReport {
   reason     MessageReportReason
   comment    String?             @db.VarChar(500)
   createdAt  DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  handledAt  DateTime?           @map("handled_at") @db.Timestamptz(3)
   booking    Booking             @relation(fields: [bookingId], references: [id], onDelete: Cascade)
   message    Message?            @relation(fields: [messageId, bookingId], references: [id, bookingId], onDelete: Cascade)
   reporter   User                @relation("MessageReportReporter", fields: [reporterId], references: [id], onDelete: Restrict)

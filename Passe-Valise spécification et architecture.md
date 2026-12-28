@@ -1,6 +1,6 @@
 # SafarBag : spécification et architecture
 
-Version 1.6 — parcours de publication et numéro de vol obligatoire.
+Version 1.8 — authentification par mot de passe et inscription vérifiée.
 
 ## 1. Vision et périmètre
 
@@ -38,6 +38,18 @@ Un même compte peut être voyageur et expéditeur.
 - Après une connexion réussie depuis un formulaire, l’application revient au
   formulaire sans effacer la saisie et sans soumettre l’action. L’utilisateur
   doit confirmer une seconde fois.
+- La connexion demande l’adresse e-mail, puis le mot de passe. L’inscription
+  est un parcours plein écran en six étapes : e-mail et code de vérification,
+  prénom/nom, date de naissance, civilité, mot de passe, puis téléphone avec
+  indicatif international. Une progression et un retour permettent de corriger
+  les étapes sans perdre les valeurs saisies.
+- L’inscription exige une adresse vérifiée et un âge minimum de 18 ans. Un code
+  à usage unique par e-mail vérifie l’adresse ; il ne constitue pas une
+  vérification d’identité. Le téléphone demeure non vérifié tant qu’aucun
+  parcours SMS n’existe.
+- « Mot de passe oublié » envoie un code à usage unique par e-mail. La réponse
+  est identique que l’adresse corresponde ou non à un compte. Les comptes
+  historiques peuvent définir leur premier mot de passe via ce parcours.
 - Une déconnexion ou l’expiration de session ramène à la recherche en mode
   invité et retire les écrans et données privés.
 - La connexion e-mail authentifie le compte mais ne vérifie pas l’identité.
@@ -109,6 +121,35 @@ Ces chiffres sont des hypothèses à tester.
 - Le voyageur peut toujours refuser. Une case rappelle qu’il répond de ses bagages devant la douane.
 - Messagerie interne, signalement, blocage, suppression de compte dans l’application.
 - RGPD : consentement, durée de conservation limitée, pièces d’identité conservées chez le prestataire de vérification.
+
+### Profil et fermeture du compte
+
+- Le profil sépare « À propos de vous » et « Compte ». L’e-mail est vérifié
+  par un code à usage unique ; le téléphone reste non vérifié tant qu’un
+  parcours SMS distinct n’existe pas. Le badge « Profil vérifié » dépend
+  uniquement de la vérification d’identité.
+- La photo est un JPEG ou PNG de 5 Mo maximum. L’API vérifie le contenu et
+  limite l’entrée à 4096 × 4096 pixels, recadre et réencode au format carré
+  512 × 512 sans conserver les métadonnées.
+- La fermeture du compte est refusée lorsqu’une réservation associée est
+  `ACCEPTED`, `PAID`, `PICKED_UP` ou `DISPUTED`. Les demandes `REQUESTED`
+  sont annulées et les trajets publiés non terminés sont annulés. Les
+  identifiants, coordonnées, photo et préférences sont effacés ; les trajets,
+  réservations, statuts et montants sont conservés sous forme anonymisée.
+  Les messages, descriptions, motifs libres et commentaires identifiants
+  sont neutralisés, les coordonnées du récepteur et les jetons d’accès sont
+  supprimés ou révoqués.
+- Les recherches récentes locales sont effacées après la fermeture réussie
+  du compte. Les préférences e-mail marketing et actualités sont facultatives
+  et désactivées par défaut ; elles ne désactivent pas les messages
+  transactionnels. Le choix du thème est conservé sur l’appareil.
+- Les litiges ouverts et les signalements non traités ne sont jamais purgés.
+  À compter de la clôture du litige ou du traitement du signalement, les
+  dossiers sont purgés après 365 jours. Cette durée est configurable par
+  `PROFILE_CASE_RETENTION_DAYS` (1 à 3650 jours) ; la valeur par défaut est
+  365. Les dossiers sans date de clôture/traitement restent conservés.
+- Cette description est une base produit : la politique de confidentialité
+  complète et ses bases légales doivent être validées avant le lancement.
 
 **À valider par un juriste avant lancement** : légalité dans les pays desservis, douanes, conditions des compagnies aériennes, assurance, statut de la plateforme, obligations fiscales de déclaration des vendeurs.
 
@@ -242,7 +283,10 @@ Montants en centimes, dates en UTC.
 
 | Route | Rôle |
 | --- | --- |
-| `POST /api/v1/auth/otp/request`, `POST /api/v1/auth/otp/verify` | Connexion par code e-mail |
+| `POST /api/v1/auth/register/email-code/request`, `POST /api/v1/auth/register/email-code/verify` | Demander et vérifier le code d’inscription |
+| `POST /api/v1/auth/register` | Créer un compte après vérification de l’adresse e-mail |
+| `POST /api/v1/auth/password/login` | Connexion par e-mail et mot de passe |
+| `POST /api/v1/auth/password/reset/request`, `POST /api/v1/auth/password/reset` | Demander le code et réinitialiser le mot de passe |
 | `POST /api/v1/auth/refresh` | Rotation du jeton de rafraîchissement |
 | `GET /api/v1/me` | Profil du compte authentifié |
 | `POST /identity/session` | Vérification d’identité |
@@ -275,7 +319,13 @@ remboursement ou versement n’est effectuée.
 - Stripe limite la rétention des fonds en versement manuel à [90 jours dans la plupart des pays](https://docs.stripe.com/connect/manual-payouts). Faire confirmer le montage retenu par Stripe et un juriste.
 - Les voyageurs doivent résider dans un pays pris en charge par Stripe Connect ; l’ouverture mondiale du catalogue ne signifie pas que les paiements sont disponibles dans chaque pays.
 - Webhooks signés et traitements idempotents. La réservation des kilos est une transaction avec verrou.
-- Code de connexion à 6 chiffres, haché avec un secret serveur, valable 10 minutes, à usage unique et limité à 5 essais.
+- Mot de passe d’au moins 10 caractères, haché avec Argon2id. La connexion
+  applique une limite de 10 essais par adresse et 30 par IP sur 15 minutes ;
+  les compteurs conservent uniquement des identifiants hachés.
+- Code de vérification/réinitialisation à 6 chiffres, haché avec un secret
+  serveur, valable 10 minutes, à usage unique et limité à 5 essais. Les
+  demandes sont limitées à une par adresse par minute, 5 par heure et adresse,
+  et 10 par heure et IP.
 - Limites d'envoi : une demande par adresse toutes les 60 secondes, 5 par heure et adresse, 10 par heure et IP. Les clés IP et e-mail des compteurs sont hachées.
 - Jeton d'accès JWT valable 15 minutes ; jeton de rafraîchissement opaque valable 30 jours, stocké haché et renouvelé à chaque usage. La réutilisation d'un ancien jeton révoque sa famille.
 - Le code n'est affiché dans les journaux qu'en développement ; en production, l'envoi passe par SMTP et aucun code ne doit être journalisé.

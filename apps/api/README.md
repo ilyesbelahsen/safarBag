@@ -1,7 +1,7 @@
 # API SafarBag
 
-Backend NestJS/TypeScript de SafarBag. Le socle comprend l'authentification par
-code e-mail, les jetons d'accès/rafraîchissement et la réservation
+Backend NestJS/TypeScript de SafarBag. Le socle comprend l'authentification
+par mot de passe, la vérification par code e-mail, les jetons d'accès/rafraîchissement et la réservation
 transactionnelle de capacité.
 
 ## Prérequis
@@ -35,25 +35,33 @@ OpenAPI est exposée en dehors de l'environnement `production` à
 
 ## Authentification
 
-- `POST /api/v1/auth/otp/request` avec `{ "email": "..." }` envoie un code à 6 chiffres.
-- `POST /api/v1/auth/otp/verify` avec `{ "email": "...", "code": "123456" }` retourne un jeton d'accès de 15 minutes et un jeton de rafraîchissement de 30 jours.
+- `POST /api/v1/auth/register/email-code/request` demande un code de vérification.
+- `POST /api/v1/auth/register/email-code/verify` échange l'adresse et le code à 6 chiffres contre un jeton de vérification temporaire.
+- `POST /api/v1/auth/register` crée un compte après vérification de l'adresse ; le corps contient le jeton, le prénom, le nom, la date de naissance, la civilité, le téléphone et un mot de passe.
+- `POST /api/v1/auth/password/login` avec `{ "email": "...", "password": "..." }` retourne un jeton d'accès et un jeton de rafraîchissement.
+- `POST /api/v1/auth/password/reset/request` demande un code de réinitialisation. La réponse ne révèle pas si un compte existe.
+- `POST /api/v1/auth/password/reset` valide le code et définit le nouveau mot de passe ; les comptes historiques peuvent définir leur premier mot de passe de cette manière.
 - `POST /api/v1/auth/refresh` avec `{ "refreshToken": "..." }` consomme le jeton et le remplace. La réutilisation d'un ancien jeton révoque toute sa famille.
 - `GET /api/v1/me` nécessite `Authorization: Bearer <accessToken>` et retourne le statut d'identité du compte.
 
-Les codes expirent après 10 minutes et 5 essais incorrects invalident le code.
+Les mots de passe doivent contenir au moins 10 caractères et sont hachés avec
+Argon2id. Les essais de connexion sont limités à 10 par adresse et 30 par IP
+sur 15 minutes. Les codes expirent après 10 minutes et 5 essais incorrects
+invalident le code.
 Les envois sont limités à un par adresse toutes les 60 secondes, 5 par heure et
-adresse et 10 par heure et IP. En développement et test, le code est écrit dans
-la console ; en production, l'application exige un SMTP configuré et n'écrit
-jamais le code dans les journaux. Configurez `SMTP_HOST`, `SMTP_PORT`,
-`SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD` et `SMTP_FROM` avant tout démarrage en
-production.
+adresse et 10 par heure et IP. En développement, le code est écrit dans la
+console ; dans tous les autres environnements, il n'est jamais écrit dans les
+journaux. En production, l'application exige un SMTP configuré. Configurez
+`SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD` et
+`SMTP_FROM` avant tout démarrage en production.
 
-La connexion par e-mail prouve le contrôle de l'adresse, **pas l'identité**.
+La vérification par e-mail prouve le contrôle de l'adresse, **pas l'identité**.
 L'identité reste `UNVERIFIED` jusqu'à la vérification séparée ; elle est toujours
 requise pour publier ou réserver.
 
-Pour les tests locaux uniquement, après avoir créé un compte avec le flux OTP,
-une commande réservée à `NODE_ENV=development` peut marquer ce compte comme
+Pour les tests locaux uniquement, après avoir créé un compte avec le parcours
+d'inscription et vérifié son adresse par code, une commande réservée à
+`NODE_ENV=development` peut marquer ce compte comme
 vérifié :
 
 ```powershell

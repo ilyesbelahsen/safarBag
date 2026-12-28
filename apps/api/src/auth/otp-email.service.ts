@@ -4,6 +4,7 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { EmailOtpPurpose } from '@prisma/client';
 import nodemailer, { type Transporter } from 'nodemailer';
 
 @Injectable()
@@ -29,10 +30,16 @@ export class OtpEmailService {
     }
   }
 
-  async sendLoginCode(email: string, code: string): Promise<void> {
+  async sendVerificationCode(
+    email: string,
+    code: string,
+    purpose: EmailOtpPurpose,
+  ): Promise<void> {
     const environment = this.config.get<string>('NODE_ENV');
-    if (environment === 'development' || environment === 'test') {
-      this.logger.log(`Development-only login code for ${email}: ${code}`);
+    if (environment === 'development') {
+      this.logger.log(
+        `Development-only ${purpose.toLowerCase()} code for ${email}: ${code}`,
+      );
       return;
     }
 
@@ -46,8 +53,14 @@ export class OtpEmailService {
       await this.transporter.sendMail({
         from: this.config.getOrThrow<string>('SMTP_FROM'),
         to: email,
-        subject: 'Votre code de connexion SafarBag',
-        text: `Votre code de connexion SafarBag est ${code}. Il expire dans 10 minutes.`,
+        subject:
+          purpose === EmailOtpPurpose.REGISTRATION
+            ? 'Vérifiez votre adresse e-mail SafarBag'
+            : 'Réinitialisez votre mot de passe SafarBag',
+        text:
+          purpose === EmailOtpPurpose.REGISTRATION
+            ? `Votre code de vérification SafarBag est ${code}. Il expire dans 10 minutes. Si vous n’avez pas demandé ce code, ignorez ce message.`
+            : `Votre code de réinitialisation SafarBag est ${code}. Il expire dans 10 minutes. Si vous n’avez pas demandé ce code, ignorez ce message.`,
       });
     } catch {
       this.logger.error('Failed to deliver a SafarBag login code.');

@@ -172,6 +172,11 @@ class RecentSearchesController extends AsyncNotifier<List<RecentTripSearch>> {
     if (current.isNotEmpty) await _save(const []);
   });
 
+  Future<void> clearForAccountClosure() => _enqueue(() async {
+    await ref.read(recentSearchesStorageProvider).write('[]');
+    state = const AsyncData([]);
+  });
+
   Future<void> pruneExpired({DateTime? now}) => _enqueue(() async {
     final current = await future;
     final updated = _normalize(current, now ?? DateTime.now());

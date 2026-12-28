@@ -12,3 +12,7 @@ export PATH="/c/Users/ibelahsen/AppData/Local/flutter-sdk/flutter/bin:$PATH"
 flutter clean
 flutter pub get
 flutter run --dart-define=API_BASE_URL=http://10.0.2.2:3000/api/v1/
+
+# POUR VERIFIER UN COMPTE
+export NODE_ENV=development
+npm run dev:verify-user -- ton-adresse@example.com

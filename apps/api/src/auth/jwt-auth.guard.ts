@@ -7,6 +7,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import type { Request } from 'express';
+import { PrismaService } from '../prisma/prisma.service.js';
 import type { AuthenticatedUser } from './authenticated-request.js';
 
 type RequestWithUser = Request & { user?: AuthenticatedUser };
@@ -25,6 +26,7 @@ export class JwtAuthGuard implements CanActivate {
   constructor(
     private readonly jwt: JwtService,
     private readonly config: ConfigService,
+    private readonly prisma: PrismaService,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -63,7 +65,21 @@ export class JwtAuthGuard implements CanActivate {
       );
     }
 
-    request.user = { id: payload.sub, email: payload.email };
+    const user = await this.prisma.user.findFirst({
+      where: {
+        id: payload.sub,
+        email: payload.email,
+        deletedAt: null,
+      },
+      select: { id: true, email: true },
+    });
+    if (!user?.email) {
+      throw new UnauthorizedException(
+        'The authenticated account is unavailable.',
+      );
+    }
+
+    request.user = { id: user.id, email: user.email };
     return true;
   }
 }

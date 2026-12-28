@@ -31,7 +31,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get close => 'إغلاق';
 
   @override
-  String get loginDescription => 'احصل على رمز لمرة واحدة للدخول إلى حسابك.';
+  String get loginDescription =>
+      'سجّل الدخول باستخدام بريدك الإلكتروني وكلمة المرور.';
 
   @override
   String get emailLabel => 'البريد الإلكتروني';
@@ -55,6 +56,132 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get changeEmail => 'تغيير البريد الإلكتروني';
+
+  @override
+  String get authContinueWithEmail => 'المتابعة باستخدام البريد الإلكتروني';
+
+  @override
+  String get authNotMember => 'لست عضوًا بعد؟ إنشاء حساب';
+
+  @override
+  String get authBack => 'رجوع';
+
+  @override
+  String get authNext => 'متابعة';
+
+  @override
+  String get authPasswordTitle => 'كلمة المرور';
+
+  @override
+  String get authPassword => 'كلمة المرور';
+
+  @override
+  String get authForgotPassword => 'نسيت كلمة المرور';
+
+  @override
+  String get authRegistrationTitle => 'إنشاء حساب';
+
+  @override
+  String authRegistrationProgress(int current, int total) {
+    return 'الخطوة $current من $total';
+  }
+
+  @override
+  String authRegistrationCodeSent(String email) {
+    return 'تم إرسال رمز التحقق إلى $email.';
+  }
+
+  @override
+  String get authVerifyEmail => 'التحقق من البريد';
+
+  @override
+  String get authRequestCode => 'إرسال الرمز';
+
+  @override
+  String get authNameTitle => 'ما اسمك؟';
+
+  @override
+  String get authFirstName => 'الاسم الأول';
+
+  @override
+  String get authLastName => 'اسم العائلة';
+
+  @override
+  String get authBirthDateTitle => 'ما تاريخ ميلادك؟';
+
+  @override
+  String get authBirthDate => 'تاريخ الميلاد (سنة-شهر-يوم)';
+
+  @override
+  String get authInvalidBirthDate => 'أدخل تاريخ ميلاد صالحًا.';
+
+  @override
+  String get authMinimumAge => 'يجب أن يكون عمرك 18 عامًا على الأقل.';
+
+  @override
+  String get authSalutationTitle => 'كيف تفضّل أن نخاطبك؟';
+
+  @override
+  String get authSalutation => 'اللقب';
+
+  @override
+  String get authMadame => 'السيدة';
+
+  @override
+  String get authMonsieur => 'السيد';
+
+  @override
+  String get authPreferNotToSay => 'أفضل عدم الإفصاح';
+
+  @override
+  String get authPasswordRules =>
+      'يجب أن تتكون كلمة المرور من 10 أحرف على الأقل.';
+
+  @override
+  String get authPhoneTitle => 'ما رقم هاتفك؟';
+
+  @override
+  String get authPhone => 'رقم الهاتف مع رمز الدولة';
+
+  @override
+  String get authInvalidPhone => 'أدخل رقمًا دوليًا صالحًا، مثل +33612345678.';
+
+  @override
+  String get authPhoneUnverified => 'سيظل هذا الرقم غير متحقق منه.';
+
+  @override
+  String get authRegister => 'إنشاء حسابي';
+
+  @override
+  String get authInvalidCredentials =>
+      'البريد الإلكتروني أو كلمة المرور غير صحيحة.';
+
+  @override
+  String get authResetPassword => 'كلمة المرور';
+
+  @override
+  String get authResetTitle => 'إعادة تعيين كلمة المرور';
+
+  @override
+  String get authResetRequest =>
+      'إذا كان هذا العنوان يستقبل البريد، فسيتم إرسال رمز إليه.';
+
+  @override
+  String authResetCodeSent(String email) {
+    return 'إذا كان هذا العنوان يستقبل البريد، فقد أُرسل رمز إلى $email.';
+  }
+
+  @override
+  String get authResetCode => 'رمز مكوّن من 6 أرقام';
+
+  @override
+  String get authNewPassword => 'كلمة المرور الجديدة';
+
+  @override
+  String get authResetSubmit => 'حفظ كلمة المرور';
+
+  @override
+  String get authResetSuccess => 'تم تحديث كلمة المرور. يمكنك تسجيل الدخول.';
 
   @override
   String get searchTitle => 'إلى أين تريد الذهاب؟';
@@ -695,4 +822,178 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get disputeOpened => 'تم فتح النزاع.';
+
+  @override
+  String get profileAboutYou => 'نبذة عنك';
+
+  @override
+  String get profileAccount => 'الحساب';
+
+  @override
+  String get profileVerified => 'ملف موثّق';
+
+  @override
+  String get profileNotVerified => 'ملف غير موثّق';
+
+  @override
+  String get savingsToDate => 'المدخرات حتى الآن';
+
+  @override
+  String get savingsUnavailable => 'قريبًا';
+
+  @override
+  String get personalInformation => 'المعلومات الشخصية';
+
+  @override
+  String get editPersonalInformation => 'تعديل المعلومات الشخصية';
+
+  @override
+  String get editProfilePhoto => 'تعديل صورة الملف الشخصي';
+
+  @override
+  String get verification => 'التحقق';
+
+  @override
+  String get verificationVerified => 'تم التحقق';
+
+  @override
+  String get verificationUnverified => 'غير متحقق';
+
+  @override
+  String get shortDescription => 'نبذة قصيرة';
+
+  @override
+  String get noDescription => 'أضف بضع كلمات للتعريف بنفسك.';
+
+  @override
+  String get nameLabel => 'الاسم المعروض';
+
+  @override
+  String get phoneLabel => 'الهاتف';
+
+  @override
+  String get postalAddress => 'العنوان البريدي';
+
+  @override
+  String get save => 'حفظ';
+
+  @override
+  String get profileUpdated => 'تم حفظ معلوماتك.';
+
+  @override
+  String get profileUpdateFailed => 'تعذر حفظ معلوماتك.';
+
+  @override
+  String get photoRequirements =>
+      'JPEG أو PNG، بحد أقصى 5 ميغابايت. تُقص الصورة إلى مربع 512 × 512 وتُعاد معالجتها دون بيانات وصفية.';
+
+  @override
+  String get choosePhoto => 'اختيار صورة';
+
+  @override
+  String get removePhoto => 'حذف الصورة';
+
+  @override
+  String get photoTooLarge => 'يجب ألا يتجاوز حجم الصورة 5 ميغابايت.';
+
+  @override
+  String get photoInvalid =>
+      'اختر صورة JPEG أو PNG صالحة (الأبعاد القصوى: 4096 × 4096).';
+
+  @override
+  String get photoUpdated => 'تم تحديث صورة الملف الشخصي.';
+
+  @override
+  String get photoRemoved => 'تم حذف صورة الملف الشخصي.';
+
+  @override
+  String get communicationPreferences => 'تفضيلات التواصل';
+
+  @override
+  String get productUpdates => 'أخبار وتحديثات المنتج';
+
+  @override
+  String get promotionalEmails => 'العروض والرسائل الترويجية';
+
+  @override
+  String get transactionalEmailNote =>
+      'لا تؤثر هذه الخيارات في الرسائل اللازمة لتسجيل الدخول والحجوزات.';
+
+  @override
+  String get theme => 'المظهر';
+
+  @override
+  String get themeLight => 'فاتح';
+
+  @override
+  String get themeDark => 'داكن';
+
+  @override
+  String get themeSystem => 'النظام';
+
+  @override
+  String get reviews => 'التقييمات';
+
+  @override
+  String get help => 'المساعدة';
+
+  @override
+  String get payoutMethod => 'طريقة التحويل';
+
+  @override
+  String get transfersReceived => 'التحويلات المستلمة';
+
+  @override
+  String get paymentMethod => 'طريقة الدفع';
+
+  @override
+  String get paymentsAndRefunds => 'المدفوعات والمبالغ المستردة';
+
+  @override
+  String get comingSoon => 'قريبًا';
+
+  @override
+  String get terms => 'الشروط والأحكام';
+
+  @override
+  String get dataProtection => 'حماية البيانات';
+
+  @override
+  String get closeMyAccount => 'إغلاق حسابي';
+
+  @override
+  String get closeAccountTitle => 'هل تريد إغلاق حسابك؟';
+
+  @override
+  String get closeAccountWarning =>
+      'إغلاق الحساب نهائي. ستُحذف البيانات الشخصية أو تُجهّل. ستُحتفظ بالرحلات والحجوزات بصورة مجهّلة. لا يمكن الإغلاق ما دام هناك حجز مقبول أو مدفوع أو تم استلامه أو عليه نزاع.';
+
+  @override
+  String get cancel => 'إلغاء';
+
+  @override
+  String get accountClosed => 'تم إغلاق حسابك.';
+
+  @override
+  String get accountClosedLocalDataError =>
+      'أُغلق الحساب، ولكن تعذر مسح سجل البحث المحلي.';
+
+  @override
+  String get closeAccountBlocked =>
+      'أكمل الحجوزات الجارية أو حلّها قبل إغلاق الحساب.';
+
+  @override
+  String get closeAccountFailed => 'تعذر إغلاق الحساب. حاول مرة أخرى.';
+
+  @override
+  String get helpBody =>
+      'للاستفسار عن حجز، استخدم المحادثة المرتبطة به. لا ترسل رمز التسليم أو معلومات الدفع في الرسائل.';
+
+  @override
+  String get termsBody =>
+      'يجب اعتماد الوثيقة التعاقدية الكاملة ونشرها قبل إطلاق الخدمة. لا يجمع مسار الحجز حاليًا أي مدفوعات.';
+
+  @override
+  String get privacyPolicyBody =>
+      'تستخدم SafarBag البيانات اللازمة للملف الشخصي والرحلات والحجوزات والأمان. تُعاد معالجة صور JPEG/PNG إلى مربع 512 × 512 وتُحذف بياناتها الوصفية. عند إغلاق الحساب، تُحذف المعرّفات أو تُجهّل؛ وتُحتفظ بالرحلات والحجوزات والحالات والمبالغ مجهّلة، وتُزال النصوص الحرة التي قد تكشف الهوية وتُحذف بيانات اتصال المستلمين. لا تُحذف النزاعات المفتوحة والبلاغات التي لم تتم معالجتها. بعد إغلاق النزاع أو معالجة البلاغ، تُحذف البيانات بعد 365 يومًا (مدة قابلة للضبط من المشغّل). يجب اعتماد سياسة الخصوصية القانونية الكاملة قبل الإطلاق.';
 }

@@ -32,7 +32,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get loginDescription =>
-      'Recevez un code à usage unique pour accéder à votre compte.';
+      'Connectez-vous avec votre adresse e-mail et votre mot de passe.';
 
   @override
   String get emailLabel => 'Adresse e-mail';
@@ -56,6 +56,134 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get changeEmail => 'Modifier l’adresse e-mail';
+
+  @override
+  String get authContinueWithEmail => 'Continuer avec une adresse e-mail';
+
+  @override
+  String get authNotMember => 'Pas encore membre ? Inscription';
+
+  @override
+  String get authBack => 'Retour';
+
+  @override
+  String get authNext => 'Continuer';
+
+  @override
+  String get authPasswordTitle => 'Mot de passe';
+
+  @override
+  String get authPassword => 'Mot de passe';
+
+  @override
+  String get authForgotPassword => 'Mot de passe oublié';
+
+  @override
+  String get authRegistrationTitle => 'Créer un compte';
+
+  @override
+  String authRegistrationProgress(int current, int total) {
+    return 'Étape $current sur $total';
+  }
+
+  @override
+  String authRegistrationCodeSent(String email) {
+    return 'Un code de vérification a été envoyé à $email.';
+  }
+
+  @override
+  String get authVerifyEmail => 'Vérifier l’adresse';
+
+  @override
+  String get authRequestCode => 'Envoyer le code';
+
+  @override
+  String get authNameTitle => 'Comment vous appelez-vous ?';
+
+  @override
+  String get authFirstName => 'Prénom';
+
+  @override
+  String get authLastName => 'Nom';
+
+  @override
+  String get authBirthDateTitle => 'Quelle est votre date de naissance ?';
+
+  @override
+  String get authBirthDate => 'Date de naissance (AAAA-MM-JJ)';
+
+  @override
+  String get authInvalidBirthDate => 'Saisissez une date de naissance valide.';
+
+  @override
+  String get authMinimumAge => 'Vous devez avoir au moins 18 ans.';
+
+  @override
+  String get authSalutationTitle => 'Comment souhaitez-vous être appelé(e) ?';
+
+  @override
+  String get authSalutation => 'Civilité';
+
+  @override
+  String get authMadame => 'Madame';
+
+  @override
+  String get authMonsieur => 'Monsieur';
+
+  @override
+  String get authPreferNotToSay => 'Je préfère ne pas le dire';
+
+  @override
+  String get authPasswordRules =>
+      'Le mot de passe doit contenir au moins 10 caractères.';
+
+  @override
+  String get authPhoneTitle => 'Quel est votre numéro de téléphone ?';
+
+  @override
+  String get authPhone => 'Numéro de téléphone avec indicatif';
+
+  @override
+  String get authInvalidPhone =>
+      'Saisissez un numéro international valide, par exemple +33612345678.';
+
+  @override
+  String get authPhoneUnverified => 'Ce numéro reste non vérifié.';
+
+  @override
+  String get authRegister => 'Créer mon compte';
+
+  @override
+  String get authInvalidCredentials =>
+      'L’adresse e-mail ou le mot de passe est incorrect.';
+
+  @override
+  String get authResetPassword => 'Mot de passe';
+
+  @override
+  String get authResetTitle => 'Réinitialiser le mot de passe';
+
+  @override
+  String get authResetRequest =>
+      'Si cette adresse peut recevoir des e-mails, un code lui sera envoyé.';
+
+  @override
+  String authResetCodeSent(String email) {
+    return 'Si cette adresse peut recevoir des e-mails, un code a été envoyé à $email.';
+  }
+
+  @override
+  String get authResetCode => 'Code à 6 chiffres';
+
+  @override
+  String get authNewPassword => 'Nouveau mot de passe';
+
+  @override
+  String get authResetSubmit => 'Enregistrer le mot de passe';
+
+  @override
+  String get authResetSuccess =>
+      'Votre mot de passe a été mis à jour. Vous pouvez vous connecter.';
 
   @override
   String get searchTitle => 'Où souhaitez-vous aller ?';
@@ -708,4 +836,180 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get disputeOpened => 'Le litige a été ouvert.';
+
+  @override
+  String get profileAboutYou => 'À propos de vous';
+
+  @override
+  String get profileAccount => 'Compte';
+
+  @override
+  String get profileVerified => 'Profil vérifié';
+
+  @override
+  String get profileNotVerified => 'Profil non vérifié';
+
+  @override
+  String get savingsToDate => 'Économies jusqu’ici';
+
+  @override
+  String get savingsUnavailable => 'Bientôt disponible';
+
+  @override
+  String get personalInformation => 'Informations personnelles';
+
+  @override
+  String get editPersonalInformation =>
+      'Modifier les informations personnelles';
+
+  @override
+  String get editProfilePhoto => 'Modifier la photo de profil';
+
+  @override
+  String get verification => 'Vérification';
+
+  @override
+  String get verificationVerified => 'Vérifié';
+
+  @override
+  String get verificationUnverified => 'Non vérifié';
+
+  @override
+  String get shortDescription => 'Courte description';
+
+  @override
+  String get noDescription => 'Ajoutez quelques mots pour vous présenter.';
+
+  @override
+  String get nameLabel => 'Nom affiché';
+
+  @override
+  String get phoneLabel => 'Téléphone';
+
+  @override
+  String get postalAddress => 'Adresse postale';
+
+  @override
+  String get save => 'Enregistrer';
+
+  @override
+  String get profileUpdated => 'Vos informations ont été enregistrées.';
+
+  @override
+  String get profileUpdateFailed =>
+      'Impossible d’enregistrer vos informations.';
+
+  @override
+  String get photoRequirements =>
+      'JPEG ou PNG, 5 Mo maximum. La photo est recadrée au format carré 512 × 512 et réencodée sans métadonnées.';
+
+  @override
+  String get choosePhoto => 'Choisir une photo';
+
+  @override
+  String get removePhoto => 'Supprimer la photo';
+
+  @override
+  String get photoTooLarge => 'La photo ne doit pas dépasser 5 Mo.';
+
+  @override
+  String get photoInvalid =>
+      'Choisissez une image JPEG ou PNG valide (dimensions maximales : 4096 × 4096).';
+
+  @override
+  String get photoUpdated => 'La photo de profil a été mise à jour.';
+
+  @override
+  String get photoRemoved => 'La photo de profil a été supprimée.';
+
+  @override
+  String get communicationPreferences => 'Préférences de communication';
+
+  @override
+  String get productUpdates => 'Actualités et nouveautés du produit';
+
+  @override
+  String get promotionalEmails => 'Offres et communications promotionnelles';
+
+  @override
+  String get transactionalEmailNote =>
+      'Ces choix ne désactivent pas les e-mails nécessaires aux connexions et aux réservations.';
+
+  @override
+  String get theme => 'Thème';
+
+  @override
+  String get themeLight => 'Clair';
+
+  @override
+  String get themeDark => 'Sombre';
+
+  @override
+  String get themeSystem => 'Système';
+
+  @override
+  String get reviews => 'Avis';
+
+  @override
+  String get help => 'Aide';
+
+  @override
+  String get payoutMethod => 'Mode de virement';
+
+  @override
+  String get transfersReceived => 'Virements reçus';
+
+  @override
+  String get paymentMethod => 'Mode de paiement';
+
+  @override
+  String get paymentsAndRefunds => 'Paiements et remboursements';
+
+  @override
+  String get comingSoon => 'Bientôt disponible';
+
+  @override
+  String get terms => 'Conditions générales';
+
+  @override
+  String get dataProtection => 'Protection des données';
+
+  @override
+  String get closeMyAccount => 'Fermer mon compte';
+
+  @override
+  String get closeAccountTitle => 'Fermer votre compte ?';
+
+  @override
+  String get closeAccountWarning =>
+      'La fermeture est définitive. Les données personnelles seront supprimées ou anonymisées. Les trajets et réservations seront conservés sous forme anonymisée. La fermeture est refusée tant qu’une réservation est acceptée, payée, prise en charge ou en litige.';
+
+  @override
+  String get cancel => 'Annuler';
+
+  @override
+  String get accountClosed => 'Votre compte a été fermé.';
+
+  @override
+  String get accountClosedLocalDataError =>
+      'Compte fermé, mais l’historique local n’a pas pu être effacé.';
+
+  @override
+  String get closeAccountBlocked =>
+      'Terminez ou résolvez vos réservations en cours avant de fermer le compte.';
+
+  @override
+  String get closeAccountFailed => 'Impossible de fermer le compte. Réessayez.';
+
+  @override
+  String get helpBody =>
+      'Pour toute question sur une réservation, utilisez la conversation liée à celle-ci. N’envoyez jamais de code de livraison ou d’informations de paiement dans un message.';
+
+  @override
+  String get termsBody =>
+      'Le document contractuel complet doit être validé et publié avant le lancement du service. Le parcours de réservation ne collecte actuellement aucun paiement.';
+
+  @override
+  String get privacyPolicyBody =>
+      'SafarBag utilise les données nécessaires au profil, aux trajets, aux réservations et à la sécurité. Les photos JPEG/PNG sont réencodées en carré 512 × 512 et leurs métadonnées sont supprimées. À la fermeture du compte, les identifiants sont effacés ou anonymisés ; les trajets, réservations, statuts et montants sont conservés sous forme anonymisée, les textes libres identifiants sont neutralisés et les contacts des récepteurs sont supprimés. Les litiges ouverts et les signalements non traités ne sont pas purgés. Après clôture du litige ou traitement du signalement, ils sont purgés après 365 jours (durée configurable par l’exploitant). La politique juridique complète doit être validée avant lancement.';
 }

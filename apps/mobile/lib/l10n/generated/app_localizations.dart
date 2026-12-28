@@ -140,7 +140,7 @@ abstract class AppLocalizations {
   /// No description provided for @loginDescription.
   ///
   /// In fr, this message translates to:
-  /// **'Recevez un code à usage unique pour accéder à votre compte.'**
+  /// **'Connectez-vous avec votre adresse e-mail et votre mot de passe.'**
   String get loginDescription;
 
   /// No description provided for @emailLabel.
@@ -184,6 +184,240 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Modifier l’adresse e-mail'**
   String get changeEmail;
+
+  /// No description provided for @authContinueWithEmail.
+  ///
+  /// In fr, this message translates to:
+  /// **'Continuer avec une adresse e-mail'**
+  String get authContinueWithEmail;
+
+  /// No description provided for @authNotMember.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pas encore membre ? Inscription'**
+  String get authNotMember;
+
+  /// No description provided for @authBack.
+  ///
+  /// In fr, this message translates to:
+  /// **'Retour'**
+  String get authBack;
+
+  /// No description provided for @authNext.
+  ///
+  /// In fr, this message translates to:
+  /// **'Continuer'**
+  String get authNext;
+
+  /// No description provided for @authPasswordTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mot de passe'**
+  String get authPasswordTitle;
+
+  /// No description provided for @authPassword.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mot de passe'**
+  String get authPassword;
+
+  /// No description provided for @authForgotPassword.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mot de passe oublié'**
+  String get authForgotPassword;
+
+  /// No description provided for @authRegistrationTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Créer un compte'**
+  String get authRegistrationTitle;
+
+  /// No description provided for @authRegistrationProgress.
+  ///
+  /// In fr, this message translates to:
+  /// **'Étape {current} sur {total}'**
+  String authRegistrationProgress(int current, int total);
+
+  /// No description provided for @authRegistrationCodeSent.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un code de vérification a été envoyé à {email}.'**
+  String authRegistrationCodeSent(String email);
+
+  /// No description provided for @authVerifyEmail.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vérifier l’adresse'**
+  String get authVerifyEmail;
+
+  /// No description provided for @authRequestCode.
+  ///
+  /// In fr, this message translates to:
+  /// **'Envoyer le code'**
+  String get authRequestCode;
+
+  /// No description provided for @authNameTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Comment vous appelez-vous ?'**
+  String get authNameTitle;
+
+  /// No description provided for @authFirstName.
+  ///
+  /// In fr, this message translates to:
+  /// **'Prénom'**
+  String get authFirstName;
+
+  /// No description provided for @authLastName.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nom'**
+  String get authLastName;
+
+  /// No description provided for @authBirthDateTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Quelle est votre date de naissance ?'**
+  String get authBirthDateTitle;
+
+  /// No description provided for @authBirthDate.
+  ///
+  /// In fr, this message translates to:
+  /// **'Date de naissance (AAAA-MM-JJ)'**
+  String get authBirthDate;
+
+  /// No description provided for @authInvalidBirthDate.
+  ///
+  /// In fr, this message translates to:
+  /// **'Saisissez une date de naissance valide.'**
+  String get authInvalidBirthDate;
+
+  /// No description provided for @authMinimumAge.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous devez avoir au moins 18 ans.'**
+  String get authMinimumAge;
+
+  /// No description provided for @authSalutationTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Comment souhaitez-vous être appelé(e) ?'**
+  String get authSalutationTitle;
+
+  /// No description provided for @authSalutation.
+  ///
+  /// In fr, this message translates to:
+  /// **'Civilité'**
+  String get authSalutation;
+
+  /// No description provided for @authMadame.
+  ///
+  /// In fr, this message translates to:
+  /// **'Madame'**
+  String get authMadame;
+
+  /// No description provided for @authMonsieur.
+  ///
+  /// In fr, this message translates to:
+  /// **'Monsieur'**
+  String get authMonsieur;
+
+  /// No description provided for @authPreferNotToSay.
+  ///
+  /// In fr, this message translates to:
+  /// **'Je préfère ne pas le dire'**
+  String get authPreferNotToSay;
+
+  /// No description provided for @authPasswordRules.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le mot de passe doit contenir au moins 10 caractères.'**
+  String get authPasswordRules;
+
+  /// No description provided for @authPhoneTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Quel est votre numéro de téléphone ?'**
+  String get authPhoneTitle;
+
+  /// No description provided for @authPhone.
+  ///
+  /// In fr, this message translates to:
+  /// **'Numéro de téléphone avec indicatif'**
+  String get authPhone;
+
+  /// No description provided for @authInvalidPhone.
+  ///
+  /// In fr, this message translates to:
+  /// **'Saisissez un numéro international valide, par exemple +33612345678.'**
+  String get authInvalidPhone;
+
+  /// No description provided for @authPhoneUnverified.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce numéro reste non vérifié.'**
+  String get authPhoneUnverified;
+
+  /// No description provided for @authRegister.
+  ///
+  /// In fr, this message translates to:
+  /// **'Créer mon compte'**
+  String get authRegister;
+
+  /// No description provided for @authInvalidCredentials.
+  ///
+  /// In fr, this message translates to:
+  /// **'L’adresse e-mail ou le mot de passe est incorrect.'**
+  String get authInvalidCredentials;
+
+  /// No description provided for @authResetPassword.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mot de passe'**
+  String get authResetPassword;
+
+  /// No description provided for @authResetTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Réinitialiser le mot de passe'**
+  String get authResetTitle;
+
+  /// No description provided for @authResetRequest.
+  ///
+  /// In fr, this message translates to:
+  /// **'Si cette adresse peut recevoir des e-mails, un code lui sera envoyé.'**
+  String get authResetRequest;
+
+  /// No description provided for @authResetCodeSent.
+  ///
+  /// In fr, this message translates to:
+  /// **'Si cette adresse peut recevoir des e-mails, un code a été envoyé à {email}.'**
+  String authResetCodeSent(String email);
+
+  /// No description provided for @authResetCode.
+  ///
+  /// In fr, this message translates to:
+  /// **'Code à 6 chiffres'**
+  String get authResetCode;
+
+  /// No description provided for @authNewPassword.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouveau mot de passe'**
+  String get authNewPassword;
+
+  /// No description provided for @authResetSubmit.
+  ///
+  /// In fr, this message translates to:
+  /// **'Enregistrer le mot de passe'**
+  String get authResetSubmit;
+
+  /// No description provided for @authResetSuccess.
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre mot de passe a été mis à jour. Vous pouvez vous connecter.'**
+  String get authResetSuccess;
 
   /// No description provided for @searchTitle.
   ///
@@ -1378,6 +1612,336 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Le litige a été ouvert.'**
   String get disputeOpened;
+
+  /// No description provided for @profileAboutYou.
+  ///
+  /// In fr, this message translates to:
+  /// **'À propos de vous'**
+  String get profileAboutYou;
+
+  /// No description provided for @profileAccount.
+  ///
+  /// In fr, this message translates to:
+  /// **'Compte'**
+  String get profileAccount;
+
+  /// No description provided for @profileVerified.
+  ///
+  /// In fr, this message translates to:
+  /// **'Profil vérifié'**
+  String get profileVerified;
+
+  /// No description provided for @profileNotVerified.
+  ///
+  /// In fr, this message translates to:
+  /// **'Profil non vérifié'**
+  String get profileNotVerified;
+
+  /// No description provided for @savingsToDate.
+  ///
+  /// In fr, this message translates to:
+  /// **'Économies jusqu’ici'**
+  String get savingsToDate;
+
+  /// No description provided for @savingsUnavailable.
+  ///
+  /// In fr, this message translates to:
+  /// **'Bientôt disponible'**
+  String get savingsUnavailable;
+
+  /// No description provided for @personalInformation.
+  ///
+  /// In fr, this message translates to:
+  /// **'Informations personnelles'**
+  String get personalInformation;
+
+  /// No description provided for @editPersonalInformation.
+  ///
+  /// In fr, this message translates to:
+  /// **'Modifier les informations personnelles'**
+  String get editPersonalInformation;
+
+  /// No description provided for @editProfilePhoto.
+  ///
+  /// In fr, this message translates to:
+  /// **'Modifier la photo de profil'**
+  String get editProfilePhoto;
+
+  /// No description provided for @verification.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vérification'**
+  String get verification;
+
+  /// No description provided for @verificationVerified.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vérifié'**
+  String get verificationVerified;
+
+  /// No description provided for @verificationUnverified.
+  ///
+  /// In fr, this message translates to:
+  /// **'Non vérifié'**
+  String get verificationUnverified;
+
+  /// No description provided for @shortDescription.
+  ///
+  /// In fr, this message translates to:
+  /// **'Courte description'**
+  String get shortDescription;
+
+  /// No description provided for @noDescription.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajoutez quelques mots pour vous présenter.'**
+  String get noDescription;
+
+  /// No description provided for @nameLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nom affiché'**
+  String get nameLabel;
+
+  /// No description provided for @phoneLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Téléphone'**
+  String get phoneLabel;
+
+  /// No description provided for @postalAddress.
+  ///
+  /// In fr, this message translates to:
+  /// **'Adresse postale'**
+  String get postalAddress;
+
+  /// No description provided for @save.
+  ///
+  /// In fr, this message translates to:
+  /// **'Enregistrer'**
+  String get save;
+
+  /// No description provided for @profileUpdated.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vos informations ont été enregistrées.'**
+  String get profileUpdated;
+
+  /// No description provided for @profileUpdateFailed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible d’enregistrer vos informations.'**
+  String get profileUpdateFailed;
+
+  /// No description provided for @photoRequirements.
+  ///
+  /// In fr, this message translates to:
+  /// **'JPEG ou PNG, 5 Mo maximum. La photo est recadrée au format carré 512 × 512 et réencodée sans métadonnées.'**
+  String get photoRequirements;
+
+  /// No description provided for @choosePhoto.
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisir une photo'**
+  String get choosePhoto;
+
+  /// No description provided for @removePhoto.
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer la photo'**
+  String get removePhoto;
+
+  /// No description provided for @photoTooLarge.
+  ///
+  /// In fr, this message translates to:
+  /// **'La photo ne doit pas dépasser 5 Mo.'**
+  String get photoTooLarge;
+
+  /// No description provided for @photoInvalid.
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisissez une image JPEG ou PNG valide (dimensions maximales : 4096 × 4096).'**
+  String get photoInvalid;
+
+  /// No description provided for @photoUpdated.
+  ///
+  /// In fr, this message translates to:
+  /// **'La photo de profil a été mise à jour.'**
+  String get photoUpdated;
+
+  /// No description provided for @photoRemoved.
+  ///
+  /// In fr, this message translates to:
+  /// **'La photo de profil a été supprimée.'**
+  String get photoRemoved;
+
+  /// No description provided for @communicationPreferences.
+  ///
+  /// In fr, this message translates to:
+  /// **'Préférences de communication'**
+  String get communicationPreferences;
+
+  /// No description provided for @productUpdates.
+  ///
+  /// In fr, this message translates to:
+  /// **'Actualités et nouveautés du produit'**
+  String get productUpdates;
+
+  /// No description provided for @promotionalEmails.
+  ///
+  /// In fr, this message translates to:
+  /// **'Offres et communications promotionnelles'**
+  String get promotionalEmails;
+
+  /// No description provided for @transactionalEmailNote.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ces choix ne désactivent pas les e-mails nécessaires aux connexions et aux réservations.'**
+  String get transactionalEmailNote;
+
+  /// No description provided for @theme.
+  ///
+  /// In fr, this message translates to:
+  /// **'Thème'**
+  String get theme;
+
+  /// No description provided for @themeLight.
+  ///
+  /// In fr, this message translates to:
+  /// **'Clair'**
+  String get themeLight;
+
+  /// No description provided for @themeDark.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sombre'**
+  String get themeDark;
+
+  /// No description provided for @themeSystem.
+  ///
+  /// In fr, this message translates to:
+  /// **'Système'**
+  String get themeSystem;
+
+  /// No description provided for @reviews.
+  ///
+  /// In fr, this message translates to:
+  /// **'Avis'**
+  String get reviews;
+
+  /// No description provided for @help.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aide'**
+  String get help;
+
+  /// No description provided for @payoutMethod.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mode de virement'**
+  String get payoutMethod;
+
+  /// No description provided for @transfersReceived.
+  ///
+  /// In fr, this message translates to:
+  /// **'Virements reçus'**
+  String get transfersReceived;
+
+  /// No description provided for @paymentMethod.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mode de paiement'**
+  String get paymentMethod;
+
+  /// No description provided for @paymentsAndRefunds.
+  ///
+  /// In fr, this message translates to:
+  /// **'Paiements et remboursements'**
+  String get paymentsAndRefunds;
+
+  /// No description provided for @comingSoon.
+  ///
+  /// In fr, this message translates to:
+  /// **'Bientôt disponible'**
+  String get comingSoon;
+
+  /// No description provided for @terms.
+  ///
+  /// In fr, this message translates to:
+  /// **'Conditions générales'**
+  String get terms;
+
+  /// No description provided for @dataProtection.
+  ///
+  /// In fr, this message translates to:
+  /// **'Protection des données'**
+  String get dataProtection;
+
+  /// No description provided for @closeMyAccount.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fermer mon compte'**
+  String get closeMyAccount;
+
+  /// No description provided for @closeAccountTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fermer votre compte ?'**
+  String get closeAccountTitle;
+
+  /// No description provided for @closeAccountWarning.
+  ///
+  /// In fr, this message translates to:
+  /// **'La fermeture est définitive. Les données personnelles seront supprimées ou anonymisées. Les trajets et réservations seront conservés sous forme anonymisée. La fermeture est refusée tant qu’une réservation est acceptée, payée, prise en charge ou en litige.'**
+  String get closeAccountWarning;
+
+  /// No description provided for @cancel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Annuler'**
+  String get cancel;
+
+  /// No description provided for @accountClosed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre compte a été fermé.'**
+  String get accountClosed;
+
+  /// No description provided for @accountClosedLocalDataError.
+  ///
+  /// In fr, this message translates to:
+  /// **'Compte fermé, mais l’historique local n’a pas pu être effacé.'**
+  String get accountClosedLocalDataError;
+
+  /// No description provided for @closeAccountBlocked.
+  ///
+  /// In fr, this message translates to:
+  /// **'Terminez ou résolvez vos réservations en cours avant de fermer le compte.'**
+  String get closeAccountBlocked;
+
+  /// No description provided for @closeAccountFailed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible de fermer le compte. Réessayez.'**
+  String get closeAccountFailed;
+
+  /// No description provided for @helpBody.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pour toute question sur une réservation, utilisez la conversation liée à celle-ci. N’envoyez jamais de code de livraison ou d’informations de paiement dans un message.'**
+  String get helpBody;
+
+  /// No description provided for @termsBody.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le document contractuel complet doit être validé et publié avant le lancement du service. Le parcours de réservation ne collecte actuellement aucun paiement.'**
+  String get termsBody;
+
+  /// No description provided for @privacyPolicyBody.
+  ///
+  /// In fr, this message translates to:
+  /// **'SafarBag utilise les données nécessaires au profil, aux trajets, aux réservations et à la sécurité. Les photos JPEG/PNG sont réencodées en carré 512 × 512 et leurs métadonnées sont supprimées. À la fermeture du compte, les identifiants sont effacés ou anonymisés ; les trajets, réservations, statuts et montants sont conservés sous forme anonymisée, les textes libres identifiants sont neutralisés et les contacts des récepteurs sont supprimés. Les litiges ouverts et les signalements non traités ne sont pas purgés. Après clôture du litige ou traitement du signalement, ils sont purgés après 365 jours (durée configurable par l’exploitant). La politique juridique complète doit être validée avant lancement.'**
+  String get privacyPolicyBody;
 }
 
 class _AppLocalizationsDelegate

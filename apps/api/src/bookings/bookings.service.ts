@@ -119,6 +119,15 @@ export class BookingsService {
     const now = new Date();
 
     return this.prisma.$transaction(async (transaction) => {
+      const activeSender = await transaction.$queryRaw<Array<{ id: string }>>`
+        SELECT id FROM users
+        WHERE id = ${senderId}::uuid AND deleted_at IS NULL
+        FOR SHARE
+      `;
+      if (activeSender.length !== 1) {
+        throw new ForbiddenException('The sender account is unavailable.');
+      }
+
       const lockedTrips = await transaction.$queryRaw<Array<{ id: string }>>`
         SELECT id
         FROM trips
@@ -249,6 +258,16 @@ export class BookingsService {
         });
         if (!initial) {
           throw new NotFoundException('Booking not found.');
+        }
+
+        const activeTraveler =
+          await transaction.$queryRaw<Array<{ id: string }>>`
+            SELECT id FROM users
+            WHERE id = ${travelerId}::uuid AND deleted_at IS NULL
+            FOR SHARE
+          `;
+        if (activeTraveler.length !== 1) {
+          throw new ForbiddenException('The traveler account is unavailable.');
         }
 
         await this.lockTrip(transaction, initial.tripId);
