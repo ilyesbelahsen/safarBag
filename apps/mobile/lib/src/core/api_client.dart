@@ -117,13 +117,15 @@ class ApiClient {
     }
   }
 
-  static bool _isPublicAuthPath(String path) =>
-      path.endsWith('/auth/otp/request') ||
-      path.endsWith('/auth/otp/verify') ||
-      path.endsWith('/auth/refresh') ||
-      path == 'auth/otp/request' ||
-      path == 'auth/otp/verify' ||
-      path == 'auth/refresh';
+  static bool _isPublicAuthPath(String path) => [
+    'auth/register/email-code/request',
+    'auth/register/email-code/verify',
+    'auth/register',
+    'auth/password/login',
+    'auth/password/reset/request',
+    'auth/password/reset',
+    'auth/refresh',
+  ].any((route) => path == route || path.endsWith('/$route'));
 
   static String _normalizeBaseUrl(String value) =>
       value.endsWith('/') ? value : '$value/';

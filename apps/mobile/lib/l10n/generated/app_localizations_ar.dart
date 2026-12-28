@@ -31,7 +31,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get close => 'إغلاق';
 
   @override
-  String get loginDescription => 'احصل على رمز لمرة واحدة للدخول إلى حسابك.';
+  String get loginDescription =>
+      'سجّل الدخول باستخدام بريدك الإلكتروني وكلمة المرور.';
 
   @override
   String get emailLabel => 'البريد الإلكتروني';
@@ -55,6 +56,132 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get changeEmail => 'تغيير البريد الإلكتروني';
+
+  @override
+  String get authContinueWithEmail => 'المتابعة باستخدام البريد الإلكتروني';
+
+  @override
+  String get authNotMember => 'لست عضوًا بعد؟ إنشاء حساب';
+
+  @override
+  String get authBack => 'رجوع';
+
+  @override
+  String get authNext => 'متابعة';
+
+  @override
+  String get authPasswordTitle => 'كلمة المرور';
+
+  @override
+  String get authPassword => 'كلمة المرور';
+
+  @override
+  String get authForgotPassword => 'نسيت كلمة المرور';
+
+  @override
+  String get authRegistrationTitle => 'إنشاء حساب';
+
+  @override
+  String authRegistrationProgress(int current, int total) {
+    return 'الخطوة $current من $total';
+  }
+
+  @override
+  String authRegistrationCodeSent(String email) {
+    return 'تم إرسال رمز التحقق إلى $email.';
+  }
+
+  @override
+  String get authVerifyEmail => 'التحقق من البريد';
+
+  @override
+  String get authRequestCode => 'إرسال الرمز';
+
+  @override
+  String get authNameTitle => 'ما اسمك؟';
+
+  @override
+  String get authFirstName => 'الاسم الأول';
+
+  @override
+  String get authLastName => 'اسم العائلة';
+
+  @override
+  String get authBirthDateTitle => 'ما تاريخ ميلادك؟';
+
+  @override
+  String get authBirthDate => 'تاريخ الميلاد (سنة-شهر-يوم)';
+
+  @override
+  String get authInvalidBirthDate => 'أدخل تاريخ ميلاد صالحًا.';
+
+  @override
+  String get authMinimumAge => 'يجب أن يكون عمرك 18 عامًا على الأقل.';
+
+  @override
+  String get authSalutationTitle => 'كيف تفضّل أن نخاطبك؟';
+
+  @override
+  String get authSalutation => 'اللقب';
+
+  @override
+  String get authMadame => 'السيدة';
+
+  @override
+  String get authMonsieur => 'السيد';
+
+  @override
+  String get authPreferNotToSay => 'أفضل عدم الإفصاح';
+
+  @override
+  String get authPasswordRules =>
+      'يجب أن تتكون كلمة المرور من 10 أحرف على الأقل.';
+
+  @override
+  String get authPhoneTitle => 'ما رقم هاتفك؟';
+
+  @override
+  String get authPhone => 'رقم الهاتف مع رمز الدولة';
+
+  @override
+  String get authInvalidPhone => 'أدخل رقمًا دوليًا صالحًا، مثل +33612345678.';
+
+  @override
+  String get authPhoneUnverified => 'سيظل هذا الرقم غير متحقق منه.';
+
+  @override
+  String get authRegister => 'إنشاء حسابي';
+
+  @override
+  String get authInvalidCredentials =>
+      'البريد الإلكتروني أو كلمة المرور غير صحيحة.';
+
+  @override
+  String get authResetPassword => 'كلمة المرور';
+
+  @override
+  String get authResetTitle => 'إعادة تعيين كلمة المرور';
+
+  @override
+  String get authResetRequest =>
+      'إذا كان هذا العنوان يستقبل البريد، فسيتم إرسال رمز إليه.';
+
+  @override
+  String authResetCodeSent(String email) {
+    return 'إذا كان هذا العنوان يستقبل البريد، فقد أُرسل رمز إلى $email.';
+  }
+
+  @override
+  String get authResetCode => 'رمز مكوّن من 6 أرقام';
+
+  @override
+  String get authNewPassword => 'كلمة المرور الجديدة';
+
+  @override
+  String get authResetSubmit => 'حفظ كلمة المرور';
+
+  @override
+  String get authResetSuccess => 'تم تحديث كلمة المرور. يمكنك تسجيل الدخول.';
 
   @override
   String get searchTitle => 'إلى أين تريد الذهاب؟';

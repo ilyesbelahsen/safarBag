@@ -6,7 +6,12 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { BookingStatus, Prisma, TripStatus, UserIdentityStatus } from '@prisma/client';
+import {
+  BookingStatus,
+  Prisma,
+  TripStatus,
+  UserIdentityStatus,
+} from '@prisma/client';
 import { createHmac } from 'node:crypto';
 import sharp, { type Metadata } from 'sharp';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -122,7 +127,9 @@ export class ProfileService {
     return this.getProfile(userId);
   }
 
-  async getPhoto(userId: string): Promise<{ bytes: Uint8Array; contentType: string }> {
+  async getPhoto(
+    userId: string,
+  ): Promise<{ bytes: Uint8Array; contentType: string }> {
     const photo = await this.prisma.user.findFirst({
       where: { id: userId, deletedAt: null },
       select: { profilePhoto: true, photoContentType: true },
@@ -171,10 +178,7 @@ export class ProfileService {
         }
 
         const relatedBookings = {
-          OR: [
-            { senderId: userId },
-            { trip: { is: { travelerId: userId } } },
-          ],
+          OR: [{ senderId: userId }, { trip: { is: { travelerId: userId } } }],
         } satisfies Prisma.BookingWhereInput;
         const inProgressBooking = await transaction.booking.findFirst({
           where: {
@@ -219,10 +223,7 @@ export class ProfileService {
         });
         await transaction.messageReport.updateMany({
           where: {
-            OR: [
-              { reporterId: userId },
-              { booking: { is: relatedBookings } },
-            ],
+            OR: [{ reporterId: userId }, { booking: { is: relatedBookings } }],
           },
           data: { comment: null },
         });
@@ -233,13 +234,23 @@ export class ProfileService {
           where: { booking: { is: relatedBookings } },
         });
         await transaction.emailOtp.deleteMany({ where: { emailKey } });
+        await transaction.emailVerificationChallenge.deleteMany({
+          where: { emailKey },
+        });
         await transaction.otpSendEvent.deleteMany({ where: { emailKey } });
+        await transaction.authLoginAttempt.deleteMany({ where: { emailKey } });
         await transaction.refreshToken.deleteMany({ where: { userId } });
         await transaction.user.update({
           where: { id: userId },
           data: {
             email: null,
             name: null,
+            firstName: null,
+            lastName: null,
+            birthDate: null,
+            salutation: null,
+            passwordHash: null,
+            emailVerifiedAt: null,
             phone: null,
             postalAddress: null,
             description: null,
@@ -269,6 +280,7 @@ export class ProfileService {
         postalAddress: true,
         description: true,
         identityStatus: true,
+        emailVerifiedAt: true,
         photoContentType: true,
         emailProductUpdates: true,
         emailPromotions: true,
@@ -287,7 +299,7 @@ export class ProfileService {
     });
     return {
       ...user,
-      emailVerified: true,
+      emailVerified: user.emailVerifiedAt !== null,
       phoneVerified: false,
       profilePhotoAvailable: user.photoContentType !== null,
       savingsAvailable: false,

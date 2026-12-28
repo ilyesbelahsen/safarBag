@@ -1,5 +1,6 @@
 import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { EmailOtpPurpose } from '@prisma/client';
 import nodemailer from 'nodemailer';
 import { OtpEmailService } from './otp-email.service.js';
 
@@ -8,20 +9,40 @@ describe('OtpEmailService', () => {
     vi.restoreAllMocks();
   });
 
-  it('prints the one-time code only outside production', async () => {
+  it('prints the one-time code only in development', async () => {
     const log = vi.spyOn(Logger.prototype, 'log').mockImplementation(() => {});
     const service = new OtpEmailService(
       new ConfigService({ NODE_ENV: 'development' }),
     );
 
-    await service.sendLoginCode('person@example.com', '012345');
+    await service.sendVerificationCode(
+      'person@example.com',
+      '012345',
+      EmailOtpPurpose.REGISTRATION,
+    );
 
     expect(log).toHaveBeenCalledWith(
-      'Development-only login code for person@example.com: 012345',
+      'Development-only registration code for person@example.com: 012345',
     );
   });
 
-  it('sends the code over SMTP without logging it in production', async () => {
+  it('does not log one-time codes in test environments', async () => {
+    const log = vi.spyOn(Logger.prototype, 'log').mockImplementation(() => {});
+    const service = new OtpEmailService(
+      new ConfigService({ NODE_ENV: 'test' }),
+    );
+
+    await expect(
+      service.sendVerificationCode(
+        'person@example.com',
+        '012345',
+        EmailOtpPurpose.PASSWORD_RESET,
+      ),
+    ).rejects.toThrow('E-mail delivery is not configured');
+    expect(log).not.toHaveBeenCalled();
+  });
+
+  it('sends the purpose-specific code over SMTP without logging it', async () => {
     const log = vi.spyOn(Logger.prototype, 'log').mockImplementation(() => {});
     const transport = nodemailer.createTransport({
       streamTransport: true,
@@ -43,7 +64,11 @@ describe('OtpEmailService', () => {
       }),
     );
 
-    await service.sendLoginCode('person@example.com', '012345');
+    await service.sendVerificationCode(
+      'person@example.com',
+      '012345',
+      EmailOtpPurpose.PASSWORD_RESET,
+    );
 
     expect(createTransport).toHaveBeenCalledWith({
       host: 'smtp.example.com',
@@ -55,8 +80,8 @@ describe('OtpEmailService', () => {
     expect(sendMail).toHaveBeenCalledWith({
       from: 'no-reply@example.com',
       to: 'person@example.com',
-      subject: 'Votre code de connexion SafarBag',
-      text: 'Votre code de connexion SafarBag est 012345. Il expire dans 10 minutes.',
+      subject: 'Réinitialisez votre mot de passe SafarBag',
+      text: 'Votre code de réinitialisation SafarBag est 012345. Il expire dans 10 minutes. Si vous n’avez pas demandé ce code, ignorez ce message.',
     });
     expect(log).not.toHaveBeenCalled();
   });

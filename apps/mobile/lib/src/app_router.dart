@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/generated/app_localizations.dart';
 import 'auth/auth_controller.dart';
 import 'auth/login_prompt.dart';
+import 'auth/password_reset_screen.dart';
 import 'bookings/booking_request_screen.dart';
 import 'messages/booking_conversation_screen.dart';
 import 'messages/messages_screen.dart';
@@ -132,6 +133,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             path: '/profile/communication',
             name: 'profileCommunication',
             builder: (context, state) => const CommunicationPreferencesScreen(),
+          ),
+          GoRoute(
+            path: '/profile/password',
+            name: 'profilePassword',
+            builder: (context, state) => const PasswordResetScreen(),
           ),
         ],
       ),

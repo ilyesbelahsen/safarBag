@@ -6,12 +6,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { AppModule } from '../src/app.module.js';
 import { ProfileRetentionService } from '../src/auth/profile-retention.service.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
-import {
-  createHash,
-  createHmac,
-  randomBytes,
-  randomUUID,
-} from 'node:crypto';
+import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto';
 import sharp from 'sharp';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
@@ -22,6 +17,7 @@ describe('Profile and account lifecycle (PostgreSQL)', () => {
   let userId: string;
   let senderId: string;
   let email: string;
+  let profileEmailKey: string;
   let accessToken: string;
   const tripIds: string[] = [];
   const bookingIds: string[] = [];
@@ -51,8 +47,20 @@ describe('Profile and account lifecycle (PostgreSQL)', () => {
     prisma = app.get(PrismaService);
 
     email = `profile-${randomUUID()}@example.com`;
+    profileEmailKey = createHmac('sha256', process.env.AUTH_HASH_SECRET!)
+      .update(`email:${email}`)
+      .digest('hex');
     const user = await prisma.user.create({
-      data: { email, identityStatus: 'VERIFIED' },
+      data: {
+        email,
+        firstName: 'Profile',
+        lastName: 'User',
+        birthDate: new Date('1990-01-01T00:00:00.000Z'),
+        salutation: 'MADAME',
+        passwordHash: 'sensitive-password-hash',
+        emailVerifiedAt: new Date(),
+        identityStatus: 'VERIFIED',
+      },
       select: { id: true },
     });
     userId = user.id;
@@ -91,6 +99,18 @@ describe('Profile and account lifecycle (PostgreSQL)', () => {
           where: { id: { in: bookingIds } },
         });
         await transaction.trip.deleteMany({ where: { id: { in: tripIds } } });
+        await transaction.emailOtp.deleteMany({
+          where: { emailKey: profileEmailKey },
+        });
+        await transaction.emailVerificationChallenge.deleteMany({
+          where: { emailKey: profileEmailKey },
+        });
+        await transaction.otpSendEvent.deleteMany({
+          where: { emailKey: profileEmailKey },
+        });
+        await transaction.authLoginAttempt.deleteMany({
+          where: { emailKey: profileEmailKey },
+        });
         await transaction.user.deleteMany({
           where: { id: { in: [userId, senderId].filter(Boolean) } },
         });
@@ -148,9 +168,7 @@ describe('Profile and account lifecycle (PostgreSQL)', () => {
       throw new Error('The profile integration test app was not initialized.');
     }
 
-    await request(http)
-      .get('/api/v1/me/photo')
-      .expect(401);
+    await request(http).get('/api/v1/me/photo').expect(401);
     await request(http)
       .get('/api/v1/me')
       .set('Authorization', `Bearer ${accessToken}`)
@@ -209,7 +227,10 @@ describe('Profile and account lifecycle (PostgreSQL)', () => {
     await request(http)
       .post('/api/v1/me/photo')
       .set('Authorization', `Bearer ${accessToken}`)
-      .attach('photo', png, { filename: 'avatar.png', contentType: 'image/png' })
+      .attach('photo', png, {
+        filename: 'avatar.png',
+        contentType: 'image/png',
+      })
       .expect(201)
       .expect(({ body }) => {
         expect(body.profilePhotoAvailable).toBe(true);
@@ -359,9 +380,7 @@ describe('Profile and account lifecycle (PostgreSQL)', () => {
         },
       ],
     });
-    const emailKey = createHmac('sha256', process.env.AUTH_HASH_SECRET!)
-      .update(`email:${email}`)
-      .digest('hex');
+    const emailKey = profileEmailKey;
     await database.emailOtp.create({
       data: {
         emailKey,
@@ -371,6 +390,16 @@ describe('Profile and account lifecycle (PostgreSQL)', () => {
     });
     await database.otpSendEvent.create({
       data: { emailKey, ipKey: 'b'.repeat(64) },
+    });
+    await database.emailVerificationChallenge.create({
+      data: {
+        emailKey,
+        tokenHash: 'c'.repeat(64),
+        expiresAt: new Date(Date.now() + 10 * 60 * 1_000),
+      },
+    });
+    await database.authLoginAttempt.create({
+      data: { emailKey, ipKey: 'd'.repeat(64) },
     });
     const refreshToken = randomBytes(32).toString('base64url');
     await database.refreshToken.create({
@@ -407,6 +436,12 @@ describe('Profile and account lifecycle (PostgreSQL)', () => {
     expect(anonymized).toMatchObject({
       email: null,
       name: null,
+      firstName: null,
+      lastName: null,
+      birthDate: null,
+      salutation: null,
+      passwordHash: null,
+      emailVerifiedAt: null,
       phone: null,
       postalAddress: null,
       description: null,
@@ -465,7 +500,13 @@ describe('Profile and account lifecycle (PostgreSQL)', () => {
       }),
     ).toEqual({ comment: null, handledAt: null });
     expect(await database.emailOtp.count({ where: { emailKey } })).toBe(0);
+    expect(
+      await database.emailVerificationChallenge.count({ where: { emailKey } }),
+    ).toBe(0);
     expect(await database.otpSendEvent.count({ where: { emailKey } })).toBe(0);
+    expect(await database.authLoginAttempt.count({ where: { emailKey } })).toBe(
+      0,
+    );
     expect(await database.refreshToken.count({ where: { userId } })).toBe(0);
     await request(http)
       .get('/api/v1/me')

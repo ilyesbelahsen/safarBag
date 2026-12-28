@@ -75,7 +75,7 @@ void main() {
 
     await tester.tap(find.text('Vos trajets'));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('login-email')), findsOneWidget);
+    expect(find.byKey(const Key('login-continue-email')), findsOneWidget);
     await tester.tap(find.byKey(const Key('close-login')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('departure-city')), findsOneWidget);
@@ -83,7 +83,7 @@ void main() {
 
     await tester.tap(find.text('Messages'));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('login-email')), findsOneWidget);
+    expect(find.byKey(const Key('login-continue-email')), findsOneWidget);
     await tester.tap(find.byKey(const Key('close-login')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('departure-city')), findsOneWidget);
@@ -110,6 +110,7 @@ void main() {
     await tester.tap(find.byKey(const Key('profile-account-tab')));
     await tester.pumpAndSettle();
     expect(find.text('قريبًا'), findsWidgets);
+    expect(find.byKey(const Key('profile-password')), findsOneWidget);
     expect(find.byKey(const Key('sign-out')), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('sign-out')));
@@ -176,7 +177,7 @@ void main() {
 
     await tester.tap(find.text('Messages'));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('login-email')), findsOneWidget);
+    expect(find.byKey(const Key('login-continue-email')), findsOneWidget);
     await _completeSignIn(tester);
     await tester.pumpAndSettle();
 
@@ -188,7 +189,7 @@ void main() {
     );
   });
 
-  testWidgets('login requests an email code', (tester) async {
+  testWidgets('login asks for an email and then a password', (tester) async {
     final repository = _FakeAuthRepository();
     await tester.pumpWidget(
       ProviderScope(
@@ -200,6 +201,8 @@ void main() {
       ),
     );
 
+    await tester.tap(find.byKey(const Key('login-continue-email')));
+    await tester.pumpAndSettle();
     await tester.enterText(
       find.byKey(const Key('login-email')),
       'test@example.com',
@@ -207,8 +210,102 @@ void main() {
     await tester.tap(find.byKey(const Key('login-submit')));
     await tester.pumpAndSettle();
 
-    expect(repository.requestedEmail, 'test@example.com');
-    expect(find.byKey(const Key('login-code')), findsOneWidget);
+    expect(find.byKey(const Key('login-password')), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const Key('login-password')),
+      'test-password123',
+    );
+    await tester.tap(find.byKey(const Key('login-submit')));
+    await tester.pumpAndSettle();
+
+    expect(repository.signedInEmail, 'test@example.com');
+    expect(repository.signedInPassword, 'test-password123');
+  });
+
+  testWidgets('registration verifies email and preserves prior steps', (
+    tester,
+  ) async {
+    _setTallViewport(tester);
+    final repository = _FakeAuthRepository();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authControllerProvider.overrideWith(_SignedOutController.new),
+          authRepositoryProvider.overrideWithValue(repository),
+        ],
+        child: _localizedApp(const LoginScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('login-open-registration')));
+    await tester.pumpAndSettle();
+    expect(find.text('Étape 1 sur 6'), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const Key('login-email')),
+      'new@example.com',
+    );
+    await tester.tap(find.byKey(const Key('login-submit')));
+    await tester.pumpAndSettle();
+    expect(repository.requestedEmail, 'new@example.com');
+    await tester.enterText(
+      find.byKey(const Key('registration-code')),
+      '123456',
+    );
+    await tester.tap(find.byKey(const Key('login-submit')));
+    await tester.pumpAndSettle();
+    expect(find.text('Étape 2 sur 6'), findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(const Key('registration-first-name')),
+      'New',
+    );
+    await tester.enterText(
+      find.byKey(const Key('registration-last-name')),
+      'Member',
+    );
+    await tester.tap(find.byKey(const Key('login-submit')));
+    await tester.pumpAndSettle();
+    expect(find.text('Étape 3 sur 6'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('login-back')));
+    await tester.pumpAndSettle();
+    expect(find.text('Étape 2 sur 6'), findsOneWidget);
+    expect(
+      tester
+          .widget<TextFormField>(
+            find.byKey(const Key('registration-first-name')),
+          )
+          .controller!
+          .text,
+      'New',
+    );
+    await tester.tap(find.byKey(const Key('login-submit')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('registration-birth-date')),
+      '2000-01-01',
+    );
+    await tester.tap(find.byKey(const Key('login-submit')));
+    await tester.pumpAndSettle();
+    expect(find.text('Étape 4 sur 6'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('login-submit')));
+    await tester.pumpAndSettle();
+    expect(find.text('Étape 5 sur 6'), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const Key('login-password')),
+      'secure-password-123',
+    );
+    await tester.tap(find.byKey(const Key('login-submit')));
+    await tester.pumpAndSettle();
+    expect(find.text('Étape 6 sur 6'), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const Key('registration-phone')),
+      '+33612345678',
+    );
+    await tester.tap(find.byKey(const Key('login-submit')));
+    await tester.pumpAndSettle();
+    expect(repository.registeredEmail, 'new@example.com');
+    expect(repository.registeredPhone, '+33612345678');
   });
 
   testWidgets('publish wizard validates city uniqueness and advances by step', (
@@ -315,7 +412,7 @@ void main() {
 
       await tester.tap(find.byKey(const Key('publish-trip-submit')));
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('login-email')), findsOneWidget);
+      expect(find.byKey(const Key('login-continue-email')), findsOneWidget);
       await _completeSignIn(tester);
       await tester.pumpAndSettle();
       expect(tripsRepository.createdDrafts, isEmpty);
@@ -529,7 +626,7 @@ void main() {
       await tester.tap(find.byKey(const Key('booking-submit')));
       await tester.pumpAndSettle();
 
-      expect(find.byKey(const Key('login-email')), findsOneWidget);
+      expect(find.byKey(const Key('login-continue-email')), findsOneWidget);
       await _completeSignIn(tester);
       expect(bookingsRepository.requestedDrafts, isEmpty);
       expect(
@@ -1200,13 +1297,21 @@ void _setTallViewport(WidgetTester tester) {
 }
 
 Future<void> _completeSignIn(WidgetTester tester) async {
+  final emailContinue = find.byKey(const Key('login-continue-email'));
+  if (emailContinue.evaluate().isNotEmpty) {
+    await tester.tap(emailContinue);
+    await tester.pumpAndSettle();
+  }
   await tester.enterText(
     find.byKey(const Key('login-email')),
     'test@example.com',
   );
   await tester.tap(find.byKey(const Key('login-submit')));
   await tester.pumpAndSettle();
-  await tester.enterText(find.byKey(const Key('login-code')), '123456');
+  await tester.enterText(
+    find.byKey(const Key('login-password')),
+    'test-password123',
+  );
   await tester.tap(find.byKey(const Key('login-submit')));
   await tester.pumpAndSettle();
 }
@@ -1307,7 +1412,7 @@ class _SignInController extends AuthController {
   Future<UserProfile?> build() async => null;
 
   @override
-  Future<void> signIn(String email, String code) async {
+  Future<void> signIn(String email, String password) async {
     state = AsyncData(user);
   }
 
@@ -1439,15 +1544,53 @@ class _FakeTripsRepository implements TripsRepository {
 
 class _FakeAuthRepository implements AuthRepository {
   String? requestedEmail;
+  String? signedInEmail;
+  String? signedInPassword;
+  String? registeredEmail;
+  String? registeredPhone;
 
   @override
   Future<UserProfile> currentProfile() async => _profile;
 
   @override
-  Future<void> requestCode(String email) async {
+  Future<void> requestRegistrationCode(String email) async {
     requestedEmail = email;
   }
 
   @override
-  Future<UserProfile> signIn(String email, String code) async => _profile;
+  Future<String> verifyRegistrationCode(String email, String code) async =>
+      'registration-verification-token';
+
+  @override
+  Future<UserProfile> register({
+    required String email,
+    required String verificationToken,
+    required String firstName,
+    required String lastName,
+    required String birthDate,
+    required String salutation,
+    required String password,
+    required String phone,
+  }) async {
+    registeredEmail = email;
+    registeredPhone = phone;
+    return _profile;
+  }
+
+  @override
+  Future<UserProfile> signIn(String email, String password) async {
+    signedInEmail = email;
+    signedInPassword = password;
+    return _profile;
+  }
+
+  @override
+  Future<void> requestPasswordReset(String email) async {}
+
+  @override
+  Future<void> resetPassword(
+    String email,
+    String code,
+    String password,
+  ) async {}
 }

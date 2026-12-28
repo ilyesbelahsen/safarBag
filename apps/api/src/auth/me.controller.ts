@@ -52,6 +52,7 @@ export class MeController {
         emailPromotions: true,
         deletedAt: true,
         identityStatus: true,
+        emailVerifiedAt: true,
         createdAt: true,
       },
     });
@@ -70,7 +71,7 @@ export class MeController {
       postalAddress: user.postalAddress,
       description: user.description,
       identityStatus: user.identityStatus,
-      emailVerified: true,
+      emailVerified: user.emailVerifiedAt !== null,
       phoneVerified: false,
       profilePhotoAvailable: user.photoContentType !== null,
       emailProductUpdates: user.emailProductUpdates,

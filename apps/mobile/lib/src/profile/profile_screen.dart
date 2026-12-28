@@ -238,6 +238,13 @@ class _AccountProfileTab extends ConsumerWidget {
                 onTap: () => context.push('/profile/communication'),
               ),
               ListTile(
+                key: const Key('profile-password'),
+                leading: const Icon(Icons.lock_outline),
+                title: Text(strings.authResetPassword),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push('/profile/password'),
+              ),
+              ListTile(
                 leading: const Icon(Icons.palette_outlined),
                 title: Text(strings.theme),
                 subtitle: Text(_themeLabel(strings, themeMode)),

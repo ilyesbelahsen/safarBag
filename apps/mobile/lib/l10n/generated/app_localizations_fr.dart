@@ -32,7 +32,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get loginDescription =>
-      'Recevez un code à usage unique pour accéder à votre compte.';
+      'Connectez-vous avec votre adresse e-mail et votre mot de passe.';
 
   @override
   String get emailLabel => 'Adresse e-mail';
@@ -56,6 +56,134 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get changeEmail => 'Modifier l’adresse e-mail';
+
+  @override
+  String get authContinueWithEmail => 'Continuer avec une adresse e-mail';
+
+  @override
+  String get authNotMember => 'Pas encore membre ? Inscription';
+
+  @override
+  String get authBack => 'Retour';
+
+  @override
+  String get authNext => 'Continuer';
+
+  @override
+  String get authPasswordTitle => 'Mot de passe';
+
+  @override
+  String get authPassword => 'Mot de passe';
+
+  @override
+  String get authForgotPassword => 'Mot de passe oublié';
+
+  @override
+  String get authRegistrationTitle => 'Créer un compte';
+
+  @override
+  String authRegistrationProgress(int current, int total) {
+    return 'Étape $current sur $total';
+  }
+
+  @override
+  String authRegistrationCodeSent(String email) {
+    return 'Un code de vérification a été envoyé à $email.';
+  }
+
+  @override
+  String get authVerifyEmail => 'Vérifier l’adresse';
+
+  @override
+  String get authRequestCode => 'Envoyer le code';
+
+  @override
+  String get authNameTitle => 'Comment vous appelez-vous ?';
+
+  @override
+  String get authFirstName => 'Prénom';
+
+  @override
+  String get authLastName => 'Nom';
+
+  @override
+  String get authBirthDateTitle => 'Quelle est votre date de naissance ?';
+
+  @override
+  String get authBirthDate => 'Date de naissance (AAAA-MM-JJ)';
+
+  @override
+  String get authInvalidBirthDate => 'Saisissez une date de naissance valide.';
+
+  @override
+  String get authMinimumAge => 'Vous devez avoir au moins 18 ans.';
+
+  @override
+  String get authSalutationTitle => 'Comment souhaitez-vous être appelé(e) ?';
+
+  @override
+  String get authSalutation => 'Civilité';
+
+  @override
+  String get authMadame => 'Madame';
+
+  @override
+  String get authMonsieur => 'Monsieur';
+
+  @override
+  String get authPreferNotToSay => 'Je préfère ne pas le dire';
+
+  @override
+  String get authPasswordRules =>
+      'Le mot de passe doit contenir au moins 10 caractères.';
+
+  @override
+  String get authPhoneTitle => 'Quel est votre numéro de téléphone ?';
+
+  @override
+  String get authPhone => 'Numéro de téléphone avec indicatif';
+
+  @override
+  String get authInvalidPhone =>
+      'Saisissez un numéro international valide, par exemple +33612345678.';
+
+  @override
+  String get authPhoneUnverified => 'Ce numéro reste non vérifié.';
+
+  @override
+  String get authRegister => 'Créer mon compte';
+
+  @override
+  String get authInvalidCredentials =>
+      'L’adresse e-mail ou le mot de passe est incorrect.';
+
+  @override
+  String get authResetPassword => 'Mot de passe';
+
+  @override
+  String get authResetTitle => 'Réinitialiser le mot de passe';
+
+  @override
+  String get authResetRequest =>
+      'Si cette adresse peut recevoir des e-mails, un code lui sera envoyé.';
+
+  @override
+  String authResetCodeSent(String email) {
+    return 'Si cette adresse peut recevoir des e-mails, un code a été envoyé à $email.';
+  }
+
+  @override
+  String get authResetCode => 'Code à 6 chiffres';
+
+  @override
+  String get authNewPassword => 'Nouveau mot de passe';
+
+  @override
+  String get authResetSubmit => 'Enregistrer le mot de passe';
+
+  @override
+  String get authResetSuccess =>
+      'Votre mot de passe a été mis à jour. Vous pouvez vous connecter.';
 
   @override
   String get searchTitle => 'Où souhaitez-vous aller ?';

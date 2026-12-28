@@ -140,7 +140,7 @@ abstract class AppLocalizations {
   /// No description provided for @loginDescription.
   ///
   /// In fr, this message translates to:
-  /// **'Recevez un code à usage unique pour accéder à votre compte.'**
+  /// **'Connectez-vous avec votre adresse e-mail et votre mot de passe.'**
   String get loginDescription;
 
   /// No description provided for @emailLabel.
@@ -184,6 +184,240 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Modifier l’adresse e-mail'**
   String get changeEmail;
+
+  /// No description provided for @authContinueWithEmail.
+  ///
+  /// In fr, this message translates to:
+  /// **'Continuer avec une adresse e-mail'**
+  String get authContinueWithEmail;
+
+  /// No description provided for @authNotMember.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pas encore membre ? Inscription'**
+  String get authNotMember;
+
+  /// No description provided for @authBack.
+  ///
+  /// In fr, this message translates to:
+  /// **'Retour'**
+  String get authBack;
+
+  /// No description provided for @authNext.
+  ///
+  /// In fr, this message translates to:
+  /// **'Continuer'**
+  String get authNext;
+
+  /// No description provided for @authPasswordTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mot de passe'**
+  String get authPasswordTitle;
+
+  /// No description provided for @authPassword.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mot de passe'**
+  String get authPassword;
+
+  /// No description provided for @authForgotPassword.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mot de passe oublié'**
+  String get authForgotPassword;
+
+  /// No description provided for @authRegistrationTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Créer un compte'**
+  String get authRegistrationTitle;
+
+  /// No description provided for @authRegistrationProgress.
+  ///
+  /// In fr, this message translates to:
+  /// **'Étape {current} sur {total}'**
+  String authRegistrationProgress(int current, int total);
+
+  /// No description provided for @authRegistrationCodeSent.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un code de vérification a été envoyé à {email}.'**
+  String authRegistrationCodeSent(String email);
+
+  /// No description provided for @authVerifyEmail.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vérifier l’adresse'**
+  String get authVerifyEmail;
+
+  /// No description provided for @authRequestCode.
+  ///
+  /// In fr, this message translates to:
+  /// **'Envoyer le code'**
+  String get authRequestCode;
+
+  /// No description provided for @authNameTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Comment vous appelez-vous ?'**
+  String get authNameTitle;
+
+  /// No description provided for @authFirstName.
+  ///
+  /// In fr, this message translates to:
+  /// **'Prénom'**
+  String get authFirstName;
+
+  /// No description provided for @authLastName.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nom'**
+  String get authLastName;
+
+  /// No description provided for @authBirthDateTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Quelle est votre date de naissance ?'**
+  String get authBirthDateTitle;
+
+  /// No description provided for @authBirthDate.
+  ///
+  /// In fr, this message translates to:
+  /// **'Date de naissance (AAAA-MM-JJ)'**
+  String get authBirthDate;
+
+  /// No description provided for @authInvalidBirthDate.
+  ///
+  /// In fr, this message translates to:
+  /// **'Saisissez une date de naissance valide.'**
+  String get authInvalidBirthDate;
+
+  /// No description provided for @authMinimumAge.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous devez avoir au moins 18 ans.'**
+  String get authMinimumAge;
+
+  /// No description provided for @authSalutationTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Comment souhaitez-vous être appelé(e) ?'**
+  String get authSalutationTitle;
+
+  /// No description provided for @authSalutation.
+  ///
+  /// In fr, this message translates to:
+  /// **'Civilité'**
+  String get authSalutation;
+
+  /// No description provided for @authMadame.
+  ///
+  /// In fr, this message translates to:
+  /// **'Madame'**
+  String get authMadame;
+
+  /// No description provided for @authMonsieur.
+  ///
+  /// In fr, this message translates to:
+  /// **'Monsieur'**
+  String get authMonsieur;
+
+  /// No description provided for @authPreferNotToSay.
+  ///
+  /// In fr, this message translates to:
+  /// **'Je préfère ne pas le dire'**
+  String get authPreferNotToSay;
+
+  /// No description provided for @authPasswordRules.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le mot de passe doit contenir au moins 10 caractères.'**
+  String get authPasswordRules;
+
+  /// No description provided for @authPhoneTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Quel est votre numéro de téléphone ?'**
+  String get authPhoneTitle;
+
+  /// No description provided for @authPhone.
+  ///
+  /// In fr, this message translates to:
+  /// **'Numéro de téléphone avec indicatif'**
+  String get authPhone;
+
+  /// No description provided for @authInvalidPhone.
+  ///
+  /// In fr, this message translates to:
+  /// **'Saisissez un numéro international valide, par exemple +33612345678.'**
+  String get authInvalidPhone;
+
+  /// No description provided for @authPhoneUnverified.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce numéro reste non vérifié.'**
+  String get authPhoneUnverified;
+
+  /// No description provided for @authRegister.
+  ///
+  /// In fr, this message translates to:
+  /// **'Créer mon compte'**
+  String get authRegister;
+
+  /// No description provided for @authInvalidCredentials.
+  ///
+  /// In fr, this message translates to:
+  /// **'L’adresse e-mail ou le mot de passe est incorrect.'**
+  String get authInvalidCredentials;
+
+  /// No description provided for @authResetPassword.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mot de passe'**
+  String get authResetPassword;
+
+  /// No description provided for @authResetTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Réinitialiser le mot de passe'**
+  String get authResetTitle;
+
+  /// No description provided for @authResetRequest.
+  ///
+  /// In fr, this message translates to:
+  /// **'Si cette adresse peut recevoir des e-mails, un code lui sera envoyé.'**
+  String get authResetRequest;
+
+  /// No description provided for @authResetCodeSent.
+  ///
+  /// In fr, this message translates to:
+  /// **'Si cette adresse peut recevoir des e-mails, un code a été envoyé à {email}.'**
+  String authResetCodeSent(String email);
+
+  /// No description provided for @authResetCode.
+  ///
+  /// In fr, this message translates to:
+  /// **'Code à 6 chiffres'**
+  String get authResetCode;
+
+  /// No description provided for @authNewPassword.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouveau mot de passe'**
+  String get authNewPassword;
+
+  /// No description provided for @authResetSubmit.
+  ///
+  /// In fr, this message translates to:
+  /// **'Enregistrer le mot de passe'**
+  String get authResetSubmit;
+
+  /// No description provided for @authResetSuccess.
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre mot de passe a été mis à jour. Vous pouvez vous connecter.'**
+  String get authResetSuccess;
 
   /// No description provided for @searchTitle.
   ///

@@ -7,7 +7,7 @@ class UserProfile {
     this.phone,
     this.postalAddress,
     this.description,
-    this.emailVerified = true,
+    this.emailVerified = false,
     this.phoneVerified = false,
     this.profilePhotoAvailable = false,
     this.emailProductUpdates = false,
@@ -50,7 +50,7 @@ class UserProfile {
       phone: _optionalString(json, 'phone'),
       postalAddress: _optionalString(json, 'postalAddress'),
       description: _optionalString(json, 'description'),
-      emailVerified: _optionalBool(json, 'emailVerified', fallback: true),
+      emailVerified: _optionalBool(json, 'emailVerified', fallback: false),
       phoneVerified: _optionalBool(json, 'phoneVerified', fallback: false),
       profilePhotoAvailable: _optionalBool(
         json,

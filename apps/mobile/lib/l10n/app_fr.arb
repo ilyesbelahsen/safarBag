@@ -7,7 +7,7 @@
   "navMessages": "Messages",
   "loginTitle": "Connectez-vous par e-mail",
   "close": "Fermer",
-  "loginDescription": "Recevez un code à usage unique pour accéder à votre compte.",
+  "loginDescription": "Connectez-vous avec votre adresse e-mail et votre mot de passe.",
   "emailLabel": "Adresse e-mail",
   "emailRequired": "Saisissez une adresse e-mail valide.",
   "sendCode": "Envoyer le code",
@@ -22,6 +22,61 @@
   "codeLabel": "Code à 6 chiffres",
   "verifyCode": "Se connecter",
   "changeEmail": "Modifier l’adresse e-mail",
+  "authContinueWithEmail": "Continuer avec une adresse e-mail",
+  "authNotMember": "Pas encore membre ? Inscription",
+  "authBack": "Retour",
+  "authNext": "Continuer",
+  "authPasswordTitle": "Mot de passe",
+  "authPassword": "Mot de passe",
+  "authForgotPassword": "Mot de passe oublié",
+  "authRegistrationTitle": "Créer un compte",
+  "authRegistrationProgress": "Étape {current} sur {total}",
+  "@authRegistrationProgress": {
+    "placeholders": {
+      "current": {"type": "int"},
+      "total": {"type": "int"}
+    }
+  },
+  "authRegistrationCodeSent": "Un code de vérification a été envoyé à {email}.",
+  "@authRegistrationCodeSent": {
+    "placeholders": {
+      "email": {"type": "String"}
+    }
+  },
+  "authVerifyEmail": "Vérifier l’adresse",
+  "authRequestCode": "Envoyer le code",
+  "authNameTitle": "Comment vous appelez-vous ?",
+  "authFirstName": "Prénom",
+  "authLastName": "Nom",
+  "authBirthDateTitle": "Quelle est votre date de naissance ?",
+  "authBirthDate": "Date de naissance (AAAA-MM-JJ)",
+  "authInvalidBirthDate": "Saisissez une date de naissance valide.",
+  "authMinimumAge": "Vous devez avoir au moins 18 ans.",
+  "authSalutationTitle": "Comment souhaitez-vous être appelé(e) ?",
+  "authSalutation": "Civilité",
+  "authMadame": "Madame",
+  "authMonsieur": "Monsieur",
+  "authPreferNotToSay": "Je préfère ne pas le dire",
+  "authPasswordRules": "Le mot de passe doit contenir au moins 10 caractères.",
+  "authPhoneTitle": "Quel est votre numéro de téléphone ?",
+  "authPhone": "Numéro de téléphone avec indicatif",
+  "authInvalidPhone": "Saisissez un numéro international valide, par exemple +33612345678.",
+  "authPhoneUnverified": "Ce numéro reste non vérifié.",
+  "authRegister": "Créer mon compte",
+  "authInvalidCredentials": "L’adresse e-mail ou le mot de passe est incorrect.",
+  "authResetPassword": "Mot de passe",
+  "authResetTitle": "Réinitialiser le mot de passe",
+  "authResetRequest": "Si cette adresse peut recevoir des e-mails, un code lui sera envoyé.",
+  "authResetCodeSent": "Si cette adresse peut recevoir des e-mails, un code a été envoyé à {email}.",
+  "@authResetCodeSent": {
+    "placeholders": {
+      "email": {"type": "String"}
+    }
+  },
+  "authResetCode": "Code à 6 chiffres",
+  "authNewPassword": "Nouveau mot de passe",
+  "authResetSubmit": "Enregistrer le mot de passe",
+  "authResetSuccess": "Votre mot de passe a été mis à jour. Vous pouvez vous connecter.",
   "searchTitle": "Où souhaitez-vous aller ?",
   "departureCity": "Ville de départ",
   "arrivalCity": "Ville d’arrivée",
