@@ -17,6 +17,7 @@ import 'trips/city_picker_screen.dart';
 import 'trips/home_screen.dart';
 import 'trips/my_trips_screen.dart';
 import 'trips/publish_trip_screen.dart';
+import 'trips/public_traveler_screen.dart';
 import 'trips/search_results_screen.dart';
 import 'trips/trip_detail_screen.dart';
 import 'trips/trip_date_picker_screen.dart';
@@ -58,6 +59,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           initialDate: DateTime.tryParse(
             state.uri.queryParameters['initial'] ?? '',
           ),
+          allowPreviousDay:
+              state.uri.queryParameters['allowPreviousDay'] == 'true',
         ),
       ),
       ShellRoute(
@@ -67,7 +70,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/home',
             name: 'home',
-            builder: (context, state) => const HomeScreen(),
+            builder: (context, state) => HomeScreen(
+              initialQuery: state.uri.queryParameters['originCityId'] == null
+                  ? null
+                  : TripSearchQuery.fromRoute(state.uri.queryParameters),
+            ),
           ),
           GoRoute(
             path: '/search-results',
@@ -108,10 +115,17 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             builder: (context, state) => const MessagesScreen(),
           ),
           GoRoute(
-            path: '/messages/:bookingId',
-            name: 'bookingConversation',
+            path: '/messages/:conversationId',
+            name: 'conversation',
             builder: (context, state) => BookingConversationScreen(
-              bookingId: state.pathParameters['bookingId']!,
+              conversationId: state.pathParameters['conversationId']!,
+            ),
+          ),
+          GoRoute(
+            path: '/travelers/:travelerId',
+            name: 'publicTraveler',
+            builder: (context, state) => PublicTravelerScreen(
+              travelerId: state.pathParameters['travelerId']!,
             ),
           ),
           GoRoute(

@@ -265,9 +265,10 @@ class _MyTripCardState extends ConsumerState<_MyTripCard> {
     final cityCatalog = ref.watch(geoCityCatalogProvider).value;
     final languageCode = Localizations.localeOf(context).languageCode;
     final locale = Localizations.localeOf(context).toLanguageTag();
-    final departure = DateFormat.yMMMd(locale)
-        .add_jm()
-        .format(trip.departureAt.toLocal());
+    final localDeparture = trip.departureLocalAt;
+    final departure = localDeparture == null
+        ? strings.notSpecified
+        : DateFormat.yMMMd(locale).add_jm().format(localDeparture);
     final status = switch (trip.status) {
       'PUBLISHED' => strings.tripStatusPublished,
       'CANCELLED' => strings.tripStatusCancelled,

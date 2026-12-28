@@ -77,14 +77,19 @@ describe('Profile and account lifecycle (PostgreSQL)', () => {
   afterAll(async () => {
     if (prisma) {
       await prisma.$transaction(async (transaction) => {
+        const conversations = await transaction.conversation.findMany({
+          where: { bookings: { some: { id: { in: bookingIds } } } },
+          select: { id: true },
+        });
+        const conversationIds = conversations.map(({ id }) => id);
         await transaction.bookingDispute.deleteMany({
           where: { bookingId: { in: bookingIds } },
         });
         await transaction.messageReport.deleteMany({
-          where: { bookingId: { in: bookingIds } },
+          where: { conversationId: { in: conversationIds } },
         });
         await transaction.message.deleteMany({
-          where: { bookingId: { in: bookingIds } },
+          where: { conversationId: { in: conversationIds } },
         });
         await transaction.bookingDeliveryCode.deleteMany({
           where: { bookingId: { in: bookingIds } },
@@ -97,6 +102,9 @@ describe('Profile and account lifecycle (PostgreSQL)', () => {
         });
         await transaction.booking.deleteMany({
           where: { id: { in: bookingIds } },
+        });
+        await transaction.conversation.deleteMany({
+          where: { id: { in: conversationIds } },
         });
         await transaction.trip.deleteMany({ where: { id: { in: tripIds } } });
         await transaction.emailOtp.deleteMany({
@@ -143,13 +151,24 @@ describe('Profile and account lifecycle (PostgreSQL)', () => {
   async function createBooking(
     tripId: string,
     status: BookingStatus,
-  ): Promise<{ id: string }> {
+  ): Promise<{ id: string; conversationId: string }> {
     const database = prisma;
     if (!database) throw new Error('The profile test database is unavailable.');
+    const trip = await database.trip.findUniqueOrThrow({
+      where: { id: tripId },
+      select: { travelerId: true },
+    });
+    const conversation = await database.conversation.upsert({
+      where: { tripId_senderId: { tripId, senderId } },
+      create: { tripId, senderId, travelerId: trip.travelerId },
+      update: {},
+      select: { id: true },
+    });
     const booking = await database.booking.create({
       data: {
         tripId,
         senderId,
+        conversationId: conversation.id,
         grams: 1_000,
         declaredValueCents: 2_500,
         expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1_000),
@@ -158,7 +177,7 @@ describe('Profile and account lifecycle (PostgreSQL)', () => {
       select: { id: true },
     });
     bookingIds.push(booking.id);
-    return booking;
+    return { ...booking, conversationId: conversation.id };
   }
 
   it('updates profile, protects photos and closes accounts without losing records', async () => {
@@ -302,6 +321,9 @@ describe('Profile and account lifecycle (PostgreSQL)', () => {
         .set('Authorization', `Bearer ${accessToken}`)
         .expect(409);
       await database.booking.delete({ where: { id: booking.id } });
+      await database.conversation.delete({
+        where: { id: booking.conversationId },
+      });
       await database.trip.delete({ where: { id: tripId } });
       bookingIds.splice(bookingIds.indexOf(booking.id), 1);
       tripIds.splice(tripIds.indexOf(tripId), 1);
@@ -340,7 +362,7 @@ describe('Profile and account lifecycle (PostgreSQL)', () => {
     });
     const message = await database.message.create({
       data: {
-        bookingId: deliveredBooking.id,
+        conversationId: deliveredBooking.conversationId,
         authorId: userId,
         content: 'Private message',
       },
@@ -365,14 +387,14 @@ describe('Profile and account lifecycle (PostgreSQL)', () => {
     await database.messageReport.createMany({
       data: [
         {
-          bookingId: deliveredBooking.id,
+          conversationId: deliveredBooking.conversationId,
           messageId: message.id,
           reporterId: userId,
           reason: 'OTHER',
           comment: 'Open report details',
         },
         {
-          bookingId: retainedBooking.id,
+          conversationId: retainedBooking.conversationId,
           reporterId: userId,
           reason: 'OTHER',
           comment: 'Handled report details',
@@ -420,7 +442,10 @@ describe('Profile and account lifecycle (PostgreSQL)', () => {
     ).toBe(1);
     expect(
       await database.messageReport.count({
-        where: { bookingId: deliveredBooking.id, handledAt: null },
+        where: {
+          conversationId: deliveredBooking.conversationId,
+          handledAt: null,
+        },
       }),
     ).toBe(1);
 
@@ -495,7 +520,7 @@ describe('Profile and account lifecycle (PostgreSQL)', () => {
     ).toEqual({ reason: '[removed]', closedAt: null });
     expect(
       await database.messageReport.findFirstOrThrow({
-        where: { bookingId: deliveredBooking.id },
+        where: { conversationId: deliveredBooking.conversationId },
         select: { comment: true, handledAt: true },
       }),
     ).toEqual({ comment: null, handledAt: null });

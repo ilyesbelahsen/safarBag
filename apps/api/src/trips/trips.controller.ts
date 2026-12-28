@@ -9,8 +9,10 @@ import {
   Post,
   Query,
   Req,
+  Res,
   UseGuards,
 } from '@nestjs/common';
+import type { Response } from 'express';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.js';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
 import { CreateTripDto } from './dto/create-trip.dto.js';
@@ -60,5 +62,28 @@ export class MyTripsController {
     @Query() query: MyTripsQueryDto,
   ) {
     return this.trips.findMyTrips(request.user.id, query);
+  }
+}
+
+@Controller('travelers')
+export class PublicTravelersController {
+  constructor(private readonly trips: TripsService) {}
+
+  @Get(':id')
+  getPublicProfile(@Param('id', new ParseUUIDPipe()) id: string) {
+    return this.trips.getPublicTraveler(id);
+  }
+
+  @Get(':id/photo')
+  async getPublicPhoto(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Res() response: Response,
+  ): Promise<void> {
+    const photo = await this.trips.getPublicTravelerPhoto(id);
+    response
+      .setHeader('Content-Type', photo.contentType)
+      .setHeader('Cache-Control', 'public, max-age=3600')
+      .setHeader('X-Content-Type-Options', 'nosniff')
+      .send(photo.bytes);
   }
 }

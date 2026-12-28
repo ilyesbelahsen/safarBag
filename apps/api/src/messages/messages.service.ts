@@ -1,6 +1,9 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
+  HttpException,
+  HttpStatus,
   Injectable,
   NotFoundException,
   UnauthorizedException,
@@ -12,10 +15,17 @@ import { ListConversationsDto } from './dto/list-conversations.dto.js';
 import { ListMessagesDto } from './dto/list-messages.dto.js';
 import { SendMessageDto } from './dto/send-message.dto.js';
 
+const NEW_CONVERSATIONS_PER_HOUR = 10;
+const MESSAGES_PER_MINUTE = 10;
+const HOUR_MS = 60 * 60 * 1_000;
+const MINUTE_MS = 60 * 1_000;
+
 type ConversationRow = {
-  bookingId: string;
-  bookingStatus: string;
-  bookingCreatedAt: Date;
+  conversationId: string;
+  tripId: string;
+  bookingId: string | null;
+  bookingStatus: string | null;
+  createdAt: Date;
   originCity: string;
   destinationCity: string;
   departureAt: Date;
@@ -24,24 +34,102 @@ type ConversationRow = {
   lastMessageAt: Date | null;
   lastMessageIsMine: boolean | null;
   unreadCount: number;
+  isBlocked: boolean;
 };
 
 @Injectable()
 export class MessagesService {
   constructor(private readonly prisma: PrismaService) {}
 
+  async openTripConversation(userId: string, tripId: string) {
+    return this.prisma.$transaction(async (transaction) => {
+      await this.lockActiveUser(transaction, userId);
+
+      const existing = await transaction.conversation.findUnique({
+        where: { tripId_senderId: { tripId, senderId: userId } },
+        select: { id: true, tripId: true, travelerId: true },
+      });
+      if (existing) {
+        await this.requireNotBlocked(transaction, userId, existing.travelerId);
+        return this.getConversationSummary(
+          transaction,
+          existing.id,
+          userId,
+        );
+      }
+
+      const trip = await transaction.trip.findUnique({
+        where: { id: tripId },
+        select: {
+          id: true,
+          travelerId: true,
+          status: true,
+          departureAt: true,
+        },
+      });
+      if (!trip || trip.status !== 'PUBLISHED') {
+        throw new NotFoundException('Trip not found.');
+      }
+      if (trip.travelerId === userId) {
+        throw new BadRequestException('You cannot contact yourself.');
+      }
+
+      await this.requireNotBlocked(transaction, userId, trip.travelerId);
+      const conversation = await this.getOrCreateForBooking(
+        transaction,
+        trip.id,
+        userId,
+        trip.travelerId,
+      );
+      return this.getConversationSummary(transaction, conversation.id, userId);
+    });
+  }
+
+  async getOrCreateForBooking(
+    transaction: Prisma.TransactionClient,
+    tripId: string,
+    senderId: string,
+    travelerId: string,
+  ) {
+    await this.lockUserAction(transaction, senderId, 'new-conversation');
+    const existing = await transaction.conversation.findUnique({
+      where: { tripId_senderId: { tripId, senderId } },
+      select: { id: true },
+    });
+    if (existing) return existing;
+
+    const createdSince = new Date(Date.now() - HOUR_MS);
+    const recentConversations = await transaction.conversation.count({
+      where: { senderId, createdAt: { gte: createdSince } },
+    });
+    if (recentConversations >= NEW_CONVERSATIONS_PER_HOUR) {
+      throw new HttpException(
+        'The conversation creation limit has been reached.',
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+
+    return transaction.conversation.create({
+      data: { tripId, senderId, travelerId },
+      select: { id: true },
+    });
+  }
+
   async listConversations(userId: string, pagination: ListConversationsDto) {
+    await this.lockActiveUserOutsideTransaction(userId);
     const skip = (pagination.page - 1) * pagination.limit;
-    const where: Prisma.BookingWhereInput = {
-      OR: [{ senderId: userId }, { trip: { travelerId: userId } }],
+    const where: Prisma.ConversationWhereInput = {
+      OR: [{ senderId: userId }, { travelerId: userId }],
     };
     const [total, rows] = await Promise.all([
-      this.prisma.booking.count({ where }),
+      this.prisma.conversation.count({ where }),
       this.prisma.$queryRaw<ConversationRow[]>`
         SELECT
-          booking.id AS "bookingId",
-          booking.status AS "bookingStatus",
-          booking.created_at AS "bookingCreatedAt",
+          conversation.id AS "conversationId",
+          conversation.trip_id AS "tripId",
+          latest_booking.id AS "bookingId",
+          latest_booking.status AS "bookingStatus",
+          conversation.created_at AS "createdAt",
           trip.origin_city AS "originCity",
           trip.destination_city AS "destinationCity",
           trip.departure_at AS "departureAt",
@@ -49,26 +137,41 @@ export class MessagesService {
           latest.content AS "lastMessageContent",
           latest.created_at AS "lastMessageAt",
           latest.author_id = ${userId}::uuid AS "lastMessageIsMine",
-          unread.count AS "unreadCount"
-        FROM bookings AS booking
-        INNER JOIN trips AS trip ON trip.id = booking.trip_id
+          unread.count AS "unreadCount",
+          EXISTS (
+            SELECT 1 FROM user_blocks AS block
+            WHERE (block.blocker_id = conversation.sender_id
+                   AND block.blocked_id = conversation.traveler_id)
+               OR (block.blocker_id = conversation.traveler_id
+                   AND block.blocked_id = conversation.sender_id)
+          ) AS "isBlocked"
+        FROM conversations AS conversation
+        INNER JOIN trips AS trip ON trip.id = conversation.trip_id
+        LEFT JOIN LATERAL (
+          SELECT booking.id, booking.status
+          FROM bookings AS booking
+          WHERE booking.conversation_id = conversation.id
+          ORDER BY booking.created_at DESC, booking.id DESC
+          LIMIT 1
+        ) AS latest_booking ON TRUE
         LEFT JOIN LATERAL (
           SELECT message.id, message.content, message.created_at, message.author_id
           FROM messages AS message
-          WHERE message.booking_id = booking.id
+          WHERE message.conversation_id = conversation.id
           ORDER BY message.created_at DESC, message.id DESC
           LIMIT 1
         ) AS latest ON TRUE
         LEFT JOIN LATERAL (
           SELECT COUNT(*)::int AS count
           FROM messages AS message
-          WHERE message.booking_id = booking.id
+          WHERE message.conversation_id = conversation.id
             AND message.author_id <> ${userId}::uuid
             AND message.read_at IS NULL
         ) AS unread ON TRUE
-        WHERE booking.sender_id = ${userId}::uuid
-          OR trip.traveler_id = ${userId}::uuid
-        ORDER BY COALESCE(latest.created_at, booking.created_at) DESC, booking.id DESC
+        WHERE conversation.sender_id = ${userId}::uuid
+           OR conversation.traveler_id = ${userId}::uuid
+        ORDER BY COALESCE(latest.created_at, conversation.created_at) DESC,
+                 conversation.id DESC
         LIMIT ${pagination.limit}
         OFFSET ${skip}
       `,
@@ -76,12 +179,14 @@ export class MessagesService {
 
     return {
       data: rows.map((row) => ({
+        conversationId: row.conversationId,
+        tripId: row.tripId,
         bookingId: row.bookingId,
         bookingStatus: row.bookingStatus,
         originCity: row.originCity,
         destinationCity: row.destinationCity,
         departureAt: row.departureAt,
-        lastActivityAt: row.lastMessageAt ?? row.bookingCreatedAt,
+        lastActivityAt: row.lastMessageAt ?? row.createdAt,
         lastMessage: row.lastMessageId
           ? {
               content: row.lastMessageContent,
@@ -90,6 +195,7 @@ export class MessagesService {
             }
           : null,
         unreadCount: row.unreadCount,
+        isBlocked: row.isBlocked,
       })),
       pagination: {
         page: pagination.page,
@@ -101,16 +207,19 @@ export class MessagesService {
   }
 
   async listMessages(
-    bookingId: string,
+    conversationId: string,
     userId: string,
     pagination: ListMessagesDto,
   ) {
-    const booking = await this.requireParticipant(bookingId, userId);
+    await this.requireParticipant(
+      conversationId,
+      userId,
+    );
 
     let cursorCondition: Prisma.MessageWhereInput = {};
     if (pagination.beforeId) {
       const cursor = await this.prisma.message.findFirst({
-        where: { id: pagination.beforeId, bookingId },
+        where: { id: pagination.beforeId, conversationId },
         select: { id: true, createdAt: true },
       });
       if (!cursor) {
@@ -125,7 +234,7 @@ export class MessagesService {
     }
 
     const page = await this.prisma.message.findMany({
-      where: { bookingId, ...cursorCondition },
+      where: { conversationId, ...cursorCondition },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: pagination.limit + 1,
       select: {
@@ -148,14 +257,13 @@ export class MessagesService {
       });
     }
 
+    const summary = await this.getConversationSummary(
+      this.prisma,
+      conversationId,
+      userId,
+    );
     return {
-      conversation: {
-        bookingId,
-        bookingStatus: booking.status,
-        originCity: booking.trip.originCity,
-        destinationCity: booking.trip.destinationCity,
-        departureAt: booking.trip.departureAt,
-      },
+      conversation: summary,
       data: messages.map((message) => ({
         id: message.id,
         content: message.content,
@@ -170,20 +278,42 @@ export class MessagesService {
     };
   }
 
-  async send(bookingId: string, userId: string, input: SendMessageDto) {
+  async send(
+    conversationId: string,
+    userId: string,
+    input: SendMessageDto,
+  ) {
     const content = input.content.trim();
     if (!content) {
       throw new BadRequestException('Message content cannot be empty.');
     }
     const message = await this.prisma.$transaction(async (transaction) => {
       await this.lockActiveUser(transaction, userId);
-      await this.requireParticipantInTransaction(
+      const conversation = await this.requireParticipantInTransaction(
         transaction,
-        bookingId,
+        conversationId,
         userId,
       );
+      await this.requireNotBlocked(
+        transaction,
+        userId,
+        conversation.senderId === userId
+          ? conversation.travelerId
+          : conversation.senderId,
+      );
+      await this.lockUserAction(transaction, userId, 'send-message');
+      const sentSince = new Date(Date.now() - MINUTE_MS);
+      const recentMessages = await transaction.message.count({
+        where: { authorId: userId, createdAt: { gte: sentSince } },
+      });
+      if (recentMessages >= MESSAGES_PER_MINUTE) {
+        throw new HttpException(
+          'The message sending limit has been reached.',
+          HttpStatus.TOO_MANY_REQUESTS,
+        );
+      }
       return transaction.message.create({
-        data: { bookingId, authorId: userId, content },
+        data: { conversationId, authorId: userId, content },
         select: { id: true, content: true, createdAt: true },
       });
     });
@@ -196,7 +326,7 @@ export class MessagesService {
   }
 
   async report(
-    bookingId: string,
+    conversationId: string,
     reporterId: string,
     input: CreateMessageReportDto,
   ) {
@@ -205,13 +335,13 @@ export class MessagesService {
         await this.lockActiveUser(transaction, reporterId);
         await this.requireParticipantInTransaction(
           transaction,
-          bookingId,
+          conversationId,
           reporterId,
         );
 
         if (input.messageId) {
           const target = await transaction.message.findFirst({
-            where: { id: input.messageId, bookingId },
+            where: { id: input.messageId, conversationId },
             select: { authorId: true },
           });
           if (!target) {
@@ -226,7 +356,7 @@ export class MessagesService {
 
         const messageId = input.messageId ?? null;
         const existing = await transaction.messageReport.findFirst({
-          where: { bookingId, reporterId, messageId },
+          where: { conversationId, reporterId, messageId },
           select: { id: true },
         });
         if (existing) {
@@ -237,7 +367,7 @@ export class MessagesService {
 
         return transaction.messageReport.create({
           data: {
-            bookingId,
+            conversationId,
             messageId,
             reporterId,
             reason: input.reason,
@@ -245,7 +375,7 @@ export class MessagesService {
           },
           select: {
             id: true,
-            bookingId: true,
+            conversationId: true,
             messageId: true,
             createdAt: true,
           },
@@ -262,20 +392,60 @@ export class MessagesService {
     }
   }
 
-  private async requireParticipant(bookingId: string, userId: string) {
+  async block(conversationId: string, blockerId: string) {
+    const conversation = await this.requireParticipant(
+      conversationId,
+      blockerId,
+    );
+    const blockedId =
+      conversation.senderId === blockerId
+        ? conversation.travelerId
+        : conversation.senderId;
+    await this.prisma.userBlock.upsert({
+      where: { blockerId_blockedId: { blockerId, blockedId } },
+      create: { blockerId, blockedId },
+      update: {},
+    });
+    return { blocked: true };
+  }
+
+  async listBookingMessages(
+    bookingId: string,
+    userId: string,
+    pagination: ListMessagesDto,
+  ) {
+    const conversationId = await this.conversationForBooking(bookingId, userId);
+    return this.listMessages(conversationId, userId, pagination);
+  }
+
+  async sendBookingMessage(
+    bookingId: string,
+    userId: string,
+    input: SendMessageDto,
+  ) {
+    const conversationId = await this.conversationForBooking(bookingId, userId);
+    return this.send(conversationId, userId, input);
+  }
+
+  async reportBookingMessage(
+    bookingId: string,
+    reporterId: string,
+    input: CreateMessageReportDto,
+  ) {
+    const conversationId = await this.conversationForBooking(
+      bookingId,
+      reporterId,
+    );
+    return this.report(conversationId, reporterId, input);
+  }
+
+  private async conversationForBooking(bookingId: string, userId: string) {
     const booking = await this.prisma.booking.findUnique({
       where: { id: bookingId },
       select: {
+        conversationId: true,
         senderId: true,
-        status: true,
-        trip: {
-          select: {
-            travelerId: true,
-            originCity: true,
-            destinationCity: true,
-            departureAt: true,
-          },
-        },
+        trip: { select: { travelerId: true } },
       },
     });
     if (
@@ -284,7 +454,134 @@ export class MessagesService {
     ) {
       throw new NotFoundException('Conversation not found.');
     }
-    return booking;
+    return booking.conversationId;
+  }
+
+  private async requireParticipant(conversationId: string, userId: string) {
+    const conversation = await this.prisma.conversation.findUnique({
+      where: { id: conversationId },
+      select: {
+        id: true,
+        tripId: true,
+        senderId: true,
+        travelerId: true,
+        sender: { select: { deletedAt: true } },
+        traveler: { select: { deletedAt: true } },
+      },
+    });
+    if (
+      !conversation ||
+      (conversation.senderId !== userId &&
+        conversation.travelerId !== userId) ||
+      conversation.sender.deletedAt ||
+      conversation.traveler.deletedAt
+    ) {
+      throw new NotFoundException('Conversation not found.');
+    }
+    return conversation;
+  }
+
+  private async requireParticipantInTransaction(
+    transaction: Prisma.TransactionClient,
+    conversationId: string,
+    userId: string,
+  ) {
+    const conversation = await transaction.conversation.findUnique({
+      where: { id: conversationId },
+      select: { senderId: true, travelerId: true },
+    });
+    if (
+      !conversation ||
+      (conversation.senderId !== userId &&
+        conversation.travelerId !== userId)
+    ) {
+      throw new NotFoundException('Conversation not found.');
+    }
+    return conversation;
+  }
+
+  private async requireNotBlocked(
+    transaction: Prisma.TransactionClient,
+    userId: string,
+    otherUserId: string,
+  ) {
+    const block = await transaction.userBlock.findFirst({
+      where: {
+        OR: [
+          { blockerId: userId, blockedId: otherUserId },
+          { blockerId: otherUserId, blockedId: userId },
+        ],
+      },
+      select: { blockerId: true },
+    });
+    if (block) {
+      throw new ForbiddenException('Messaging is unavailable.');
+    }
+  }
+
+  private async getConversationSummary(
+    client: Prisma.TransactionClient | PrismaService,
+    conversationId: string,
+    userId: string,
+  ) {
+    const conversation = await client.conversation.findUnique({
+      where: { id: conversationId },
+      select: {
+        id: true,
+        tripId: true,
+        senderId: true,
+        travelerId: true,
+        createdAt: true,
+        trip: {
+          select: {
+            originCity: true,
+            destinationCity: true,
+            departureAt: true,
+            departureLocalAt: true,
+            arrivalLocalAt: true,
+          },
+        },
+        bookings: {
+          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+          take: 1,
+          select: { id: true, status: true },
+        },
+      },
+    });
+    if (
+      !conversation ||
+      (conversation.senderId !== userId &&
+        conversation.travelerId !== userId)
+    ) {
+      throw new NotFoundException('Conversation not found.');
+    }
+    const otherUserId =
+      conversation.senderId === userId
+        ? conversation.travelerId
+        : conversation.senderId;
+    const blocked = await client.userBlock.findFirst({
+      where: {
+        OR: [
+          { blockerId: userId, blockedId: otherUserId },
+          { blockerId: otherUserId, blockedId: userId },
+        ],
+      },
+      select: { blockerId: true },
+    });
+    const booking = conversation.bookings[0];
+    return {
+      conversationId: conversation.id,
+      tripId: conversation.tripId,
+      bookingId: booking?.id ?? null,
+      bookingStatus: booking?.status ?? null,
+      originCity: conversation.trip.originCity,
+      destinationCity: conversation.trip.destinationCity,
+      departureAt: conversation.trip.departureAt,
+      departureLocalAt: conversation.trip.departureLocalAt,
+      arrivalLocalAt: conversation.trip.arrivalLocalAt,
+      createdAt: conversation.createdAt,
+      isBlocked: blocked !== null,
+    };
   }
 
   private async lockActiveUser(
@@ -303,23 +600,30 @@ export class MessagesService {
     }
   }
 
-  private async requireParticipantInTransaction(
-    transaction: Prisma.TransactionClient,
-    bookingId: string,
-    userId: string,
-  ): Promise<void> {
-    const booking = await transaction.booking.findUnique({
-      where: { id: bookingId },
-      select: {
-        senderId: true,
-        trip: { select: { travelerId: true } },
-      },
+  private async lockActiveUserOutsideTransaction(userId: string) {
+    const activeUser = await this.prisma.user.findFirst({
+      where: { id: userId, deletedAt: null },
+      select: { id: true },
     });
-    if (
-      !booking ||
-      (booking.senderId !== userId && booking.trip.travelerId !== userId)
-    ) {
-      throw new NotFoundException('Conversation not found.');
+    if (!activeUser) {
+      throw new UnauthorizedException(
+        'The authenticated account is unavailable.',
+      );
     }
+  }
+
+  private async lockUserAction(
+    transaction: Prisma.TransactionClient,
+    userId: string,
+    action: string,
+  ) {
+    await transaction.$queryRaw<Array<{ locked: boolean }>>`
+      SELECT EXISTS (
+        SELECT pg_advisory_xact_lock(
+          hashtext(${userId}),
+          hashtext(${action})
+        )
+      ) AS locked
+    `;
   }
 }

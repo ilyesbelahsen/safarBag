@@ -15,7 +15,9 @@ import 'recent_searches.dart';
 import 'trip_search_query.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
-  const HomeScreen({super.key});
+  const HomeScreen({this.initialQuery, super.key});
+
+  final TripSearchQuery? initialQuery;
 
   @override
   ConsumerState<HomeScreen> createState() => _HomeScreenState();
@@ -28,6 +30,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   GeoCity? _originCity;
   GeoCity? _destinationCity;
   DateTime? _travelDate;
+  TripSearchQuery? _appliedQuery;
+
+  @override
+  void initState() {
+    super.initState();
+    _applyInitialQuery(widget.initialQuery);
+  }
+
+  @override
+  void didUpdateWidget(covariant HomeScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.initialQuery != widget.initialQuery) {
+      _applyInitialQuery(widget.initialQuery);
+    }
+  }
 
   @override
   void dispose() {
@@ -47,6 +64,30 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         _dateController.text = DateFormat.yMMMd(
           Localizations.localeOf(context).toLanguageTag(),
         ).format(selected);
+      });
+    }
+
+    Future<void> _applyInitialQuery(TripSearchQuery? query) async {
+      if (query == null || query == _appliedQuery) return;
+      _appliedQuery = query;
+      final catalog = await ref.read(geoCityCatalogProvider.future);
+      if (!mounted || widget.initialQuery != query) return;
+      setState(() {
+        _originCity = catalog.cityById(query.originCityId);
+        _destinationCity = catalog.cityById(query.destinationCityId);
+        _travelDate = query.date == null
+            ? null
+            : DateTime(
+                query.date!.year,
+                query.date!.month,
+                query.date!.day,
+              );
+        _dateController.text = _travelDate == null
+            ? ''
+            : DateFormat.yMMMd(
+                Localizations.localeOf(context).toLanguageTag(),
+              ).format(_travelDate!);
+        _gramsController.text = query.grams?.toString() ?? '';
       });
     }
   }

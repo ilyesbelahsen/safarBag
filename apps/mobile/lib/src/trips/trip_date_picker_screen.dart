@@ -4,9 +4,14 @@ import 'package:material_ui/material_ui.dart';
 import '../../l10n/generated/app_localizations.dart';
 
 class TripDatePickerScreen extends StatefulWidget {
-  const TripDatePickerScreen({this.initialDate, super.key});
+  const TripDatePickerScreen({
+    this.initialDate,
+    this.allowPreviousDay = false,
+    super.key,
+  });
 
   final DateTime? initialDate;
+  final bool allowPreviousDay;
 
   @override
   State<TripDatePickerScreen> createState() => _TripDatePickerScreenState();
@@ -20,7 +25,10 @@ class _TripDatePickerScreenState extends State<TripDatePickerScreen> {
   @override
   void initState() {
     super.initState();
-    _firstDate = DateUtils.dateOnly(DateTime.now());
+    final today = DateUtils.dateOnly(DateTime.now());
+    _firstDate = widget.allowPreviousDay
+        ? today.subtract(const Duration(days: 1))
+        : today;
     _lastDate = DateTime(_firstDate.year + 2);
     final initialDate = DateUtils.dateOnly(widget.initialDate ?? _firstDate);
     _selectedDate = initialDate.isBefore(_firstDate)

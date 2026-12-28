@@ -5,10 +5,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/generated/app_localizations.dart';
 import '../auth/auth_controller.dart';
+import '../auth/login_prompt.dart';
 import '../common/guest_action_notice.dart';
 import '../common/identity_requirement_notice.dart';
 import '../core/api_failure.dart';
+import '../messages/messages_repository.dart';
 import 'geo_city_catalog.dart';
+import 'public_traveler_avatar.dart';
 import 'trip.dart';
 import 'trips_repository.dart';
 
@@ -21,9 +24,21 @@ class TripDetailScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final strings = AppLocalizations.of(context);
     final trip = ref.watch(tripDetailProvider(tripId));
+    final loadedTrip = trip.asData?.value;
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    final departure = loadedTrip?.departureLocalAt;
 
     return Scaffold(
-      appBar: AppBar(title: Text(strings.tripDetails)),
+      appBar: AppBar(
+        title: Text(
+          departure == null
+              ? strings.notSpecified
+              : DateFormat('EEEE d MMMM', locale).format(departure),
+        ),
+      ),
+      bottomNavigationBar: loadedTrip == null
+          ? null
+          : _TripActionBar(trip: loadedTrip),
       body: trip.when(
         loading: () => Center(
           child: Semantics(
@@ -55,16 +70,30 @@ class _TripDetail extends ConsumerWidget {
     final languageCode = Localizations.localeOf(context).languageCode;
     final user = ref.watch(authControllerProvider).value;
     final cityCatalog = ref.watch(geoCityCatalogProvider).value;
-    final verified = user?.identityStatus == 'VERIFIED';
-    final date = DateFormat.yMMMMd(locale).format(trip.departureAt.toLocal());
+    final departureTime = trip.departureLocalAt;
+    final arrivalTime = trip.arrivalLocalAt;
+    final timeFormat = DateFormat.Hm(locale);
     final capacity = (trip.remainingGrams / 1_000).toStringAsFixed(1);
     final price = NumberFormat.currency(
       locale: locale,
       symbol: '€',
     ).format(trip.pricePerKgCents / 100);
+    final traveler = trip.traveler;
+    final origin = cityCatalog?.formatCity(
+          trip.originCityId,
+          trip.originCity,
+          languageCode,
+        ) ??
+        trip.originCity;
+    final destination = cityCatalog?.formatCity(
+          trip.destinationCityId,
+          trip.destinationCity,
+          languageCode,
+        ) ??
+        trip.destinationCity;
 
     return ListView(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
       children: [
         Card(
           child: Padding(
@@ -72,78 +101,204 @@ class _TripDetail extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    const Icon(Icons.flight_takeoff, color: Color(0xFFE8603C)),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        '${cityCatalog?.formatCity(trip.originCityId, trip.originCity, languageCode) ?? trip.originCity} → '
-                        '${cityCatalog?.formatCity(trip.destinationCityId, trip.destinationCity, languageCode) ?? trip.destinationCity}',
-                        style: Theme.of(context).textTheme.titleLarge,
-                      ),
-                    ),
-                  ],
-                ),
-                const Divider(height: 32),
                 _DetailRow(
                   label: strings.origin,
                   value:
-                      cityCatalog?.formatCity(
-                        trip.originCityId,
-                        trip.originCity,
-                        languageCode,
-                      ) ??
-                      trip.originCity,
+                      '$origin\n${departureTime == null ? strings.notSpecified : timeFormat.format(departureTime)}',
                 ),
                 _DetailRow(
                   label: strings.destination,
                   value:
-                      cityCatalog?.formatCity(
-                        trip.destinationCityId,
-                        trip.destinationCity,
-                        languageCode,
-                      ) ??
-                      trip.destinationCity,
+                      '$destination\n${arrivalTime == null ? strings.notSpecified : timeFormat.format(arrivalTime)}',
                 ),
-                _DetailRow(label: strings.travelDate, value: date),
                 _DetailRow(label: strings.available, value: '$capacity kg'),
+                _DetailRow(label: strings.pricePerKgLabel, value: price),
                 _DetailRow(
                   label: strings.luggageType,
                   value: trip.luggageType == 'CABIN'
                       ? strings.cabinLuggage
                       : strings.holdLuggage,
                 ),
-                Text(
-                  strings.pricePerKg(price),
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                const SizedBox(height: 16),
-                if (user == null) ...[
-                  GuestActionNotice(message: strings.guestBookingNotice),
-                  const SizedBox(height: 8),
-                ] else if (!verified) ...[
-                  IdentityRequirementNotice(
-                    message: strings.bookingIdentityNotice,
-                  ),
-                  const SizedBox(height: 8),
-                ],
-                ElevatedButton.icon(
-                  key: const Key('request-booking'),
-                  onPressed: user == null || verified
-                      ? () => context.pushNamed(
-                          'bookingRequest',
-                          pathParameters: {'tripId': trip.id},
-                        )
-                      : null,
-                  icon: const Icon(Icons.inventory_2_outlined),
-                  label: Text(strings.requestBooking),
-                ),
               ],
             ),
           ),
         ),
+        if (traveler != null) ...[
+          const SizedBox(height: 12),
+          Card(
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              key: const Key('open-public-traveler-profile'),
+              onTap: () => context.push('/travelers/${traveler.id}'),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  children: [
+                    Row(
+                      children: [
+                        PublicTravelerAvatar(
+                          travelerId: traveler.id,
+                          firstName: traveler.firstName,
+                          radius: 28,
+                          photoAvailable: traveler.profilePhotoAvailable,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            traveler.firstName ??
+                                strings.travelerNameUnavailable,
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                        ),
+                        const Icon(Icons.chevron_right),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Icon(
+                          traveler.identityVerified
+                              ? Icons.verified_user_outlined
+                              : Icons.person_outline,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            traveler.identityVerified
+                                ? strings.profileVerified
+                                : strings.profileNotVerified,
+                          ),
+                        ),
+                        Text(
+                          traveler.rating == null ||
+                                  traveler.reviewCount == 0
+                              ? strings.newTraveler
+                              : strings.travelerRating(
+                                  traveler.rating!.toStringAsFixed(1),
+                                  traveler.reviewCount.toString(),
+                                ),
+                        ),
+                      ],
+                    ),
+                    if (traveler.description?.isNotEmpty == true) ...[
+                      const SizedBox(height: 12),
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Text(traveler.description!),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+        if (user == null) ...[
+          const SizedBox(height: 12),
+          GuestActionNotice(message: strings.guestBookingNotice),
+        ] else if (user.identityStatus != 'VERIFIED') ...[
+          const SizedBox(height: 12),
+          IdentityRequirementNotice(
+            message: strings.bookingIdentityNotice,
+          ),
+        ],
       ],
+    );
+  }
+}
+
+class _TripActionBar extends ConsumerStatefulWidget {
+  const _TripActionBar({required this.trip});
+
+  final Trip trip;
+
+  @override
+  ConsumerState<_TripActionBar> createState() => _TripActionBarState();
+}
+
+class _TripActionBarState extends ConsumerState<_TripActionBar> {
+  bool _contacting = false;
+
+  Future<void> _contact() async {
+    final signedIn = await requireSignIn(context, ref);
+    if (!signedIn || !mounted) return;
+    final user = ref.read(authControllerProvider).value;
+    if (user?.id == widget.trip.traveler?.id) {
+      _showMessage(AppLocalizations.of(context).cannotContactYourself);
+      return;
+    }
+
+    setState(() => _contacting = true);
+    try {
+      final conversation = await ref
+          .read(messagesRepositoryProvider)
+          .openTripConversation(widget.trip.id);
+      if (mounted) {
+        context.push('/messages/${conversation.conversationId}');
+      }
+    } catch (error) {
+      if (mounted) {
+        final strings = AppLocalizations.of(context);
+        _showMessage(
+          error is ApiFailure && error.statusCode == 429
+              ? strings.rateLimitError
+              : error is ApiFailure &&
+                    (error.statusCode == 403 || error.statusCode == 404)
+              ? strings.contactUnavailable
+              : error is ApiFailure && error.statusCode == 400
+              ? strings.cannotContactYourself
+              : strings.genericError,
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _contacting = false);
+    }
+  }
+
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = AppLocalizations.of(context);
+    final user = ref.watch(authControllerProvider).value;
+    final isSelf = user?.id == widget.trip.traveler?.id;
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 12),
+        child: Row(
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                key: const Key('contact-traveler'),
+                onPressed: _contacting || isSelf ? null : _contact,
+                icon: _contacting
+                    ? const SizedBox.square(
+                        dimension: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.chat_bubble_outline),
+                label: Text(strings.contactTraveler),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: FilledButton.icon(
+                key: const Key('request-booking'),
+                onPressed: () => context.pushNamed(
+                  'bookingRequest',
+                  pathParameters: {'tripId': widget.trip.id},
+                ),
+                icon: const Icon(Icons.inventory_2_outlined),
+                label: Text(strings.requestBooking),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

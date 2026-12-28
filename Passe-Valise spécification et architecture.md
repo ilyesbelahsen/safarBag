@@ -194,19 +194,34 @@ les données restent présentes lors du retour aux étapes précédentes ou de l
 connexion. Après la connexion, la publication nécessite une nouvelle action
 explicite de l’utilisateur. Les dates passées sont désactivées.
 
+Les résultats affichent un résumé de recherche réouvrant celle-ci avec ses
+critères, le nombre de trajets, puis les cartes avec trajet, prix au kilo,
+capacité et aperçu public du voyageur. Le détail présente la date, les heures
+locales de départ et d’arrivée (ou « non précisée » si absentes), les kilos,
+le prix, le bagage et le voyageur ; les avis inexistants sont affichés comme
+« Nouveau », sans note calculée. La barre d’action fixe propose « Contacter »
+et « Réserver ». Le profil public n’expose que le prénom, la photo, la
+description, le statut de vérification d’identité et les données d’avis. Le
+nom complet, les coordonnées et le numéro de vol ne sont jamais exposés aux
+invités par les routes publiques.
+
 Les états vides précisent le filtre courant et proposent « Rechercher votre
 prochain trajet ». Les sélecteurs de départ et d’arrivée sont des écrans plein
 écran avec recherche et suggestions, ouverts avec le clavier. Le calendrier est
 également plein écran et désactive les dates passées.
 
 L’onglet **Messages** et les conversations exigent une connexion. Chaque
-réservation possède une conversation accessible uniquement à l’expéditeur et
-au voyageur. La liste est triée par dernier message et affiche les non-lus ;
-l’historique est paginé et actualisé périodiquement, sans WebSocket. Un
-participant peut signaler un message reçu par appui long ou la conversation
-depuis son menu. Le motif est obligatoire, le commentaire est facultatif
-(500 caractères maximum), le signalement reste privé et une même cible ne peut
-pas être signalée deux fois par la même personne.
+expéditeur peut contacter le voyageur avant réservation ; une conversation
+unique est conservée par trajet et expéditeur, puis réutilisée et associée à
+la réservation sans perdre l’historique. Seuls l’expéditeur et le voyageur
+peuvent consulter ou envoyer des messages. La liste est triée par dernier
+message et affiche les non-lus ; l’historique est paginé et actualisé
+périodiquement, sans WebSocket. Un participant peut signaler un message reçu
+ou la conversation depuis son menu, ou bloquer l’autre participant. Le
+blocage interdit les nouveaux messages dans les deux sens. Le motif de
+signalement est obligatoire, le commentaire est facultatif (500 caractères
+maximum), le signalement reste privé et une même cible ne peut pas être
+signalée deux fois par la même personne.
 
 Le catalogue embarqué est mondial et provient de GeoNames `cities15000`. Il
 comprend les identifiants GeoNames, les noms principaux, les noms français et
@@ -262,8 +277,8 @@ Monolithe modulaire : `auth`, `users`, `trips`, `bookings`, `payments`, `messagi
 | email\_otps | id, email\_key, code\_hash, essais, expiration, date\_consommation |
 | otp\_send\_events | clés hachées de l'adresse et de l'IP, date d'envoi |
 | refresh\_tokens | utilisateur, famille, hash, expiration, rotation, révocation |
-| cities | id GeoNames, nom principal, code pays, population |
-| trips | id, voyageur\_id, départ/arrivée (identifiants de villes), date\_vol, numéro\_vol, kg\_total, kg\_restants, type, prix\_kg, statut |
+| cities | id GeoNames, nom principal, code pays, population, identifiant de fuseau IANA |
+| trips | id, voyageur\_id, départ/arrivée (identifiants de villes), date/heure locale de départ et d’arrivée, date\_vol UTC, numéro\_vol, kg\_total, kg\_restants, type, prix\_kg, statut |
 | bookings | id, trip\_id, sender\_id, grams, declared\_value\_cents, statut, expires\_at |
 | recipients | id, booking\_id, nom, téléphone, email |
 | booking\_delivery\_codes | booking\_id, hash du code, expiration, erreurs cumulées, envois réussis |
@@ -271,13 +286,19 @@ Monolithe modulaire : `auth`, `users`, `trips`, `bookings`, `payments`, `messagi
 | booking\_disputes | booking\_id, auteur, motif, date d’ouverture |
 | parcel\_items | id, booking\_id, description, catégorie, valeur déclarée |
 | payments | id, booking\_id, payment\_intent\_id, transfer\_id, statut |
-| messages | id, booking\_id, auteur\_id, texte, lu\_le, date |
-| message\_reports | réservation, message facultatif, auteur du signalement, motif, commentaire ≤ 500 caractères, date |
+| conversations | id, trip\_id, sender\_id, traveler\_id, date ; unicité (trip\_id, sender\_id) |
+| messages | id, conversation\_id, auteur\_id, texte, lu\_le, date |
+| message\_reports | conversation, message facultatif, auteur du signalement, motif, commentaire ≤ 500 caractères, date |
+| user\_blocks | blocker\_id, blocked\_id, date |
 | reviews | id, booking\_id, auteur\_id, cible\_id, note, texte |
 | disputes | id, booking\_id, motif, preuves, décision |
 | audit\_log | id, acteur, action, objet, date |
 
-Montants en centimes, dates en UTC.
+Montants en centimes. Les instants de départ sont stockés en UTC ; les chaînes
+de départ et d’arrivée conservent les heures murales locales saisies pour
+chaque ville. La conversion du départ utilise le fuseau IANA GeoNames de la
+ville d’origine ; une heure locale inexistante lors d’un changement d’heure
+est refusée.
 
 ## 9. API principale
 
@@ -292,6 +313,7 @@ Montants en centimes, dates en UTC.
 | `POST /identity/session` | Vérification d’identité |
 | `GET /api/v1/trips/search` | Recherche publique par `originCityId` et `destinationCityId`, sans authentification ni données personnelles |
 | `GET /api/v1/trips/{id}` | Détail public, sans authentification ni données personnelles |
+| `GET /api/v1/travelers/{id}`, `GET /api/v1/travelers/{id}/photo` | Profil et photo publics, champs explicitement autorisés uniquement |
 | `POST /api/v1/trips` | Publier un trajet, authentification et identité vérifiée requises |
 | `GET /api/v1/me/trips?filter=UPCOMING\|PAST\|CANCELLED` | Trajets filtrés et résumé (`estimatedEarningsCents`, `totalTrips`) du voyageur connecté |
 | `POST /api/v1/trips/{id}/cancel` | Annuler son trajet s'il n'a pas de réservation acceptée |
@@ -305,9 +327,11 @@ Montants en centimes, dates en UTC.
 | `POST /api/v1/bookings/{id}/disputes` | Expéditeur ou voyageur : ouvrir un litige après prise en charge, motif obligatoire |
 | `POST /api/v1/bookings/{id}/reviews` | Avis après la clôture (hors de cette tranche) |
 | `POST /bookings/{id}/pay` | Créer le paiement |
-| `GET /api/v1/me/messages/conversations?page&limit` | Conversations des réservations du compte, triées par activité récente avec compteur de non-lus |
-| `GET /api/v1/bookings/{id}/messages?beforeId&limit`, `POST /api/v1/bookings/{id}/messages` | Historique paginé et envoi ; accès réservé aux participants |
-| `POST /api/v1/bookings/{id}/reports` | Signalement privé d’une conversation ou d’un message (`messageId` facultatif), participants uniquement |
+| `GET /api/v1/me/messages/conversations?page&limit` | Conversations du compte, triées par activité récente avec compteur de non-lus |
+| `POST /api/v1/me/messages/trips/{tripId}/conversation` | Ouvrir ou reprendre la conversation privée avant/après réservation |
+| `GET /api/v1/messages/conversations/{conversationId}/messages?beforeId&limit`, `POST /api/v1/messages/conversations/{conversationId}/messages` | Historique paginé et envoi ; participants uniquement |
+| `POST /api/v1/messages/conversations/{conversationId}/reports`, `POST /api/v1/messages/conversations/{conversationId}/block` | Signalement privé et blocage ; participants uniquement |
+| `GET /api/v1/bookings/{id}/messages`, `POST /api/v1/bookings/{id}/messages`, `POST /api/v1/bookings/{id}/reports` | Routes de compatibilité vers la conversation associée à la réservation |
 | `POST /webhooks/stripe` | Événements de paiement |
 
 **Périmètre de cette tranche** : aucune création de paiement, capture, retenue,
@@ -331,8 +355,8 @@ remboursement ou versement n’est effectuée.
 - Le code n'est affiché dans les journaux qu'en développement ; en production, l'envoi passe par SMTP et aucun code ne doit être journalisé.
 - La connexion e-mail ne remplace pas la vérification d'identité.
 - Contrôle d'accès par réservation, limitation de débit, chiffrement, double authentification pour l'administration.
-- Une conversation est associée à chaque réservation et accessible uniquement à son expéditeur et au voyageur. La lecture marque comme lus les messages de la page affichée ; listes et conversations sont actualisées périodiquement, sans WebSocket.
-- L’envoi est limité à 10 messages par minute et les signalements à 20 par minute. Un signalement exige un motif (arnaque/paiement hors application, objet interdit, insultes/harcèlement ou autre), accepte un commentaire facultatif de 500 caractères maximum et n’est pas communiqué à l’autre participant. Un auteur ne peut pas signaler deux fois la même conversation ou le même message.
+- Une conversation est unique par trajet et expéditeur, peut précéder une réservation et lui est associée ensuite sans perte d’historique. L’accès est réservé à l’expéditeur et au voyageur ; l’ouverture est limitée à 10 nouvelles conversations par heure et l’envoi à 10 messages par minute et par utilisateur. La lecture marque comme lus les messages de la page affichée ; listes et conversations sont actualisées périodiquement, sans WebSocket.
+- Un participant peut bloquer l’autre ; aucun nouveau message n’est alors accepté dans l’un ou l’autre sens. Les signalements sont limités à 20 par minute. Ils exigent un motif (arnaque/paiement hors application, objet interdit, insultes/harcèlement ou autre), acceptent un commentaire facultatif de 500 caractères maximum et ne sont pas communiqués à l’autre participant. Un auteur ne peut pas signaler deux fois la même conversation ou le même message.
 
 ## 11. Exigences non fonctionnelles
 
@@ -342,7 +366,9 @@ remboursement ou versement n’est effectuée.
 - Catalogue géographique : téléchargement GeoNames `cities15000.zip`,
   `alternateNamesV2.zip` et `countryInfo.txt` depuis
   `https://download.geonames.org/export/dump/`, génération de l’asset mobile et
-  de la migration initiale avec `apps/api/scripts/generate-geonames-data.py`.
+  des migrations avec `apps/api/scripts/generate-geonames-data.py`. Les fuseaux
+  horaires IANA du jeu GeoNames permettent de convertir l’heure locale de
+  départ en instant UTC sans dépendre du fuseau du téléphone.
   Les données sont sous licence Creative Commons Attribution (CC-BY) ;
   conserver l’attribution dans l’application. Une migration de données
   existantes n’associe automatiquement que les noms de ville non ambigus ; les

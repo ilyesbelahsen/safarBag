@@ -72,6 +72,15 @@ describe('Trips API (PostgreSQL)', () => {
       const user = await prisma.user.create({
         data: {
           email,
+          ...(kind === 'verified'
+            ? {
+                name: 'Amina PrivateSurname',
+                firstName: 'Amina',
+                lastName: 'PrivateSurname',
+                phone: '+33123456789',
+                description: 'Je voyage souvent.',
+              }
+            : {}),
           identityStatus:
             kind === 'unverified'
               ? UserIdentityStatus.UNVERIFIED
@@ -94,6 +103,9 @@ describe('Trips API (PostgreSQL)', () => {
         await transaction.booking.deleteMany({
           where: { tripId: { in: tripIds } },
         });
+        await transaction.conversation.deleteMany({
+          where: { tripId: { in: tripIds } },
+        });
         await transaction.trip.deleteMany({
           where: { id: { in: tripIds } },
         });
@@ -111,6 +123,8 @@ describe('Trips API (PostgreSQL)', () => {
       originCityId?: number;
       destinationCityId?: number;
       departureAt?: Date;
+      departureLocalAt?: string;
+      arrivalLocalAt?: string | null;
       totalGrams?: number;
       remainingGrams?: number;
       status?: TripStatus;
@@ -123,6 +137,9 @@ describe('Trips API (PostgreSQL)', () => {
       );
     }
 
+    const departureAt =
+      overrides.departureAt ??
+      new Date(Date.now() + 2 * 24 * 60 * 60 * 1_000);
     const trip = await prisma.trip.create({
       data: {
         travelerId,
@@ -133,9 +150,10 @@ describe('Trips API (PostgreSQL)', () => {
             : 'Lyon',
         originCityId: overrides.originCityId ?? PARIS_CITY_ID,
         destinationCityId: overrides.destinationCityId ?? LYON_CITY_ID,
-        departureAt:
-          overrides.departureAt ??
-          new Date(Date.now() + 2 * 24 * 60 * 60 * 1_000),
+        departureAt,
+        departureLocalAt:
+          overrides.departureLocalAt ?? departureAt.toISOString().slice(0, 16),
+        arrivalLocalAt: overrides.arrivalLocalAt,
         totalGrams: overrides.totalGrams ?? 10_000,
         remainingGrams: overrides.remainingGrams ?? 10_000,
         luggageType: LuggageType.HOLD,
@@ -148,6 +166,21 @@ describe('Trips API (PostgreSQL)', () => {
       verifiedTripIds.push(trip.id);
     }
     return trip;
+  }
+
+  async function createConversation(tripId: string, senderId: string) {
+    if (!prisma) throw new Error('Prisma is not initialized.');
+    const conversation = await prisma.conversation.upsert({
+      where: { tripId_senderId: { tripId, senderId } },
+      create: {
+        tripId,
+        senderId,
+        travelerId: users.verified.id,
+      },
+      update: {},
+      select: { id: true },
+    });
+    return conversation.id;
   }
 
   function api() {
@@ -165,6 +198,8 @@ describe('Trips API (PostgreSQL)', () => {
       originCityId: PARIS_CITY_ID,
       destinationCityId: LYON_CITY_ID,
       departureAt,
+      departureLocalAt: '2030-01-02T12:30',
+      arrivalLocalAt: '2030-01-02T18:45',
       flightNumber: 'AF1234',
       totalGrams: 12_500,
       luggageType: LuggageType.HOLD,
@@ -192,8 +227,11 @@ describe('Trips API (PostgreSQL)', () => {
       destinationCity: 'Lyon',
       originCityId: PARIS_CITY_ID,
       destinationCityId: LYON_CITY_ID,
+      departureAt: '2030-01-02T11:30:00.000Z',
       totalGrams: 12_500,
       remainingGrams: 12_500,
+      departureLocalAt: '2030-01-02T12:30',
+      arrivalLocalAt: '2030-01-02T18:45',
       flightNumber: 'AF1234',
       luggageType: LuggageType.HOLD,
       pricePerKgCents: 1_250,
@@ -227,12 +265,21 @@ describe('Trips API (PostgreSQL)', () => {
     await api()
       .post('/api/v1/trips')
       .set('Authorization', `Bearer ${tokens.verified}`)
-      .send({ ...payload, departureAt: '2000-01-01T00:00:00.000Z' })
+      .send({
+        ...payload,
+        departureAt: '2000-01-01T00:00:00.000Z',
+        departureLocalAt: '2000-01-01T00:00',
+      })
       .expect(400);
     await api()
       .post('/api/v1/trips')
       .set('Authorization', `Bearer ${tokens.verified}`)
       .send({ ...payload, departureAt: '2030-01-01T00:00:00' })
+      .expect(400);
+    await api()
+      .post('/api/v1/trips')
+      .set('Authorization', `Bearer ${tokens.verified}`)
+      .send({ ...payload, departureLocalAt: '2030-1-1T12:00' })
       .expect(400);
     await api()
       .post('/api/v1/trips')
@@ -314,17 +361,31 @@ describe('Trips API (PostgreSQL)', () => {
         'originCityId',
         'destinationCityId',
         'departureAt',
+        'departureLocalAt',
+        'arrivalLocalAt',
         'totalGrams',
         'remainingGrams',
         'luggageType',
         'pricePerKgCents',
         'status',
+        'traveler',
       ].sort(),
     );
     expect(firstPage.body.data[0]).not.toHaveProperty('travelerId');
     expect(firstPage.body.data[0]).not.toHaveProperty('email');
     expect(firstPage.body.data[0]).not.toHaveProperty('identityStatus');
     expect(firstPage.body.data[0]).not.toHaveProperty('flightNumber');
+    expect(firstPage.body.data[0].traveler).toMatchObject({
+      id: users.verified.id,
+      identityVerified: true,
+      profilePhotoAvailable: false,
+      rating: null,
+      reviewCount: 0,
+    });
+    expect(firstPage.body.data[0].traveler).not.toHaveProperty('name');
+    expect(firstPage.body.data[0].traveler).not.toHaveProperty('email');
+    expect(firstPage.body.data[0].traveler).not.toHaveProperty('lastName');
+    expect(firstPage.body.data[0].traveler).not.toHaveProperty('phone');
 
     const secondPage = await api()
       .get('/api/v1/trips/search')
@@ -350,6 +411,40 @@ describe('Trips API (PostgreSQL)', () => {
       .expect(400);
   });
 
+  it('filters trips by their local departure date', async () => {
+    const departureAt = new Date(Date.now() + 2 * 24 * 60 * 60 * 1_000);
+    const utcDate = departureAt.toISOString().slice(0, 10);
+    const localDate = new Date(
+      new Date(`${utcDate}T00:00:00.000Z`).getTime() + 24 * 60 * 60 * 1_000,
+    )
+      .toISOString()
+      .slice(0, 10);
+
+    const localDateTrip = await createTrip(users.verified.id, {
+      departureAt,
+      departureLocalAt: `${localDate}T00:30`,
+    });
+    await createTrip(users.other.id, {
+      departureAt,
+      departureLocalAt: `${utcDate}T23:30`,
+    });
+
+    const result = await api()
+      .get('/api/v1/trips/search')
+      .query({
+        originCityId: PARIS_CITY_ID,
+        destinationCityId: LYON_CITY_ID,
+        date: localDate,
+        grams: 1_000,
+      })
+      .expect(200);
+
+    expect(result.body.pagination.total).toBe(1);
+    expect(result.body.data.map((trip: { id: string }) => trip.id)).toEqual([
+      localDateTrip.id,
+    ]);
+  });
+
   it('returns public trip details and only the authenticated user’s own trips', async () => {
     const ownTrip = await createTrip(users.verified.id);
     await createTrip(users.other.id);
@@ -368,13 +463,61 @@ describe('Trips API (PostgreSQL)', () => {
         'originCityId',
         'destinationCityId',
         'departureAt',
+        'departureLocalAt',
+        'arrivalLocalAt',
         'totalGrams',
         'remainingGrams',
         'luggageType',
         'pricePerKgCents',
         'status',
+        'traveler',
       ].sort(),
     );
+    expect(detail.body.traveler).toMatchObject({
+      id: users.verified.id,
+      identityVerified: true,
+      rating: null,
+      reviewCount: 0,
+    });
+    expect(detail.body.traveler).not.toHaveProperty('name');
+    expect(detail.body.traveler).not.toHaveProperty('lastName');
+    expect(detail.body.traveler).not.toHaveProperty('email');
+    expect(detail.body.traveler).not.toHaveProperty('phone');
+    expect(detail.body.traveler).not.toHaveProperty('flightNumber');
+    expect(detail.body.traveler).toHaveProperty('firstName', 'Amina');
+    expect(detail.body.traveler).toHaveProperty(
+      'description',
+      'Je voyage souvent.',
+    );
+
+    const publicProfile = await api()
+      .get(`/api/v1/travelers/${users.verified.id}`)
+      .expect(200);
+    expect(publicProfile.body).toMatchObject({
+      id: users.verified.id,
+      firstName: 'Amina',
+      description: 'Je voyage souvent.',
+      identityVerified: true,
+      profilePhotoAvailable: false,
+      rating: null,
+      reviewCount: 0,
+    });
+    expect(Object.keys(publicProfile.body).sort()).toEqual(
+      [
+        'id',
+        'firstName',
+        'description',
+        'identityVerified',
+        'profilePhotoAvailable',
+        'rating',
+        'reviewCount',
+      ].sort(),
+    );
+    expect(publicProfile.body).not.toHaveProperty('name');
+    expect(publicProfile.body).not.toHaveProperty('lastName');
+    expect(publicProfile.body).not.toHaveProperty('email');
+    expect(publicProfile.body).not.toHaveProperty('phone');
+    await api().get(`/api/v1/travelers/${users.verified.id}/photo`).expect(404);
 
     await api().get('/api/v1/trips/not-a-uuid').expect(400);
     await api().get('/api/v1/me/trips').expect(401);
@@ -405,11 +548,20 @@ describe('Trips API (PostgreSQL)', () => {
       status: TripStatus.CANCELLED,
       pricePerKgCents: 8_000,
     });
+    const pastConversationId = await createConversation(
+      pastTrip.id,
+      users.other.id,
+    );
+    const cancelledConversationId = await createConversation(
+      cancelledPastTrip.id,
+      users.other.id,
+    );
     await prisma.booking.createMany({
       data: [
         {
           tripId: pastTrip.id,
           senderId: users.other.id,
+          conversationId: pastConversationId,
           grams: 2_500,
           declaredValueCents: 0,
           expiresAt: pastDeparture,
@@ -418,6 +570,7 @@ describe('Trips API (PostgreSQL)', () => {
         {
           tripId: pastTrip.id,
           senderId: users.other.id,
+          conversationId: pastConversationId,
           grams: 1_000,
           declaredValueCents: 0,
           expiresAt: pastDeparture,
@@ -426,6 +579,7 @@ describe('Trips API (PostgreSQL)', () => {
         {
           tripId: cancelledPastTrip.id,
           senderId: users.other.id,
+          conversationId: cancelledConversationId,
           grams: 1_000,
           declaredValueCents: 0,
           expiresAt: pastDeparture,
@@ -471,10 +625,15 @@ describe('Trips API (PostgreSQL)', () => {
     }
 
     const cancellable = await createTrip(users.verified.id);
+    const cancellableConversationId = await createConversation(
+      cancellable.id,
+      users.other.id,
+    );
     const pendingBooking = await prisma.booking.create({
       data: {
         tripId: cancellable.id,
         senderId: users.other.id,
+        conversationId: cancellableConversationId,
         grams: 2_000,
         declaredValueCents: 0,
         expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1_000),
@@ -500,10 +659,15 @@ describe('Trips API (PostgreSQL)', () => {
     ).toBe(BookingStatus.CANCELLED);
 
     const acceptedTrip = await createTrip(users.verified.id);
+    const acceptedConversationId = await createConversation(
+      acceptedTrip.id,
+      users.other.id,
+    );
     await prisma.booking.create({
       data: {
         tripId: acceptedTrip.id,
         senderId: users.other.id,
+        conversationId: acceptedConversationId,
         grams: 2_000,
         declaredValueCents: 0,
         expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1_000),
@@ -532,10 +696,12 @@ describe('Trips API (PostgreSQL)', () => {
     }
 
     const trip = await createTrip(users.verified.id);
+    const conversationId = await createConversation(trip.id, users.other.id);
     const booking = await prisma.booking.create({
       data: {
         tripId: trip.id,
         senderId: users.other.id,
+        conversationId,
         grams: 2_000,
         declaredValueCents: 0,
         expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1_000),

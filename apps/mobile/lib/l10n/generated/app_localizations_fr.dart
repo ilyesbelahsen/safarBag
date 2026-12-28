@@ -266,6 +266,23 @@ class AppLocalizationsFr extends AppLocalizations {
   String get searchResults => 'Trajets disponibles';
 
   @override
+  String searchSummary(
+    String origin,
+    String destination,
+    String date,
+    String weight,
+  ) => '$origin → $destination · $date · $weight';
+
+  @override
+  String tripCountFound(String count) => '$count trajets trouvés';
+
+  @override
+  String get today => 'Aujourd’hui';
+
+  @override
+  String get tomorrow => 'Demain';
+
+  @override
   String get noTrips => 'Aucun trajet trouvé';
 
   @override
@@ -295,6 +312,46 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get tripDetails => 'Détail du trajet';
+
+  @override
+  String get notSpecified => 'Non précisée';
+
+  @override
+  String get arrivalDate => 'Date d’arrivée';
+
+  @override
+  String get arrivalTimeOptional => 'Heure d’arrivée (facultative)';
+
+  @override
+  String get arrivalDateBeforeDeparture =>
+      'La date d’arrivée ne peut pas précéder celle du départ.';
+
+  @override
+  String get contactTraveler => 'Contacter';
+
+  @override
+  String get cannotContactYourself =>
+      'Vous ne pouvez pas vous contacter vous-même.';
+
+  @override
+  String get contactUnavailable =>
+      'Contact indisponible. Le trajet n’est plus accessible ou un blocage empêche cet échange.';
+
+  @override
+  String get publicTravelerProfile => 'Profil du voyageur';
+
+  @override
+  String get travelerNameUnavailable => 'Voyageur';
+
+  @override
+  String get newTraveler => 'Nouveau';
+
+  @override
+  String travelerRating(String rating, String count) =>
+      '$rating / 5 ($count avis)';
+
+  @override
+  String reviewCount(String count) => '$count avis';
 
   @override
   String get origin => 'Départ';
@@ -605,6 +662,21 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get reportDuplicate => 'Vous avez déjà signalé cette cible.';
+
+  @override
+  String get blockTraveler => 'Bloquer ce voyageur';
+
+  @override
+  String get blockTravelerConfirmation =>
+      'Vous ne pourrez plus échanger de messages avec cette personne.';
+
+  @override
+  String get travelerBlocked =>
+      'Voyageur bloqué. L’envoi de messages est désactivé.';
+
+  @override
+  String get conversationBlocked =>
+      'Cette conversation est bloquée. Vous pouvez lire l’historique, mais pas envoyer de message.';
 
   @override
   String get requestBooking => 'Demander une réservation';

@@ -96,6 +96,7 @@ def load_cities(path: Path, countries):
                         "nameFr": None,
                         "nameAr": None,
                         "population": int(row[14] or 0),
+                        "timeZoneId": row[17],
                     }
                 )
     return cities, city_ids
@@ -189,6 +190,35 @@ def build_migration(cities, output: Path):
     output.write_text("\n\n".join(statements) + "\n", encoding="utf-8")
 
 
+def build_timezone_migration(cities, output: Path):
+    statements = ['ALTER TABLE "cities" ADD COLUMN "time_zone_id" VARCHAR(64);']
+    for start in range(0, len(cities), 500):
+        rows = cities[start : start + 500]
+        values = ",\n".join(
+            "  ({}, {})".format(city["id"], sql_string(city["timeZoneId"]))
+            for city in rows
+        )
+        statements.append(
+            'UPDATE "cities" AS city SET "time_zone_id" = source."time_zone_id" '
+            "FROM (VALUES\n"
+            f'{values}\n) AS source("id", "time_zone_id") '
+            'WHERE city."id" = source."id";'
+        )
+    statements.append(
+        'ALTER TABLE "cities" ALTER COLUMN "time_zone_id" SET NOT NULL;'
+    )
+    statements.append(
+        'UPDATE "trips" AS trip SET "departure_local_at" = '
+        "to_char(trip.\"departure_at\" AT TIME ZONE city.\"time_zone_id\", "
+        "'YYYY-MM-DD\"T\"HH24:MI') "
+        'FROM "cities" AS city '
+        'WHERE trip."origin_city_id" = city."id" '
+        'AND trip."departure_local_at" IS NULL;'
+    )
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text("\n\n".join(statements) + "\n", encoding="utf-8")
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--cities", type=Path, required=True)
@@ -196,6 +226,7 @@ def main():
     parser.add_argument("--country-info", type=Path, required=True)
     parser.add_argument("--mobile-output", type=Path, required=True)
     parser.add_argument("--migration-output", type=Path, required=True)
+    parser.add_argument("--time-zone-migration-output", type=Path, required=True)
     parser.add_argument("--dataset-date", required=True)
     args = parser.parse_args()
 
@@ -256,7 +287,10 @@ def main():
         "datasetDate": args.dataset_date,
         "normalization": normalization,
         "countries": sorted(countries.values(), key=lambda item: item["code"]),
-        "cities": cities,
+        "cities": [
+            {key: value for key, value in city.items() if key != "timeZoneId"}
+            for city in cities
+        ],
     }
     args.mobile_output.parent.mkdir(parents=True, exist_ok=True)
     args.mobile_output.write_text(
@@ -264,6 +298,7 @@ def main():
         encoding="utf-8",
     )
     build_migration(cities, args.migration_output)
+    build_timezone_migration(cities, args.time_zone_migration_output)
     print(
         f"Generated {len(cities)} cities for "
         f"{len(countries)} countries: {args.mobile_output} and {args.migration_output}"

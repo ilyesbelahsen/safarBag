@@ -209,7 +209,9 @@ export class ProfileService {
         });
         await transaction.message.updateMany({
           where: {
-            booking: { is: relatedBookings },
+            conversation: {
+              is: { OR: [{ senderId: userId }, { travelerId: userId }] },
+            },
           },
           data: { content: '[removed]' },
         });
@@ -223,7 +225,16 @@ export class ProfileService {
         });
         await transaction.messageReport.updateMany({
           where: {
-            OR: [{ reporterId: userId }, { booking: { is: relatedBookings } }],
+            OR: [
+              { reporterId: userId },
+              {
+                conversation: {
+                  is: {
+                    OR: [{ senderId: userId }, { travelerId: userId }],
+                  },
+                },
+              },
+            ],
           },
           data: { comment: null },
         });

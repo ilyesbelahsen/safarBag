@@ -10,9 +10,9 @@ import 'message_report_dialog.dart';
 import 'messages_repository.dart';
 
 class BookingConversationScreen extends ConsumerStatefulWidget {
-  const BookingConversationScreen({required this.bookingId, super.key});
+  const BookingConversationScreen({required this.conversationId, super.key});
 
-  final String bookingId;
+  final String conversationId;
 
   @override
   ConsumerState<BookingConversationScreen> createState() =>
@@ -25,11 +25,12 @@ class _BookingConversationScreenState
   final List<ChatMessage> _olderMessages = [];
   late final Timer _pollingTimer;
   bool _sending = false;
+  bool _blockedLocally = false;
   bool? _hasMoreOlder;
   bool _loadingOlder = false;
 
   ChatMessagePageKey get _latestKey =>
-      ChatMessagePageKey(bookingId: widget.bookingId);
+      ChatMessagePageKey(conversationId: widget.conversationId);
 
   @override
   void initState() {
@@ -72,7 +73,7 @@ class _BookingConversationScreenState
     try {
       final olderPage = await ref
           .read(messagesRepositoryProvider)
-          .listMessages(widget.bookingId, beforeId: messages.first.id);
+          .listMessages(widget.conversationId, beforeId: messages.first.id);
       if (!mounted) return;
       setState(() {
         _olderMessages.insertAll(0, olderPage.messages);
@@ -93,7 +94,7 @@ class _BookingConversationScreenState
     try {
       await ref
           .read(messagesRepositoryProvider)
-          .send(widget.bookingId, content);
+          .send(widget.conversationId, content);
       if (!mounted) return;
       _messageController.clear();
       ref.invalidate(bookingMessagesProvider(_latestKey));
@@ -117,7 +118,7 @@ class _BookingConversationScreenState
       await ref
           .read(messagesRepositoryProvider)
           .report(
-            widget.bookingId,
+            widget.conversationId,
             messageId: messageId,
             reason: draft.reason,
             comment: draft.comment,
@@ -125,6 +126,43 @@ class _BookingConversationScreenState
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(AppLocalizations.of(context).reportSubmitted)),
+      );
+    } catch (error) {
+      if (mounted) _showRequestError(error);
+    }
+  }
+
+  Future<void> _block() async {
+    final strings = AppLocalizations.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(strings.blockTraveler),
+        content: Text(strings.blockTravelerConfirmation),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(strings.cancel),
+          ),
+          FilledButton(
+            key: const Key('confirm-block-traveler'),
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(strings.blockTraveler),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      await ref.read(messagesRepositoryProvider).block(widget.conversationId);
+      if (!mounted) return;
+      setState(() => _blockedLocally = true);
+      _refreshLatestMessages();
+      ref.invalidate(
+        messageConversationsProvider(const MessageConversationsKey(1)),
+      );
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(strings.travelerBlocked)),
       );
     } catch (error) {
       if (mounted) _showRequestError(error);
@@ -154,6 +192,7 @@ class _BookingConversationScreenState
     });
     final page = ref.watch(bookingMessagesProvider(_latestKey));
     final summary = page.asData?.value.conversation;
+    final blocked = _blockedLocally || summary?.isBlocked == true;
 
     return Scaffold(
       appBar: AppBar(
@@ -168,11 +207,16 @@ class _BookingConversationScreenState
             tooltip: strings.reportConversation,
             onSelected: (value) {
               if (value == 'report') _report();
+              if (value == 'block') _block();
             },
             itemBuilder: (_) => [
               PopupMenuItem(
                 value: 'report',
                 child: Text(strings.reportConversation),
+              ),
+              PopupMenuItem(
+                value: 'block',
+                child: Text(strings.blockTraveler),
               ),
             ],
           ),
@@ -198,39 +242,25 @@ class _BookingConversationScreenState
               data: (latestPage) {
                 final messages = _combinedMessages(latestPage);
                 final hasMore = _hasMoreOlder ?? latestPage.hasMore;
+                if (blocked) {
+                  return Column(
+                    children: [
+                      MaterialBanner(
+                        content: Text(strings.conversationBlocked),
+                        actions: const [SizedBox.shrink()],
+                      ),
+                      Expanded(
+                        child: messages.isEmpty
+                            ? Center(child: Text(strings.noMessagesYet))
+                            : _messagesList(messages, hasMore, latestPage),
+                      ),
+                    ],
+                  );
+                }
                 if (messages.isEmpty) {
                   return Center(child: Text(strings.noMessagesYet));
                 }
-                return ListView.builder(
-                  key: const Key('booking-messages-list'),
-                  reverse: true,
-                  padding: const EdgeInsets.all(16),
-                  itemCount: messages.length + (hasMore ? 1 : 0),
-                  itemBuilder: (context, index) {
-                    if (index == messages.length) {
-                      return Center(
-                        child: TextButton(
-                          key: const Key('load-older-messages'),
-                          onPressed: _loadingOlder
-                              ? null
-                              : () => _loadOlder(latestPage),
-                          child: Text(
-                            _loadingOlder
-                                ? strings.loading
-                                : strings.loadOlderMessages,
-                          ),
-                        ),
-                      );
-                    }
-                    final message = messages[messages.length - index - 1];
-                    return _MessageBubble(
-                      message: message,
-                      onReport: message.isMine
-                          ? null
-                          : () => _report(messageId: message.id),
-                    );
-                  },
-                );
+                return _messagesList(messages, hasMore, latestPage);
               },
             ),
           ),
@@ -245,6 +275,7 @@ class _BookingConversationScreenState
                     child: TextField(
                       key: const Key('message-input'),
                       controller: _messageController,
+                      enabled: !blocked,
                       minLines: 1,
                       maxLines: 4,
                       maxLength: 2_000,
@@ -259,7 +290,7 @@ class _BookingConversationScreenState
                   const SizedBox(width: 8),
                   IconButton.filled(
                     key: const Key('send-message'),
-                    onPressed: _sending ? null : _sendMessage,
+                    onPressed: _sending || blocked ? null : _sendMessage,
                     tooltip: strings.sendMessage,
                     icon: _sending
                         ? const SizedBox.square(
@@ -274,6 +305,40 @@ class _BookingConversationScreenState
           ),
         ],
       ),
+    );
+  }
+
+  Widget _messagesList(
+    List<ChatMessage> messages,
+    bool hasMore,
+    ChatMessagePage latestPage,
+  ) {
+    final strings = AppLocalizations.of(context);
+    return ListView.builder(
+      key: const Key('booking-messages-list'),
+      reverse: true,
+      padding: const EdgeInsets.all(16),
+      itemCount: messages.length + (hasMore ? 1 : 0),
+      itemBuilder: (context, index) {
+        if (index == messages.length) {
+          return Center(
+            child: TextButton(
+              key: const Key('load-older-messages'),
+              onPressed: _loadingOlder ? null : () => _loadOlder(latestPage),
+              child: Text(
+                _loadingOlder ? strings.loading : strings.loadOlderMessages,
+              ),
+            ),
+          );
+        }
+        final message = messages[messages.length - index - 1];
+        return _MessageBubble(
+          message: message,
+          onReport: message.isMine
+              ? null
+              : () => _report(messageId: message.id),
+        );
+      },
     );
   }
 }

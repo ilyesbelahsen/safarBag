@@ -1024,7 +1024,12 @@ void main() {
         overrides: [
           tripSearchProvider(query).overrideWith(
             (ref) async =>
-                const TripSearchPage(trips: [], page: 1, totalPages: 0),
+                const TripSearchPage(
+                  trips: [],
+                  page: 1,
+                  totalPages: 0,
+                  total: 0,
+                ),
           ),
         ],
         child: _localizedApp(const SearchResultsScreen(query: query)),
@@ -1539,7 +1544,12 @@ class _FakeTripsRepository implements TripsRepository {
 
   @override
   Future<TripSearchPage> search(TripSearchQuery query) async =>
-      const TripSearchPage(trips: [], page: 1, totalPages: 0);
+      const TripSearchPage(
+        trips: [],
+        page: 1,
+        totalPages: 0,
+        total: 0,
+      );
 }
 
 class _FakeAuthRepository implements AuthRepository {
