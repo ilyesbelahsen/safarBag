@@ -128,7 +128,29 @@
   "guestBookingNotice": "يمكنك إعداد طلبك دون حساب. سجّل الدخول لإرساله. يظل التحقق من الهوية إلزاميًا.",
   "acceptRequiresBothVerified": "لقبول الطلب، يجب التحقق من هوية كل من المرسل والمسافر. تسجيل الدخول بالبريد الإلكتروني لا يكفي.",
   "departureTime": "وقت المغادرة",
-  "flightNumberOptional": "رقم الرحلة (اختياري)",
+  "publishStepProgress": "الخطوة {current} من {total}",
+  "@publishStepProgress": {
+    "placeholders": {
+      "current": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "publishWizardContinue": "متابعة",
+  "publishWizardBack": "رجوع",
+  "publishWizardCloseConfirmation": "هل تريد مغادرة النشر؟",
+  "publishWizardCloseMessage": "لن يتم حفظ البيانات التي أدخلتها.",
+  "publishWizardKeepEditing": "متابعة الإدخال",
+  "publishWizardDiscard": "مغادرة",
+  "publishWizardReview": "ملخص الرحلة",
+  "publishWizardEditHint": "اضغط على أي سطر لتعديله.",
+  "sameCities": "يجب أن تختلف مدينتا الانطلاق والوصول.",
+  "flightNumberLabel": "رقم الرحلة",
+  "flightNumberFormatHint": "مثال: AF1234 أو RYR123",
+  "invalidFlightNumber": "أدخل رقم رحلة صالحًا، مثل AF1234.",
   "totalCapacityGrams": "السعة الإجمالية (غرام)",
   "pricePerKgLabel": "السعر لكل كيلوغرام",
   "invalidPrice": "أدخل مبلغًا غير سالب مع منزلتين عشريتين كحد أقصى.",

@@ -24,7 +24,6 @@ const PUBLIC_TRIP_SELECT = {
   originCityId: true,
   destinationCityId: true,
   departureAt: true,
-  flightNumber: true,
   totalGrams: true,
   remainingGrams: true,
   luggageType: true,
@@ -47,6 +46,12 @@ export class TripsService {
   constructor(private readonly prisma: PrismaService) {}
 
   async create(travelerId: string, input: CreateTripDto) {
+    if (input.originCityId === input.destinationCityId) {
+      throw new BadRequestException(
+        'Origin and destination cities must be different.',
+      );
+    }
+
     const departureAt = new Date(input.departureAt);
     if (departureAt.getTime() <= Date.now()) {
       throw new BadRequestException('departureAt must be in the future.');

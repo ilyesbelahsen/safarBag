@@ -80,7 +80,7 @@ class TripDraft {
     required this.totalGrams,
     required this.luggageType,
     required this.pricePerKgCents,
-    this.flightNumber,
+    required this.flightNumber,
   });
 
   final int originCityId;
@@ -89,14 +89,13 @@ class TripDraft {
   final int totalGrams;
   final String luggageType;
   final int pricePerKgCents;
-  final String? flightNumber;
+  final String flightNumber;
 
   Map<String, dynamic> toJson() => {
     'originCityId': originCityId,
     'destinationCityId': destinationCityId,
     'departureAt': departureAt.toUtc().toIso8601String(),
-    if (flightNumber != null && flightNumber!.isNotEmpty)
-      'flightNumber': flightNumber,
+    'flightNumber': flightNumber,
     'totalGrams': totalGrams,
     'luggageType': luggageType,
     'pricePerKgCents': pricePerKgCents,

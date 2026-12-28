@@ -21,6 +21,7 @@ import 'package:safarbag_mobile/src/bookings/my_bookings_screen.dart';
 import 'package:safarbag_mobile/src/profile/profile_screen.dart';
 import 'package:safarbag_mobile/src/trips/city_picker_screen.dart';
 import 'package:safarbag_mobile/src/trips/geo_city_catalog.dart';
+import 'package:safarbag_mobile/src/trips/home_screen.dart';
 import 'package:safarbag_mobile/src/trips/my_trips_screen.dart';
 import 'package:safarbag_mobile/src/trips/publish_trip_screen.dart';
 import 'package:safarbag_mobile/src/trips/search_results_screen.dart';
@@ -31,6 +32,20 @@ import 'package:safarbag_mobile/src/trips/trip.dart';
 import 'package:safarbag_mobile/src/trips/trips_repository.dart';
 
 void main() {
+  testWidgets(
+    'empty departure and arrival fields show one label, not stacked text',
+    (tester) async {
+      await tester.pumpWidget(
+        ProviderScope(child: _localizedApp(const HomeScreen())),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Ville de départ'), findsOneWidget);
+      expect(find.text('Ville d’arrivée'), findsOneWidget);
+      expect(find.text('Choisir une ville'), findsNothing);
+    },
+  );
+
   testWidgets('opens on guest search and allows private login to be closed', (
     tester,
   ) async {
@@ -191,54 +206,75 @@ void main() {
     expect(find.byKey(const Key('login-code')), findsOneWidget);
   });
 
-  testWidgets('unverified users cannot publish trips', (tester) async {
+  testWidgets('publish wizard validates city uniqueness and advances by step', (
+    tester,
+  ) async {
+    _setTallViewport(tester);
+    final router = _publishWizardRouter();
+    addTearDown(router.dispose);
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          authControllerProvider.overrideWith(
-            () => _SignedInController(_unverifiedProfile),
+          authControllerProvider.overrideWith(_SignedOutController.new),
+          geoCityCatalogProvider.overrideWith(
+            (ref) async => _testCityCatalog(),
           ),
         ],
-        child: _localizedApp(const PublishTripScreen()),
+        child: _localizedRouter(router),
       ),
     );
     await tester.pumpAndSettle();
 
-    final publishButton = tester.widget<ElevatedButton>(
-      find.byKey(const Key('publish-trip-submit')),
+    expect(find.byKey(const Key('publish-wizard-step')), findsOneWidget);
+    expect(find.text('Étape 1 sur 7'), findsOneWidget);
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+    expect(find.byKey(const Key('trip-destination')), findsNothing);
+
+    await _selectCity(tester, 'trip-origin', 'Paris', 2_988_507);
+    await tester.tap(find.byKey(const Key('publish-wizard-next')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('trip-destination')), findsOneWidget);
+
+    await _selectCity(tester, 'trip-destination', 'Paris', 2_988_507);
+    await tester.tap(find.byKey(const Key('publish-wizard-next')));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Les villes de départ et d’arrivée doivent être différentes.'),
+      findsOneWidget,
     );
-    expect(publishButton.onPressed, isNull);
-    expect(find.textContaining('Une vérification séparée'), findsOneWidget);
-    expect(find.byKey(const Key('trip-origin')), findsOneWidget);
+    expect(find.text('Étape 2 sur 7'), findsOneWidget);
+  });
+
+  testWidgets('publish wizard remains right-to-left in Arabic', (tester) async {
+    final router = _publishWizardRouter();
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authControllerProvider.overrideWith(_SignedOutController.new),
+        ],
+        child: _localizedRouter(router, locale: const Locale('ar')),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      Directionality.of(
+        tester.element(find.byKey(const Key('publish-wizard-step'))),
+      ),
+      TextDirection.rtl,
+    );
+    expect(find.text('الخطوة 1 من 7'), findsOneWidget);
   });
 
   testWidgets(
-    'guest trip form survives login and requires a second publish confirmation',
+    'guest can complete wizard, log in, review edits, and publish only on confirmation',
     (tester) async {
       _setTallViewport(tester);
       final authRepository = _FakeAuthRepository();
       final tripsRepository = _FakeTripsRepository();
-      final cityCatalog = _testCityCatalog();
-      final router = GoRouter(
-        initialLocation: '/publish-trip',
-        routes: [
-          GoRoute(
-            path: '/publish-trip',
-            builder: (context, state) => const PublishTripScreen(),
-          ),
-          GoRoute(
-            path: '/my-trips',
-            builder: (context, state) =>
-                const Scaffold(body: Text('my-trips-destination')),
-          ),
-          GoRoute(
-            path: '/city-picker',
-            builder: (context, state) => const CityPickerScreen(),
-          ),
-        ],
-      );
+      final router = _publishWizardRouter();
       addTearDown(router.dispose);
-
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
@@ -247,33 +283,113 @@ void main() {
             ),
             authRepositoryProvider.overrideWithValue(authRepository),
             tripsRepositoryProvider.overrideWithValue(tripsRepository),
-            geoCityCatalogProvider.overrideWith((ref) async => cityCatalog),
+            geoCityCatalogProvider.overrideWith(
+              (ref) async => _testCityCatalog(),
+            ),
           ],
           child: _localizedRouter(router),
         ),
       );
       await tester.pumpAndSettle();
 
-      await _selectCity(tester, 'trip-origin', 'Paris', 2_988_507);
-      await _selectCity(tester, 'trip-destination', 'Lyon', 2_996_944);
-      await tester.enterText(find.byKey(const Key('trip-capacity')), '12000');
-      await tester.enterText(find.byKey(const Key('trip-price')), '12.50');
-      await tester.ensureVisible(find.byKey(const Key('publish-trip-submit')));
-      await tester.tap(find.byKey(const Key('publish-trip-submit')));
+      await _advancePublishWizardToReview(tester);
+      expect(find.text('Récapitulatif du trajet'), findsOneWidget);
+      expect(find.text('AF1234'), findsOneWidget);
+      expect(find.byKey(const Key('login-email')), findsNothing);
+      expect(tripsRepository.createdDrafts, isEmpty);
+
+      await tester.tap(find.byKey(const Key('publish-edit-step-4')));
+      await tester.pumpAndSettle();
+      expect(find.text('Étape 5 sur 7'), findsOneWidget);
+      expect(find.text('AF1234'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('publish-wizard-next')));
+      await tester.pumpAndSettle();
+      expect(find.text('Étape 6 sur 7'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('publish-wizard-next')));
       await tester.pumpAndSettle();
 
+      await tester.tap(find.byKey(const Key('publish-trip-submit')));
+      await tester.pumpAndSettle();
       expect(find.byKey(const Key('login-email')), findsOneWidget);
       await _completeSignIn(tester);
       await tester.pumpAndSettle();
       expect(tripsRepository.createdDrafts, isEmpty);
+      expect(find.text('Récapitulatif du trajet'), findsOneWidget);
       expect(find.text('Paris, France'), findsOneWidget);
       expect(find.text('Lyon, France'), findsOneWidget);
+      expect(find.text('AF1234'), findsOneWidget);
 
-      await tester.ensureVisible(find.byKey(const Key('publish-trip-submit')));
       await tester.tap(find.byKey(const Key('publish-trip-submit')));
       await tester.pumpAndSettle();
       expect(tripsRepository.createdDrafts, hasLength(1));
+      expect(tripsRepository.createdDrafts.single.flightNumber, 'AF1234');
       expect(find.text('my-trips-destination'), findsOneWidget);
+    },
+  );
+
+  testWidgets('unverified account can fill wizard but cannot publish', (
+    tester,
+  ) async {
+    _setTallViewport(tester);
+    final tripsRepository = _FakeTripsRepository();
+    final router = _publishWizardRouter();
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authControllerProvider.overrideWith(
+            () => _SignedInController(_unverifiedProfile),
+          ),
+          tripsRepositoryProvider.overrideWithValue(tripsRepository),
+          geoCityCatalogProvider.overrideWith(
+            (ref) async => _testCityCatalog(),
+          ),
+        ],
+        child: _localizedRouter(router),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await _advancePublishWizardToReview(tester);
+    expect(find.textContaining('Une vérification séparée'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('publish-trip-submit')));
+    await tester.pumpAndSettle();
+    expect(tripsRepository.createdDrafts, isEmpty);
+    expect(find.textContaining('Une vérification séparée'), findsWidgets);
+  });
+
+  testWidgets(
+    'wizard close confirms discarding and keeps draft when cancelled',
+    (tester) async {
+      _setTallViewport(tester);
+      final router = _publishWizardRouter();
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            authControllerProvider.overrideWith(_SignedOutController.new),
+            geoCityCatalogProvider.overrideWith(
+              (ref) async => _testCityCatalog(),
+            ),
+          ],
+          child: _localizedRouter(router),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await _selectCity(tester, 'trip-origin', 'Paris', 2_988_507);
+      await tester.tap(find.byKey(const Key('publish-wizard-close')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('publish-wizard-discard')), findsOneWidget);
+
+      await tester.tap(find.text('Continuer la saisie'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('trip-origin')), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('publish-wizard-close')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('publish-wizard-discard')));
+      await tester.pumpAndSettle();
+      expect(find.text('home-screen'), findsOneWidget);
     },
   );
 
@@ -873,8 +989,11 @@ Widget _localizedApp(Widget child, {Locale locale = const Locale('fr')}) =>
       home: child,
     );
 
-Widget _localizedRouter(GoRouter router) => MaterialApp.router(
-  locale: const Locale('fr'),
+Widget _localizedRouter(
+  GoRouter router, {
+  Locale locale = const Locale('fr'),
+}) => MaterialApp.router(
+  locale: locale,
   routerConfig: router,
   supportedLocales: AppLocalizations.supportedLocales,
   localizationsDelegates: [
@@ -882,6 +1001,64 @@ Widget _localizedRouter(GoRouter router) => MaterialApp.router(
     GlobalMaterialLocalizations.delegate,
   ],
 );
+
+GoRouter _publishWizardRouter() => GoRouter(
+  initialLocation: '/publish-trip',
+  routes: [
+    GoRoute(
+      path: '/publish-trip',
+      builder: (context, state) => const PublishTripScreen(),
+    ),
+    GoRoute(
+      path: '/city-picker',
+      builder: (context, state) => const CityPickerScreen(),
+    ),
+    GoRoute(
+      path: '/trip-date',
+      builder: (context, state) => TripDatePickerScreen(
+        initialDate: DateTime.tryParse(
+          state.uri.queryParameters['initial'] ?? '',
+        ),
+      ),
+    ),
+    GoRoute(
+      path: '/home',
+      builder: (context, state) => const Scaffold(body: Text('home-screen')),
+    ),
+    GoRoute(
+      path: '/my-trips',
+      builder: (context, state) =>
+          const Scaffold(body: Text('my-trips-destination')),
+    ),
+  ],
+);
+
+Future<void> _advancePublishWizardToReview(WidgetTester tester) async {
+  await _selectCity(tester, 'trip-origin', 'Paris', 2_988_507);
+  await _continueWizard(tester);
+  await _selectCity(tester, 'trip-destination', 'Lyon', 2_996_944);
+  await _continueWizard(tester);
+
+  await tester.tap(find.byKey(const Key('trip-date')));
+  await tester.pumpAndSettle();
+  expect(find.byKey(const Key('trip-calendar')), findsOneWidget);
+  await tester.tap(find.byKey(const Key('confirm-trip-date')));
+  await tester.pumpAndSettle();
+  await _continueWizard(tester);
+
+  await tester.enterText(find.byKey(const Key('trip-capacity')), '12000');
+  await _continueWizard(tester);
+  await tester.enterText(find.byKey(const Key('trip-flight-number')), 'AF1234');
+  await _continueWizard(tester);
+  await tester.enterText(find.byKey(const Key('trip-price')), '12.50');
+  await _continueWizard(tester);
+}
+
+Future<void> _continueWizard(WidgetTester tester) async {
+  await tester.ensureVisible(find.byKey(const Key('publish-wizard-next')));
+  await tester.tap(find.byKey(const Key('publish-wizard-next')));
+  await tester.pumpAndSettle();
+}
 
 Future<void> _selectCity(
   WidgetTester tester,

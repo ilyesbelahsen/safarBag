@@ -304,7 +304,48 @@ class AppLocalizationsFr extends AppLocalizations {
   String get departureTime => 'Heure de départ';
 
   @override
-  String get flightNumberOptional => 'Numéro de vol (facultatif)';
+  String publishStepProgress(String current, String total) {
+    return 'Étape $current sur $total';
+  }
+
+  @override
+  String get publishWizardContinue => 'Continuer';
+
+  @override
+  String get publishWizardBack => 'Retour';
+
+  @override
+  String get publishWizardCloseConfirmation => 'Quitter la publication ?';
+
+  @override
+  String get publishWizardCloseMessage =>
+      'Votre saisie ne sera pas enregistrée.';
+
+  @override
+  String get publishWizardKeepEditing => 'Continuer la saisie';
+
+  @override
+  String get publishWizardDiscard => 'Quitter';
+
+  @override
+  String get publishWizardReview => 'Récapitulatif du trajet';
+
+  @override
+  String get publishWizardEditHint => 'Touchez une ligne pour la modifier.';
+
+  @override
+  String get sameCities =>
+      'Les villes de départ et d’arrivée doivent être différentes.';
+
+  @override
+  String get flightNumberLabel => 'Numéro de vol';
+
+  @override
+  String get flightNumberFormatHint => 'Exemple : AF1234 ou RYR123';
+
+  @override
+  String get invalidFlightNumber =>
+      'Saisissez un numéro de vol valide, par exemple AF1234.';
 
   @override
   String get totalCapacityGrams => 'Capacité totale (grammes)';

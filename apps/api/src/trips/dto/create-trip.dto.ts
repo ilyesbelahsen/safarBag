@@ -4,7 +4,6 @@ import {
   IsDateString,
   IsEnum,
   IsInt,
-  IsOptional,
   IsString,
   Length,
   Matches,
@@ -31,11 +30,15 @@ export class CreateTripDto {
   )
   departureAt!: string;
 
-  @IsOptional()
-  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @Transform(({ value }) =>
+    typeof value === 'string'
+      ? value.trim().replace(/[\s-]/g, '').toUpperCase()
+      : value,
+  )
   @IsString()
-  @Length(1, 20)
-  flightNumber?: string;
+  @Length(3, 8)
+  @Matches(/^[A-Z0-9]{2,3}\d{1,4}[A-Z]?$/)
+  flightNumber!: string;
 
   @IsInt()
   @Min(1)
