@@ -223,17 +223,20 @@ class BookingRequestDraft {
     required this.grams,
     required this.items,
     required this.recipient,
+    this.message,
   });
 
   final String tripId;
   final int grams;
   final List<BookingParcelDraft> items;
   final BookingRecipient recipient;
+  final String? message;
 
   Map<String, dynamic> toJson() => {
     'tripId': tripId,
     'grams': grams,
     'items': items.map((item) => item.toJson()).toList(growable: false),
+    if (message != null) 'message': message,
     'recipient': {
       'name': recipient.name,
       if (recipient.email != null) 'email': recipient.email,

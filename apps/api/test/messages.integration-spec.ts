@@ -266,6 +266,7 @@ describe('Messages API (PostgreSQL)', () => {
       .send({
         tripId: trip.id,
         grams: 1_000,
+        message: 'Je souhaite envoyer cette valise, merci.',
         items: [
           {
             description: 'Livres',
@@ -294,6 +295,12 @@ describe('Messages API (PostgreSQL)', () => {
       expect.objectContaining({
         id: sent.body.id,
         content: 'Bonjour avant la réservation',
+        isMine: false,
+      }),
+    );
+    expect(history.body.data).toContainEqual(
+      expect.objectContaining({
+        content: 'Je souhaite envoyer cette valise, merci.',
         isMine: false,
       }),
     );

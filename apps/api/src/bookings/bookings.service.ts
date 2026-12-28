@@ -227,6 +227,16 @@ export class BookingsService {
         include: BOOKING_INCLUDE,
       });
 
+      if (input.message) {
+        await this.messages.createBookingRequestMessage(
+          transaction,
+          conversation.id,
+          senderId,
+          trip.travelerId,
+          input.message,
+        );
+      }
+
       return this.toParticipantView(booking);
     });
   }

@@ -63,6 +63,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               state.uri.queryParameters['allowPreviousDay'] == 'true',
         ),
       ),
+      GoRoute(
+        path: '/trips/:tripId/book',
+        name: 'bookingRequest',
+        builder: (context, state) =>
+            BookingRequestScreen(tripId: state.pathParameters['tripId']!),
+      ),
       ShellRoute(
         builder: (context, state, child) =>
             AppShell(location: state.uri.path, child: child),
@@ -88,12 +94,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             name: 'tripDetail',
             builder: (context, state) =>
                 TripDetailScreen(tripId: state.pathParameters['tripId']!),
-          ),
-          GoRoute(
-            path: '/trips/:tripId/book',
-            name: 'bookingRequest',
-            builder: (context, state) =>
-                BookingRequestScreen(tripId: state.pathParameters['tripId']!),
           ),
           GoRoute(
             path: '/publish-trip',

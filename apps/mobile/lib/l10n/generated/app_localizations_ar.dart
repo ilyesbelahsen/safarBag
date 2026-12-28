@@ -667,7 +667,28 @@ class AppLocalizationsAr extends AppLocalizations {
       'هذه المحادثة محظورة. يمكنك قراءة السجل، لكن لا يمكنك إرسال رسالة.';
 
   @override
-  String get requestBooking => 'طلب حجز';
+  String get bookingSummaryTitle => 'ملخص الحجز';
+
+  @override
+  String get bookingTotalPrice => 'السعر التقديري';
+
+  @override
+  String get bookingNoPayment => 'لن يتم إجراء أي دفع مع هذا الطلب.';
+
+  @override
+  String get bookingOptionalMessage => 'رسالة إلى المسافر (اختيارية)';
+
+  @override
+  String get paymentApplePay => 'Apple Pay';
+
+  @override
+  String get paymentCard => 'بطاقة بنكية';
+
+  @override
+  String get paymentPayPal => 'PayPal';
+
+  @override
+  String get requestBooking => 'احجز';
 
   @override
   String get sendBookingRequest => 'إرسال الطلب';

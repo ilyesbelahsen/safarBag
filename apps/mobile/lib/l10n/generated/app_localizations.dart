@@ -1238,10 +1238,52 @@ abstract class AppLocalizations {
 
   String get conversationBlocked;
 
+  /// No description provided for @bookingSummaryTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Récapitulatif de la réservation'**
+  String get bookingSummaryTitle;
+
+  /// No description provided for @bookingTotalPrice.
+  ///
+  /// In fr, this message translates to:
+  /// **'Prix estimé'**
+  String get bookingTotalPrice;
+
+  /// No description provided for @bookingNoPayment.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun paiement ne sera effectué avec cette demande.'**
+  String get bookingNoPayment;
+
+  /// No description provided for @bookingOptionalMessage.
+  ///
+  /// In fr, this message translates to:
+  /// **'Message au voyageur (facultatif)'**
+  String get bookingOptionalMessage;
+
+  /// No description provided for @paymentApplePay.
+  ///
+  /// In fr, this message translates to:
+  /// **'Apple Pay'**
+  String get paymentApplePay;
+
+  /// No description provided for @paymentCard.
+  ///
+  /// In fr, this message translates to:
+  /// **'Carte bancaire'**
+  String get paymentCard;
+
+  /// No description provided for @paymentPayPal.
+  ///
+  /// In fr, this message translates to:
+  /// **'PayPal'**
+  String get paymentPayPal;
+
   /// No description provided for @requestBooking.
   ///
   /// In fr, this message translates to:
-  /// **'Demander une réservation'**
+  /// **'Réserver'**
   String get requestBooking;
 
   /// No description provided for @sendBookingRequest.

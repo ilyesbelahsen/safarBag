@@ -205,6 +205,15 @@ description, le statut de vérification d’identité et les données d’avis. 
 nom complet, les coordonnées et le numéro de vol ne sont jamais exposés aux
 invités par les routes publiques.
 
+« Réserver » ouvre un écran plein écran récapitulant le trajet, le poids, les
+colis, le récepteur et le prix estimé au prorata du poids, avec un message
+facultatif au voyageur. Ce message est ajouté à la conversation privée du
+trajet, y compris lorsqu’elle existait avant la réservation, sous les mêmes
+limites de fréquence. Apple Pay, carte bancaire et PayPal restent désactivés
+avec la mention « Bientôt disponible ». « Envoyer la demande » crée uniquement
+une réservation en attente : aucun paiement n’est collecté et la capacité
+n’est décomptée qu’à l’acceptation.
+
 Les états vides précisent le filtre courant et proposent « Rechercher votre
 prochain trajet ». Les sélecteurs de départ et d’arrivée sont des écrans plein
 écran avec recherche et suggestions, ouverts avec le clavier. Le calendrier est
@@ -317,7 +326,7 @@ est refusée.
 | `POST /api/v1/trips` | Publier un trajet, authentification et identité vérifiée requises |
 | `GET /api/v1/me/trips?filter=UPCOMING\|PAST\|CANCELLED` | Trajets filtrés et résumé (`estimatedEarningsCents`, `totalTrips`) du voyageur connecté |
 | `POST /api/v1/trips/{id}/cancel` | Annuler son trajet s'il n'a pas de réservation acceptée |
-| `POST /api/v1/bookings` | Demander : authentification et identité vérifiée de l’expéditeur et du voyageur, kilos, contenu et e-mail du récepteur obligatoires |
+| `POST /api/v1/bookings` | Demander : authentification et identité vérifiée de l’expéditeur et du voyageur, kilos, contenu et e-mail du récepteur obligatoires ; message facultatif envoyé dans la conversation du trajet |
 | `GET /api/v1/me/bookings/sent`, `GET /api/v1/me/bookings/received` | Lister les demandes envoyées ou reçues |
 | `GET /api/v1/bookings/{id}` | Consulter une réservation, participants uniquement |
 | `POST /api/v1/bookings/{id}/accept`, `/reject`, `/cancel` | Décider ou annuler, participants uniquement ; kilos décomptés à l'acceptation |

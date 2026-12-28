@@ -115,6 +115,42 @@ export class MessagesService {
     });
   }
 
+  async createBookingRequestMessage(
+    transaction: Prisma.TransactionClient,
+    conversationId: string,
+    senderId: string,
+    travelerId: string,
+    content: string,
+  ) {
+    const normalizedContent = content.trim();
+    if (!normalizedContent) {
+      throw new BadRequestException('Message content cannot be empty.');
+    }
+
+    const conversation = await this.requireParticipantInTransaction(
+      transaction,
+      conversationId,
+      senderId,
+    );
+    if (
+      conversation.senderId !== senderId ||
+      conversation.travelerId !== travelerId
+    ) {
+      throw new ForbiddenException('The booking conversation is unavailable.');
+    }
+    await this.requireNotBlocked(transaction, senderId, travelerId);
+    await this.assertCanSendMessage(transaction, senderId);
+
+    return transaction.message.create({
+      data: {
+        conversationId,
+        authorId: senderId,
+        content: normalizedContent,
+      },
+      select: { id: true, content: true, createdAt: true },
+    });
+  }
+
   async listConversations(userId: string, pagination: ListConversationsDto) {
     await this.lockActiveUserOutsideTransaction(userId);
     const skip = (pagination.page - 1) * pagination.limit;
@@ -301,17 +337,7 @@ export class MessagesService {
           ? conversation.travelerId
           : conversation.senderId,
       );
-      await this.lockUserAction(transaction, userId, 'send-message');
-      const sentSince = new Date(Date.now() - MINUTE_MS);
-      const recentMessages = await transaction.message.count({
-        where: { authorId: userId, createdAt: { gte: sentSince } },
-      });
-      if (recentMessages >= MESSAGES_PER_MINUTE) {
-        throw new HttpException(
-          'The message sending limit has been reached.',
-          HttpStatus.TOO_MANY_REQUESTS,
-        );
-      }
+      await this.assertCanSendMessage(transaction, userId);
       return transaction.message.create({
         data: { conversationId, authorId: userId, content },
         select: { id: true, content: true, createdAt: true },
@@ -516,6 +542,23 @@ export class MessagesService {
     });
     if (block) {
       throw new ForbiddenException('Messaging is unavailable.');
+    }
+  }
+
+  private async assertCanSendMessage(
+    transaction: Prisma.TransactionClient,
+    userId: string,
+  ) {
+    await this.lockUserAction(transaction, userId, 'send-message');
+    const sentSince = new Date(Date.now() - MINUTE_MS);
+    const recentMessages = await transaction.message.count({
+      where: { authorId: userId, createdAt: { gte: sentSince } },
+    });
+    if (recentMessages >= MESSAGES_PER_MINUTE) {
+      throw new HttpException(
+        'The message sending limit has been reached.',
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
     }
   }
 

@@ -55,6 +55,12 @@ export class CreateBookingDto {
   @IsUUID('4')
   tripId!: string;
 
+  @IsOptional()
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @IsString()
+  @Length(1, 2_000)
+  message?: string;
+
   @IsInt()
   @Min(1)
   @Max(2_147_483_647)
