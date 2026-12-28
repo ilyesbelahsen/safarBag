@@ -1,6 +1,6 @@
 # SafarBag : spécification et architecture
 
-Version 1.1, 25 décembre 2026.
+Version 1.2 — parcours invité et authentification différée.
 
 ## 1. Vision et périmètre
 
@@ -22,6 +22,24 @@ Une place de marché qui relie un voyageur disposant de kilos libres à un expé
 Un même compte peut être voyageur et expéditeur.
 
 ## 3. Parcours et états
+
+### Mode invité et authentification différée
+
+- L’application mobile s’ouvre sur la recherche. Sans compte, l’utilisateur peut
+  rechercher un trajet, consulter les résultats et le détail public, choisir la
+  langue, et remplir les formulaires de réservation et de publication.
+- La connexion est demandée uniquement lors de l’envoi d’une réservation, de la
+  publication d’un trajet ou de l’ouverture de « Mes trajets », « Demandes » et
+  du profil personnel. La fermeture de l’écran de connexion ramène à l’écran
+  précédent.
+- Après une connexion réussie depuis un formulaire, l’application revient au
+  formulaire sans effacer la saisie et sans soumettre l’action. L’utilisateur
+  doit confirmer une seconde fois.
+- Une déconnexion ou l’expiration de session ramène à la recherche en mode
+  invité et retire les écrans et données privés.
+- La connexion e-mail authentifie le compte mais ne vérifie pas l’identité.
+  Une identité `VERIFIED` est toujours requise pour publier et réserver, et
+  cette règle est appliquée par l’API comme par l’application mobile.
 
 1. Le voyageur publie : villes, date, numéro de vol, kilos, type (soute ou cabine), prix au kilo, catégories acceptées, lieux de remise.
 2. L’expéditeur cherche, puis demande des kilos en déclarant le contenu (photos, valeur) et le récepteur.
@@ -60,7 +78,8 @@ Ces chiffres sont des hypothèses à tester.
 
 ## 5. Confiance et conformité
 
-- Identité vérifiée (pièce et selfie) avant toute publication ou réservation.
+- Identité vérifiée (pièce et selfie) avant toute publication ou réservation ;
+  la préparation des formulaires reste accessible en mode invité.
 - La connexion par e-mail prouve uniquement le contrôle de l'adresse ; elle ne vaut pas vérification d'identité.
 - Interdits : liquides dangereux, batteries en soute, médicaments, espèces, tabac, alcool, denrées périssables, armes, stupéfiants, contrefaçons, plis fermés non inspectables.
 - Le voyageur peut toujours refuser. Une case rappelle qu’il répond de ses bagages devant la douane.
@@ -83,6 +102,11 @@ Ces chiffres sont des hypothèses à tester.
 | Formes | Cartes arrondies (16 pt), illustrations sobres, mode sombre |
 
 **Navigation** : Rechercher, Publier, Mes envois et trajets, Messages, Profil.
+
+En mode invité, la recherche, les résultats, le détail public, le choix de
+langue et la préparation des formulaires restent accessibles. L’authentification
+intervient au moment de confirmer une action ou d’ouvrir une destination privée ;
+elle ne déclenche jamais automatiquement la confirmation.
 
 | Écran | Contenu essentiel |
 | --- | --- |
@@ -146,10 +170,12 @@ Montants en centimes, dates en UTC.
 | `POST /api/v1/auth/refresh` | Rotation du jeton de rafraîchissement |
 | `GET /api/v1/me` | Profil du compte authentifié |
 | `POST /identity/session` | Vérification d’identité |
-| `POST /api/v1/trips`, `GET /api/v1/trips/search` | Publier et chercher |
-| `GET /api/v1/trips/{id}`, `GET /api/v1/me/trips` | Détail public et trajets du voyageur connecté |
+| `GET /api/v1/trips/search` | Recherche publique, sans authentification ni données personnelles |
+| `GET /api/v1/trips/{id}` | Détail public, sans authentification ni données personnelles |
+| `POST /api/v1/trips` | Publier un trajet, authentification et identité vérifiée requises |
+| `GET /api/v1/me/trips` | Trajets du voyageur connecté |
 | `POST /api/v1/trips/{id}/cancel` | Annuler son trajet s'il n'a pas de réservation acceptée |
-| `POST /api/v1/bookings` | Demander : expéditeur et voyageur vérifiés, kilos, contenu et récepteur déclarés |
+| `POST /api/v1/bookings` | Demander : authentification et identité vérifiée de l’expéditeur et du voyageur, kilos, contenu et récepteur déclarés |
 | `GET /api/v1/me/bookings/sent`, `GET /api/v1/me/bookings/received` | Lister les demandes envoyées ou reçues |
 | `GET /api/v1/bookings/{id}` | Consulter une réservation, participants uniquement |
 | `POST /api/v1/bookings/{id}/accept`, `/reject`, `/cancel` | Décider ou annuler, participants uniquement ; kilos décomptés à l'acceptation |

@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../l10n/generated/app_localizations.dart';
 import 'auth/auth_controller.dart';
-import 'auth/login_screen.dart';
+import 'auth/login_prompt.dart';
 import 'bookings/booking_request_screen.dart';
 import 'bookings/my_bookings_screen.dart';
 import 'profile/profile_screen.dart';
@@ -28,24 +28,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     initialLocation: '/home',
     refreshListenable: refresh,
     redirect: (context, state) {
-      final auth = ref.read(authControllerProvider);
       final path = state.uri.path;
-      final onLoginRoute = path == '/login';
-      final onLoadingRoute = path == '/loading';
-      if (auth.isLoading) return path == '/loading' ? null : '/loading';
-      if (auth.hasError) return onLoginRoute ? null : '/login';
-
-      final user = auth.value;
-      if (user == null) return onLoginRoute ? null : '/login';
-      if (onLoginRoute || onLoadingRoute) return '/home';
+      const privateRoutes = {'/my-trips', '/bookings', '/profile'};
+      if (privateRoutes.contains(path)) {
+        final auth = ref.read(authControllerProvider);
+        if (auth.isLoading || auth.value == null) return '/home';
+      }
       return null;
     },
     routes: [
-      GoRoute(
-        path: '/loading',
-        builder: (context, state) => const LoadingScreen(),
-      ),
-      GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
       ShellRoute(
         builder: (context, state, child) =>
             AppShell(location: state.uri.path, child: child),
@@ -106,22 +97,14 @@ class RouterRefresh extends ChangeNotifier {
   void notify() => notifyListeners();
 }
 
-class LoadingScreen extends StatelessWidget {
-  const LoadingScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) =>
-      const Scaffold(body: Center(child: CircularProgressIndicator()));
-}
-
-class AppShell extends StatelessWidget {
+class AppShell extends ConsumerWidget {
   const AppShell({required this.location, required this.child, super.key});
 
   final String location;
   final Widget child;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final strings = AppLocalizations.of(context);
     final selectedIndex = switch (location) {
       '/publish-trip' => 1,
@@ -134,7 +117,7 @@ class AppShell extends StatelessWidget {
       body: child,
       bottomNavigationBar: NavigationBar(
         selectedIndex: selectedIndex,
-        onDestinationSelected: (index) {
+        onDestinationSelected: (index) async {
           const destinations = [
             '/home',
             '/publish-trip',
@@ -142,7 +125,13 @@ class AppShell extends StatelessWidget {
             '/bookings',
             '/profile',
           ];
-          context.go(destinations[index]);
+          final destination = destinations[index];
+          if (destination == '/my-trips' ||
+              destination == '/bookings' ||
+              destination == '/profile') {
+            if (!await requireSignIn(context, ref) || !context.mounted) return;
+          }
+          context.go(destination);
         },
         destinations: [
           NavigationDestination(

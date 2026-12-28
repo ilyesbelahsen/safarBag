@@ -280,6 +280,9 @@ describe('Bookings API (PostgreSQL)', () => {
     const created = await requestBooking(trip.id).expect(201);
     const id = created.body.id as string;
 
+    await api().get('/api/v1/me/bookings/sent').expect(401);
+    await api().get('/api/v1/me/bookings/received').expect(401);
+
     const sent = await api()
       .get('/api/v1/me/bookings/sent')
       .set('Authorization', `Bearer ${tokens.sender}`)

@@ -7,6 +7,8 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/generated/app_localizations.dart';
+import '../auth/login_prompt.dart';
+import '../settings/locale_controller.dart';
 import 'trip_search_query.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
@@ -78,9 +80,25 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       appBar: AppBar(
         title: Text(strings.appName),
         actions: [
+          PopupMenuButton<String>(
+            key: const Key('guest-language-menu'),
+            tooltip: strings.language,
+            icon: const Icon(Icons.translate),
+            onSelected: (languageCode) => ref
+                .read(localeControllerProvider.notifier)
+                .setLanguage(languageCode),
+            itemBuilder: (context) => [
+              PopupMenuItem(value: 'fr', child: Text(strings.french)),
+              PopupMenuItem(value: 'ar', child: Text(strings.arabic)),
+            ],
+          ),
           IconButton(
             tooltip: strings.profileTitle,
-            onPressed: () => context.go('/profile'),
+            onPressed: () async {
+              final signedIn = await requireSignIn(context, ref);
+              if (!context.mounted || !signedIn) return;
+              context.go('/profile');
+            },
             icon: const Icon(Icons.person_outline),
           ),
         ],

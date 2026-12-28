@@ -113,6 +113,12 @@ abstract class AppLocalizations {
   /// **'Connectez-vous par e-mail'**
   String get loginTitle;
 
+  /// No description provided for @close.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fermer'**
+  String get close;
+
   /// No description provided for @loginDescription.
   ///
   /// In fr, this message translates to:
@@ -436,6 +442,18 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Votre identité n’est pas vérifiée. La connexion par e-mail ne vérifie pas votre identité. Une vérification séparée est nécessaire pour envoyer une demande de réservation.'**
   String get bookingIdentityNotice;
+
+  /// No description provided for @guestPublishNotice.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous pouvez préparer votre trajet sans compte. Connectez-vous pour le publier. Une identité vérifiée reste obligatoire.'**
+  String get guestPublishNotice;
+
+  /// No description provided for @guestBookingNotice.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous pouvez préparer votre demande sans compte. Connectez-vous pour l’envoyer. Une identité vérifiée reste obligatoire.'**
+  String get guestBookingNotice;
 
   /// No description provided for @acceptRequiresBothVerified.
   ///

@@ -19,6 +19,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get loginTitle => 'Connectez-vous par e-mail';
 
   @override
+  String get close => 'Fermer';
+
+  @override
   String get loginDescription =>
       'Recevez un code à usage unique pour accéder à votre compte.';
 
@@ -195,6 +198,14 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get bookingIdentityNotice =>
       'Votre identité n’est pas vérifiée. La connexion par e-mail ne vérifie pas votre identité. Une vérification séparée est nécessaire pour envoyer une demande de réservation.';
+
+  @override
+  String get guestPublishNotice =>
+      'Vous pouvez préparer votre trajet sans compte. Connectez-vous pour le publier. Une identité vérifiée reste obligatoire.';
+
+  @override
+  String get guestBookingNotice =>
+      'Vous pouvez préparer votre demande sans compte. Connectez-vous pour l’envoyer. Une identité vérifiée reste obligatoire.';
 
   @override
   String get acceptRequiresBothVerified =>

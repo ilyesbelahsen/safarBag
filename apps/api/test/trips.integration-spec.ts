@@ -308,6 +308,20 @@ describe('Trips API (PostgreSQL)', () => {
     expect(detail.body).not.toHaveProperty('travelerId');
     expect(detail.body).not.toHaveProperty('email');
     expect(detail.body).not.toHaveProperty('identityStatus');
+    expect(Object.keys(detail.body).sort()).toEqual(
+      [
+        'id',
+        'originCity',
+        'destinationCity',
+        'departureAt',
+        'flightNumber',
+        'totalGrams',
+        'remainingGrams',
+        'luggageType',
+        'pricePerKgCents',
+        'status',
+      ].sort(),
+    );
 
     await api().get('/api/v1/trips/not-a-uuid').expect(400);
     await api().get('/api/v1/me/trips').expect(401);

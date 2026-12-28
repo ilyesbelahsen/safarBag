@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/generated/app_localizations.dart';
 import '../auth/auth_controller.dart';
+import '../auth/login_prompt.dart';
+import '../common/guest_action_notice.dart';
 import '../common/identity_requirement_notice.dart';
 import '../core/api_failure.dart';
 import 'trip.dart';
@@ -68,7 +70,8 @@ class _PublishTripScreenState extends ConsumerState<PublishTripScreen> {
 
   Future<void> _publish() async {
     final strings = AppLocalizations.of(context);
-    if (!_isVerified) {
+    final user = ref.read(authControllerProvider).value;
+    if (user != null && user.identityStatus != 'VERIFIED') {
       _showMessage(strings.publishIdentityNotice);
       return;
     }
@@ -85,6 +88,10 @@ class _PublishTripScreenState extends ConsumerState<PublishTripScreen> {
     );
     if (!departureAt.isAfter(DateTime.now())) {
       _showMessage(strings.departureMustBeFuture);
+      return;
+    }
+    if (user == null) {
+      await requireSignIn(context, ref);
       return;
     }
 
@@ -123,9 +130,6 @@ class _PublishTripScreenState extends ConsumerState<PublishTripScreen> {
     }
   }
 
-  bool get _isVerified =>
-      ref.read(authControllerProvider).value?.identityStatus == 'VERIFIED';
-
   void _showMessage(String message) {
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(message)));
@@ -156,9 +160,12 @@ class _PublishTripScreenState extends ConsumerState<PublishTripScreen> {
               padding: const EdgeInsets.all(20),
               children: [
                 if (!verified) ...[
-                  IdentityRequirementNotice(
-                    message: strings.publishIdentityNotice,
-                  ),
+                  if (user == null)
+                    GuestActionNotice(message: strings.guestPublishNotice)
+                  else
+                    IdentityRequirementNotice(
+                      message: strings.publishIdentityNotice,
+                    ),
                   const SizedBox(height: 12),
                 ],
                 Form(
@@ -288,7 +295,9 @@ class _PublishTripScreenState extends ConsumerState<PublishTripScreen> {
                       const SizedBox(height: 24),
                       ElevatedButton(
                         key: const Key('publish-trip-submit'),
-                        onPressed: !verified || _submitting ? null : _publish,
+                        onPressed: (user != null && !verified) || _submitting
+                            ? null
+                            : _publish,
                         child: _submitting
                             ? const CircularProgressIndicator()
                             : Text(strings.publishTrip),
