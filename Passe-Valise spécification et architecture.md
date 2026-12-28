@@ -1,6 +1,6 @@
 # SafarBag : spécification et architecture
 
-Version 1.6 — parcours de publication et numéro de vol obligatoire.
+Version 1.7 — profil, préférences et fermeture de compte.
 
 ## 1. Vision et périmètre
 
@@ -109,6 +109,35 @@ Ces chiffres sont des hypothèses à tester.
 - Le voyageur peut toujours refuser. Une case rappelle qu’il répond de ses bagages devant la douane.
 - Messagerie interne, signalement, blocage, suppression de compte dans l’application.
 - RGPD : consentement, durée de conservation limitée, pièces d’identité conservées chez le prestataire de vérification.
+
+### Profil et fermeture du compte
+
+- Le profil sépare « À propos de vous » et « Compte ». L’e-mail est vérifié
+  par la connexion OTP ; le téléphone reste non vérifié tant qu’un parcours
+  SMS distinct n’existe pas. Le badge « Profil vérifié » dépend uniquement
+  de la vérification d’identité.
+- La photo est un JPEG ou PNG de 5 Mo maximum. L’API vérifie le contenu et
+  limite l’entrée à 4096 × 4096 pixels, recadre et réencode au format carré
+  512 × 512 sans conserver les métadonnées.
+- La fermeture du compte est refusée lorsqu’une réservation associée est
+  `ACCEPTED`, `PAID`, `PICKED_UP` ou `DISPUTED`. Les demandes `REQUESTED`
+  sont annulées et les trajets publiés non terminés sont annulés. Les
+  identifiants, coordonnées, photo et préférences sont effacés ; les trajets,
+  réservations, statuts et montants sont conservés sous forme anonymisée.
+  Les messages, descriptions, motifs libres et commentaires identifiants
+  sont neutralisés, les coordonnées du récepteur et les jetons d’accès sont
+  supprimés ou révoqués.
+- Les recherches récentes locales sont effacées après la fermeture réussie
+  du compte. Les préférences e-mail marketing et actualités sont facultatives
+  et désactivées par défaut ; elles ne désactivent pas les messages
+  transactionnels. Le choix du thème est conservé sur l’appareil.
+- Les litiges ouverts et les signalements non traités ne sont jamais purgés.
+  À compter de la clôture du litige ou du traitement du signalement, les
+  dossiers sont purgés après 365 jours. Cette durée est configurable par
+  `PROFILE_CASE_RETENTION_DAYS` (1 à 3650 jours) ; la valeur par défaut est
+  365. Les dossiers sans date de clôture/traitement restent conservés.
+- Cette description est une base produit : la politique de confidentialité
+  complète et ses bases légales doivent être validées avant le lancement.
 
 **À valider par un juriste avant lancement** : légalité dans les pays desservis, douanes, conditions des compagnies aériennes, assurance, statut de la plateforme, obligations fiscales de déclaration des vendeurs.
 

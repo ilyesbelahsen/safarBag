@@ -53,4 +53,8 @@ class AuthController extends AsyncNotifier<UserProfile?> {
     await ref.read(tokenStoreProvider).clear();
     state = const AsyncData(null);
   }
+
+  void updateProfile(UserProfile profile) {
+    state = AsyncData(profile);
+  }
 }

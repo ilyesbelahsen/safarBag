@@ -248,10 +248,29 @@ export class AuthService {
       async (transaction): Promise<RefreshResult> => {
         const current = await transaction.refreshToken.findUnique({
           where: { tokenHash },
-          include: { user: { select: { id: true, email: true } } },
+          include: {
+            user: { select: { id: true, email: true, deletedAt: true } },
+          },
         });
 
         if (!current) {
+          return { status: 'invalid' };
+        }
+
+        if (!current.user.email || current.user.deletedAt) {
+          return { status: 'invalid' };
+        }
+
+        const activeUser = await transaction.$queryRaw<
+          Array<{ id: string }>
+        >`
+          SELECT id FROM users
+          WHERE id = ${current.user.id}::uuid
+            AND email = ${current.user.email}
+            AND deleted_at IS NULL
+          FOR SHARE
+        `;
+        if (activeUser.length !== 1) {
           return { status: 'invalid' };
         }
 
@@ -260,7 +279,7 @@ export class AuthService {
           return { status: 'reused' };
         }
 
-        if (current.expiresAt <= now || !current.user.email) {
+        if (current.expiresAt <= now) {
           return { status: 'invalid' };
         }
 

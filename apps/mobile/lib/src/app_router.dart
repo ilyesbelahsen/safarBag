@@ -9,6 +9,9 @@ import 'bookings/booking_request_screen.dart';
 import 'messages/booking_conversation_screen.dart';
 import 'messages/messages_screen.dart';
 import 'profile/profile_screen.dart';
+import 'profile/profile_edit_screen.dart';
+import 'profile/profile_photo_screen.dart';
+import 'profile/communication_preferences_screen.dart';
 import 'trips/city_picker_screen.dart';
 import 'trips/home_screen.dart';
 import 'trips/my_trips_screen.dart';
@@ -33,7 +36,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     redirect: (context, state) {
       final path = state.uri.path;
       const privateRoutes = {'/my-trips', '/messages', '/profile'};
-      if (privateRoutes.contains(path) || path.startsWith('/messages/')) {
+      if (privateRoutes.contains(path) ||
+          path.startsWith('/messages/') ||
+          path.startsWith('/profile/')) {
         final auth = ref.read(authControllerProvider);
         if (auth.isLoading || auth.value == null) return '/home';
       }
@@ -113,6 +118,21 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             name: 'profile',
             builder: (context, state) => const ProfileScreen(),
           ),
+          GoRoute(
+            path: '/profile/edit',
+            name: 'profileEdit',
+            builder: (context, state) => const ProfileEditScreen(),
+          ),
+          GoRoute(
+            path: '/profile/photo',
+            name: 'profilePhoto',
+            builder: (context, state) => const ProfilePhotoScreen(),
+          ),
+          GoRoute(
+            path: '/profile/communication',
+            name: 'profileCommunication',
+            builder: (context, state) => const CommunicationPreferencesScreen(),
+          ),
         ],
       ),
     ],
@@ -138,7 +158,7 @@ class AppShell extends ConsumerWidget {
       '/publish-trip' => 1,
       '/my-trips' => 2,
       '/messages' => 3,
-      '/profile' => 4,
+      final path when path.startsWith('/profile') => 4,
       final path when path.startsWith('/messages/') => 3,
       _ => 0,
     };

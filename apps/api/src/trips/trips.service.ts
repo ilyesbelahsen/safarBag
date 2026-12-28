@@ -57,44 +57,56 @@ export class TripsService {
       throw new BadRequestException('departureAt must be in the future.');
     }
 
-    const traveler = await this.prisma.user.findUnique({
-      where: { id: travelerId },
-      select: { identityStatus: true },
-    });
+    return this.prisma.$transaction(async (transaction) => {
+      const activeTraveler = await transaction.$queryRaw<
+        Array<{ id: string }>
+      >`
+        SELECT id FROM users
+        WHERE id = ${travelerId}::uuid AND deleted_at IS NULL
+        FOR SHARE
+      `;
+      if (activeTraveler.length !== 1) {
+        throw new ForbiddenException('The traveler account is unavailable.');
+      }
 
-    if (!traveler || traveler.identityStatus !== UserIdentityStatus.VERIFIED) {
-      throw new ForbiddenException(
-        'Identity verification is required to publish a trip.',
-      );
-    }
+      const traveler = await transaction.user.findUnique({
+        where: { id: travelerId },
+        select: { identityStatus: true },
+      });
+      if (!traveler || traveler.identityStatus !== UserIdentityStatus.VERIFIED) {
+        throw new ForbiddenException(
+          'Identity verification is required to publish a trip.',
+        );
+      }
 
-    const cityIds = new Set([input.originCityId, input.destinationCityId]);
-    const cities = await this.prisma.city.findMany({
-      where: { id: { in: [...cityIds] } },
-      select: { id: true, name: true },
-    });
-    const citiesById = new Map(cities.map((city) => [city.id, city]));
-    const originCity = citiesById.get(input.originCityId);
-    const destinationCity = citiesById.get(input.destinationCityId);
-    if (!originCity || !destinationCity) {
-      throw new BadRequestException('The selected city does not exist.');
-    }
+      const cityIds = new Set([input.originCityId, input.destinationCityId]);
+      const cities = await transaction.city.findMany({
+        where: { id: { in: [...cityIds] } },
+        select: { id: true, name: true },
+      });
+      const citiesById = new Map(cities.map((city) => [city.id, city]));
+      const originCity = citiesById.get(input.originCityId);
+      const destinationCity = citiesById.get(input.destinationCityId);
+      if (!originCity || !destinationCity) {
+        throw new BadRequestException('The selected city does not exist.');
+      }
 
-    return this.prisma.trip.create({
-      data: {
-        travelerId,
-        originCity: originCity.name,
-        destinationCity: destinationCity.name,
-        originCityId: originCity.id,
-        destinationCityId: destinationCity.id,
-        departureAt,
-        flightNumber: input.flightNumber,
-        totalGrams: input.totalGrams,
-        remainingGrams: input.totalGrams,
-        luggageType: input.luggageType,
-        pricePerKgCents: input.pricePerKgCents,
-        status: TripStatus.PUBLISHED,
-      },
+      return transaction.trip.create({
+        data: {
+          travelerId,
+          originCity: originCity.name,
+          destinationCity: destinationCity.name,
+          originCityId: originCity.id,
+          destinationCityId: destinationCity.id,
+          departureAt,
+          flightNumber: input.flightNumber,
+          totalGrams: input.totalGrams,
+          remainingGrams: input.totalGrams,
+          luggageType: input.luggageType,
+          pricePerKgCents: input.pricePerKgCents,
+          status: TripStatus.PUBLISHED,
+        },
+      });
     });
   }
 

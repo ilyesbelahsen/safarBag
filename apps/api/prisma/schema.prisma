@@ -70,17 +70,26 @@ enum ParcelCategory {
 }
 
 model User {
-  email          String?            @unique @db.VarChar(254)
-  id             String             @id @default(uuid()) @db.Uuid
-  identityStatus UserIdentityStatus @default(UNVERIFIED) @map("identity_status")
-  createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt      DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
-  trips          Trip[]             @relation("TravelerTrips")
-  bookings       Booking[]          @relation("SenderBookings")
-  refreshTokens  RefreshToken[]
-  openedDisputes BookingDispute[]   @relation("BookingDisputesOpenedBy")
-  messages       Message[]          @relation("MessageAuthor")
-  messageReports MessageReport[]    @relation("MessageReportReporter")
+  email               String?            @unique @db.VarChar(254)
+  id                  String             @id @default(uuid()) @db.Uuid
+  name                String?            @db.VarChar(120)
+  phone               String?            @db.VarChar(20)
+  postalAddress       String?            @map("postal_address") @db.VarChar(500)
+  description         String?            @db.VarChar(500)
+  profilePhoto        Bytes?             @map("profile_photo") @db.ByteA
+  photoContentType    String?            @map("photo_content_type") @db.VarChar(32)
+  emailProductUpdates Boolean            @default(false) @map("email_product_updates")
+  emailPromotions     Boolean            @default(false) @map("email_promotions")
+  deletedAt           DateTime?          @map("deleted_at") @db.Timestamptz(3)
+  identityStatus      UserIdentityStatus @default(UNVERIFIED) @map("identity_status")
+  createdAt           DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+  trips               Trip[]             @relation("TravelerTrips")
+  bookings            Booking[]          @relation("SenderBookings")
+  refreshTokens       RefreshToken[]
+  openedDisputes      BookingDispute[]   @relation("BookingDisputesOpenedBy")
+  messages            Message[]          @relation("MessageAuthor")
+  messageReports      MessageReport[]    @relation("MessageReportReporter")
 
   @@map("users")
 }
@@ -219,12 +228,13 @@ model DeliveryCodeEmailSend {
 }
 
 model BookingDispute {
-  bookingId  String   @id @map("booking_id") @db.Uuid
-  openedById String   @map("opened_by_id") @db.Uuid
-  reason     String   @db.VarChar(1000)
-  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  booking    Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
-  openedBy   User     @relation("BookingDisputesOpenedBy", fields: [openedById], references: [id], onDelete: Restrict)
+  bookingId  String    @id @map("booking_id") @db.Uuid
+  openedById String    @map("opened_by_id") @db.Uuid
+  reason     String    @db.VarChar(1000)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  closedAt   DateTime? @map("closed_at") @db.Timestamptz(3)
+  booking    Booking   @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  openedBy   User      @relation("BookingDisputesOpenedBy", fields: [openedById], references: [id], onDelete: Restrict)
 
   @@index([openedById, createdAt])
   @@map("booking_disputes")
@@ -280,6 +290,7 @@ model MessageReport {
   reason     MessageReportReason
   comment    String?             @db.VarChar(500)
   createdAt  DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  handledAt  DateTime?           @map("handled_at") @db.Timestamptz(3)
   booking    Booking             @relation(fields: [bookingId], references: [id], onDelete: Cascade)
   message    Message?            @relation(fields: [messageId, bookingId], references: [id, bookingId], onDelete: Cascade)
   reporter   User                @relation("MessageReportReporter", fields: [reporterId], references: [id], onDelete: Restrict)

@@ -3,6 +3,7 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
+  UnauthorizedException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -174,11 +175,17 @@ export class MessagesService {
     if (!content) {
       throw new BadRequestException('Message content cannot be empty.');
     }
-    await this.requireParticipant(bookingId, userId);
-
-    const message = await this.prisma.message.create({
-      data: { bookingId, authorId: userId, content },
-      select: { id: true, content: true, createdAt: true },
+    const message = await this.prisma.$transaction(async (transaction) => {
+      await this.lockActiveUser(transaction, userId);
+      await this.requireParticipantInTransaction(
+        transaction,
+        bookingId,
+        userId,
+      );
+      return transaction.message.create({
+        data: { bookingId, authorId: userId, content },
+        select: { id: true, content: true, createdAt: true },
+      });
     });
     return {
       id: message.id,
@@ -193,42 +200,57 @@ export class MessagesService {
     reporterId: string,
     input: CreateMessageReportDto,
   ) {
-    await this.requireParticipant(bookingId, reporterId);
-
-    if (input.messageId) {
-      const target = await this.prisma.message.findFirst({
-        where: { id: input.messageId, bookingId },
-        select: { authorId: true },
-      });
-      if (!target) {
-        throw new NotFoundException('The reported message was not found.');
-      }
-      if (target.authorId === reporterId) {
-        throw new BadRequestException('You cannot report your own message.');
-      }
-    }
-
-    const messageId = input.messageId ?? null;
-    const existing = await this.prisma.messageReport.findFirst({
-      where: { bookingId, reporterId, messageId },
-      select: { id: true },
-    });
-    if (existing) {
-      throw new ConflictException('This target has already been reported.');
-    }
-
     try {
-      const report = await this.prisma.messageReport.create({
-        data: {
+      return await this.prisma.$transaction(async (transaction) => {
+        await this.lockActiveUser(transaction, reporterId);
+        await this.requireParticipantInTransaction(
+          transaction,
           bookingId,
-          messageId,
           reporterId,
-          reason: input.reason,
-          comment: input.comment?.trim() || null,
-        },
-        select: { id: true, bookingId: true, messageId: true, createdAt: true },
+        );
+
+        if (input.messageId) {
+          const target = await transaction.message.findFirst({
+            where: { id: input.messageId, bookingId },
+            select: { authorId: true },
+          });
+          if (!target) {
+            throw new NotFoundException('The reported message was not found.');
+          }
+          if (target.authorId === reporterId) {
+            throw new BadRequestException(
+              'You cannot report your own message.',
+            );
+          }
+        }
+
+        const messageId = input.messageId ?? null;
+        const existing = await transaction.messageReport.findFirst({
+          where: { bookingId, reporterId, messageId },
+          select: { id: true },
+        });
+        if (existing) {
+          throw new ConflictException(
+            'This target has already been reported.',
+          );
+        }
+
+        return transaction.messageReport.create({
+          data: {
+            bookingId,
+            messageId,
+            reporterId,
+            reason: input.reason,
+            comment: input.comment?.trim() || null,
+          },
+          select: {
+            id: true,
+            bookingId: true,
+            messageId: true,
+            createdAt: true,
+          },
+        });
       });
-      return report;
     } catch (error) {
       if (
         error instanceof Prisma.PrismaClientKnownRequestError &&
@@ -263,5 +285,41 @@ export class MessagesService {
       throw new NotFoundException('Conversation not found.');
     }
     return booking;
+  }
+
+  private async lockActiveUser(
+    transaction: Prisma.TransactionClient,
+    userId: string,
+  ): Promise<void> {
+    const activeUser = await transaction.$queryRaw<Array<{ id: string }>>`
+      SELECT id FROM users
+      WHERE id = ${userId}::uuid AND deleted_at IS NULL
+      FOR SHARE
+    `;
+    if (activeUser.length !== 1) {
+      throw new UnauthorizedException(
+        'The authenticated account is unavailable.',
+      );
+    }
+  }
+
+  private async requireParticipantInTransaction(
+    transaction: Prisma.TransactionClient,
+    bookingId: string,
+    userId: string,
+  ): Promise<void> {
+    const booking = await transaction.booking.findUnique({
+      where: { id: bookingId },
+      select: {
+        senderId: true,
+        trip: { select: { travelerId: true } },
+      },
+    });
+    if (
+      !booking ||
+      (booking.senderId !== userId && booking.trip.travelerId !== userId)
+    ) {
+      throw new NotFoundException('Conversation not found.');
+    }
   }
 }

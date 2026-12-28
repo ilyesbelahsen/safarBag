@@ -18,7 +18,9 @@ import 'package:safarbag_mobile/src/bookings/booking_request_screen.dart';
 import 'package:safarbag_mobile/src/bookings/bookings_repository.dart';
 import 'package:safarbag_mobile/src/messages/messages_repository.dart';
 import 'package:safarbag_mobile/src/bookings/my_bookings_screen.dart';
+import 'package:safarbag_mobile/src/profile/profile_edit_screen.dart';
 import 'package:safarbag_mobile/src/profile/profile_screen.dart';
+import 'package:safarbag_mobile/src/settings/theme_mode_controller.dart';
 import 'package:safarbag_mobile/src/trips/city_picker_screen.dart';
 import 'package:safarbag_mobile/src/trips/geo_city_catalog.dart';
 import 'package:safarbag_mobile/src/trips/home_screen.dart';
@@ -105,6 +107,9 @@ void main() {
     );
     expect(container.read(authControllerProvider).value, _profile);
     expect(find.text('test@example.com'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('profile-account-tab')));
+    await tester.pumpAndSettle();
+    expect(find.text('قريبًا'), findsWidgets);
     expect(find.byKey(const Key('sign-out')), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('sign-out')));
@@ -964,17 +969,101 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      Directionality.of(tester.element(find.byType(ListTile))),
+      Directionality.of(
+        tester.element(find.byKey(const Key('profile-about-tab'))),
+      ),
       TextDirection.rtl,
     );
-    expect(find.text('تم التحقق من الهوية'), findsOneWidget);
+    expect(find.text('ملف موثّق'), findsOneWidget);
 
+    await tester.tap(find.byKey(const Key('profile-account-tab')));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(ListView).last, const Offset(0, -1200));
+    await tester.pumpAndSettle();
+    expect(find.text('إغلاق حسابي'), findsOneWidget);
     await tester.tap(find.byKey(const Key('sign-out')));
     await tester.pumpAndSettle();
     expect(
       find.text('حدث خطأ. تحقق من اتصالك وحاول مرة أخرى.'),
       findsOneWidget,
     );
+  });
+
+  testWidgets('account closure requires explicit confirmation', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authControllerProvider.overrideWith(
+            () => _SignedInController(_profile),
+          ),
+        ],
+        child: _localizedApp(const ProfileScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('profile-account-tab')));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(ListView).last, const Offset(0, -900));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('close-account')));
+    await tester.tap(find.byKey(const Key('close-account')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('confirm-close-account')), findsOneWidget);
+    await tester.tap(find.text('Annuler'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('confirm-close-account')), findsNothing);
+  });
+
+  testWidgets('profile editor requires a display name', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authControllerProvider.overrideWith(
+            () => _SignedInController(_profile),
+          ),
+        ],
+        child: _localizedApp(const ProfileEditScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('save-profile')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ce champ est obligatoire.'), findsOneWidget);
+  });
+
+  testWidgets('theme preference can be changed to dark mode', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authControllerProvider.overrideWith(
+            () => _SignedInController(_profile),
+          ),
+          themeModeControllerProvider.overrideWith(
+            _TestThemeModeController.new,
+          ),
+        ],
+        child: _localizedApp(const ProfileScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('profile-account-tab')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Thème'));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(SimpleDialog),
+        matching: find.text('Sombre'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final container = ProviderScope.containerOf(
+      tester.element(find.byKey(const Key('profile-account-tab'))),
+    );
+    expect(container.read(themeModeControllerProvider).value, ThemeMode.dark);
   });
 }
 
@@ -1249,6 +1338,16 @@ class _FakeTokenStore extends TokenStore {
   Future<void> dispose() async {
     await _expired.close();
     await super.dispose();
+  }
+}
+
+class _TestThemeModeController extends ThemeModeController {
+  @override
+  Future<ThemeMode> build() async => ThemeMode.system;
+
+  @override
+  Future<void> setThemeMode(ThemeMode mode) async {
+    state = AsyncData(mode);
   }
 }
 

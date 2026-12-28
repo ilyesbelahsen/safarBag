@@ -695,4 +695,178 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get disputeOpened => 'تم فتح النزاع.';
+
+  @override
+  String get profileAboutYou => 'نبذة عنك';
+
+  @override
+  String get profileAccount => 'الحساب';
+
+  @override
+  String get profileVerified => 'ملف موثّق';
+
+  @override
+  String get profileNotVerified => 'ملف غير موثّق';
+
+  @override
+  String get savingsToDate => 'المدخرات حتى الآن';
+
+  @override
+  String get savingsUnavailable => 'قريبًا';
+
+  @override
+  String get personalInformation => 'المعلومات الشخصية';
+
+  @override
+  String get editPersonalInformation => 'تعديل المعلومات الشخصية';
+
+  @override
+  String get editProfilePhoto => 'تعديل صورة الملف الشخصي';
+
+  @override
+  String get verification => 'التحقق';
+
+  @override
+  String get verificationVerified => 'تم التحقق';
+
+  @override
+  String get verificationUnverified => 'غير متحقق';
+
+  @override
+  String get shortDescription => 'نبذة قصيرة';
+
+  @override
+  String get noDescription => 'أضف بضع كلمات للتعريف بنفسك.';
+
+  @override
+  String get nameLabel => 'الاسم المعروض';
+
+  @override
+  String get phoneLabel => 'الهاتف';
+
+  @override
+  String get postalAddress => 'العنوان البريدي';
+
+  @override
+  String get save => 'حفظ';
+
+  @override
+  String get profileUpdated => 'تم حفظ معلوماتك.';
+
+  @override
+  String get profileUpdateFailed => 'تعذر حفظ معلوماتك.';
+
+  @override
+  String get photoRequirements =>
+      'JPEG أو PNG، بحد أقصى 5 ميغابايت. تُقص الصورة إلى مربع 512 × 512 وتُعاد معالجتها دون بيانات وصفية.';
+
+  @override
+  String get choosePhoto => 'اختيار صورة';
+
+  @override
+  String get removePhoto => 'حذف الصورة';
+
+  @override
+  String get photoTooLarge => 'يجب ألا يتجاوز حجم الصورة 5 ميغابايت.';
+
+  @override
+  String get photoInvalid =>
+      'اختر صورة JPEG أو PNG صالحة (الأبعاد القصوى: 4096 × 4096).';
+
+  @override
+  String get photoUpdated => 'تم تحديث صورة الملف الشخصي.';
+
+  @override
+  String get photoRemoved => 'تم حذف صورة الملف الشخصي.';
+
+  @override
+  String get communicationPreferences => 'تفضيلات التواصل';
+
+  @override
+  String get productUpdates => 'أخبار وتحديثات المنتج';
+
+  @override
+  String get promotionalEmails => 'العروض والرسائل الترويجية';
+
+  @override
+  String get transactionalEmailNote =>
+      'لا تؤثر هذه الخيارات في الرسائل اللازمة لتسجيل الدخول والحجوزات.';
+
+  @override
+  String get theme => 'المظهر';
+
+  @override
+  String get themeLight => 'فاتح';
+
+  @override
+  String get themeDark => 'داكن';
+
+  @override
+  String get themeSystem => 'النظام';
+
+  @override
+  String get reviews => 'التقييمات';
+
+  @override
+  String get help => 'المساعدة';
+
+  @override
+  String get payoutMethod => 'طريقة التحويل';
+
+  @override
+  String get transfersReceived => 'التحويلات المستلمة';
+
+  @override
+  String get paymentMethod => 'طريقة الدفع';
+
+  @override
+  String get paymentsAndRefunds => 'المدفوعات والمبالغ المستردة';
+
+  @override
+  String get comingSoon => 'قريبًا';
+
+  @override
+  String get terms => 'الشروط والأحكام';
+
+  @override
+  String get dataProtection => 'حماية البيانات';
+
+  @override
+  String get closeMyAccount => 'إغلاق حسابي';
+
+  @override
+  String get closeAccountTitle => 'هل تريد إغلاق حسابك؟';
+
+  @override
+  String get closeAccountWarning =>
+      'إغلاق الحساب نهائي. ستُحذف البيانات الشخصية أو تُجهّل. ستُحتفظ بالرحلات والحجوزات بصورة مجهّلة. لا يمكن الإغلاق ما دام هناك حجز مقبول أو مدفوع أو تم استلامه أو عليه نزاع.';
+
+  @override
+  String get cancel => 'إلغاء';
+
+  @override
+  String get accountClosed => 'تم إغلاق حسابك.';
+
+  @override
+  String get accountClosedLocalDataError =>
+      'أُغلق الحساب، ولكن تعذر مسح سجل البحث المحلي.';
+
+  @override
+  String get closeAccountBlocked =>
+      'أكمل الحجوزات الجارية أو حلّها قبل إغلاق الحساب.';
+
+  @override
+  String get closeAccountFailed => 'تعذر إغلاق الحساب. حاول مرة أخرى.';
+
+  @override
+  String get helpBody =>
+      'للاستفسار عن حجز، استخدم المحادثة المرتبطة به. لا ترسل رمز التسليم أو معلومات الدفع في الرسائل.';
+
+  @override
+  String get termsBody =>
+      'يجب اعتماد الوثيقة التعاقدية الكاملة ونشرها قبل إطلاق الخدمة. لا يجمع مسار الحجز حاليًا أي مدفوعات.';
+
+  @override
+  String get privacyPolicyBody =>
+      'تستخدم SafarBag البيانات اللازمة للملف الشخصي والرحلات والحجوزات والأمان. تُعاد معالجة صور JPEG/PNG إلى مربع 512 × 512 وتُحذف بياناتها الوصفية. عند إغلاق الحساب، تُحذف المعرّفات أو تُجهّل؛ وتُحتفظ بالرحلات والحجوزات والحالات والمبالغ مجهّلة، وتُزال النصوص الحرة التي قد تكشف الهوية وتُحذف بيانات اتصال المستلمين. لا تُحذف النزاعات المفتوحة والبلاغات التي لم تتم معالجتها. بعد إغلاق النزاع أو معالجة البلاغ، تُحذف البيانات بعد 365 يومًا (مدة قابلة للضبط من المشغّل). يجب اعتماد سياسة الخصوصية القانونية الكاملة قبل الإطلاق.';
 }

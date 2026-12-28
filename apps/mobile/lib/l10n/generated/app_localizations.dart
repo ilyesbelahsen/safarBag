@@ -1378,6 +1378,336 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Le litige a été ouvert.'**
   String get disputeOpened;
+
+  /// No description provided for @profileAboutYou.
+  ///
+  /// In fr, this message translates to:
+  /// **'À propos de vous'**
+  String get profileAboutYou;
+
+  /// No description provided for @profileAccount.
+  ///
+  /// In fr, this message translates to:
+  /// **'Compte'**
+  String get profileAccount;
+
+  /// No description provided for @profileVerified.
+  ///
+  /// In fr, this message translates to:
+  /// **'Profil vérifié'**
+  String get profileVerified;
+
+  /// No description provided for @profileNotVerified.
+  ///
+  /// In fr, this message translates to:
+  /// **'Profil non vérifié'**
+  String get profileNotVerified;
+
+  /// No description provided for @savingsToDate.
+  ///
+  /// In fr, this message translates to:
+  /// **'Économies jusqu’ici'**
+  String get savingsToDate;
+
+  /// No description provided for @savingsUnavailable.
+  ///
+  /// In fr, this message translates to:
+  /// **'Bientôt disponible'**
+  String get savingsUnavailable;
+
+  /// No description provided for @personalInformation.
+  ///
+  /// In fr, this message translates to:
+  /// **'Informations personnelles'**
+  String get personalInformation;
+
+  /// No description provided for @editPersonalInformation.
+  ///
+  /// In fr, this message translates to:
+  /// **'Modifier les informations personnelles'**
+  String get editPersonalInformation;
+
+  /// No description provided for @editProfilePhoto.
+  ///
+  /// In fr, this message translates to:
+  /// **'Modifier la photo de profil'**
+  String get editProfilePhoto;
+
+  /// No description provided for @verification.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vérification'**
+  String get verification;
+
+  /// No description provided for @verificationVerified.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vérifié'**
+  String get verificationVerified;
+
+  /// No description provided for @verificationUnverified.
+  ///
+  /// In fr, this message translates to:
+  /// **'Non vérifié'**
+  String get verificationUnverified;
+
+  /// No description provided for @shortDescription.
+  ///
+  /// In fr, this message translates to:
+  /// **'Courte description'**
+  String get shortDescription;
+
+  /// No description provided for @noDescription.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajoutez quelques mots pour vous présenter.'**
+  String get noDescription;
+
+  /// No description provided for @nameLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nom affiché'**
+  String get nameLabel;
+
+  /// No description provided for @phoneLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Téléphone'**
+  String get phoneLabel;
+
+  /// No description provided for @postalAddress.
+  ///
+  /// In fr, this message translates to:
+  /// **'Adresse postale'**
+  String get postalAddress;
+
+  /// No description provided for @save.
+  ///
+  /// In fr, this message translates to:
+  /// **'Enregistrer'**
+  String get save;
+
+  /// No description provided for @profileUpdated.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vos informations ont été enregistrées.'**
+  String get profileUpdated;
+
+  /// No description provided for @profileUpdateFailed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible d’enregistrer vos informations.'**
+  String get profileUpdateFailed;
+
+  /// No description provided for @photoRequirements.
+  ///
+  /// In fr, this message translates to:
+  /// **'JPEG ou PNG, 5 Mo maximum. La photo est recadrée au format carré 512 × 512 et réencodée sans métadonnées.'**
+  String get photoRequirements;
+
+  /// No description provided for @choosePhoto.
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisir une photo'**
+  String get choosePhoto;
+
+  /// No description provided for @removePhoto.
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer la photo'**
+  String get removePhoto;
+
+  /// No description provided for @photoTooLarge.
+  ///
+  /// In fr, this message translates to:
+  /// **'La photo ne doit pas dépasser 5 Mo.'**
+  String get photoTooLarge;
+
+  /// No description provided for @photoInvalid.
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisissez une image JPEG ou PNG valide (dimensions maximales : 4096 × 4096).'**
+  String get photoInvalid;
+
+  /// No description provided for @photoUpdated.
+  ///
+  /// In fr, this message translates to:
+  /// **'La photo de profil a été mise à jour.'**
+  String get photoUpdated;
+
+  /// No description provided for @photoRemoved.
+  ///
+  /// In fr, this message translates to:
+  /// **'La photo de profil a été supprimée.'**
+  String get photoRemoved;
+
+  /// No description provided for @communicationPreferences.
+  ///
+  /// In fr, this message translates to:
+  /// **'Préférences de communication'**
+  String get communicationPreferences;
+
+  /// No description provided for @productUpdates.
+  ///
+  /// In fr, this message translates to:
+  /// **'Actualités et nouveautés du produit'**
+  String get productUpdates;
+
+  /// No description provided for @promotionalEmails.
+  ///
+  /// In fr, this message translates to:
+  /// **'Offres et communications promotionnelles'**
+  String get promotionalEmails;
+
+  /// No description provided for @transactionalEmailNote.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ces choix ne désactivent pas les e-mails nécessaires aux connexions et aux réservations.'**
+  String get transactionalEmailNote;
+
+  /// No description provided for @theme.
+  ///
+  /// In fr, this message translates to:
+  /// **'Thème'**
+  String get theme;
+
+  /// No description provided for @themeLight.
+  ///
+  /// In fr, this message translates to:
+  /// **'Clair'**
+  String get themeLight;
+
+  /// No description provided for @themeDark.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sombre'**
+  String get themeDark;
+
+  /// No description provided for @themeSystem.
+  ///
+  /// In fr, this message translates to:
+  /// **'Système'**
+  String get themeSystem;
+
+  /// No description provided for @reviews.
+  ///
+  /// In fr, this message translates to:
+  /// **'Avis'**
+  String get reviews;
+
+  /// No description provided for @help.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aide'**
+  String get help;
+
+  /// No description provided for @payoutMethod.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mode de virement'**
+  String get payoutMethod;
+
+  /// No description provided for @transfersReceived.
+  ///
+  /// In fr, this message translates to:
+  /// **'Virements reçus'**
+  String get transfersReceived;
+
+  /// No description provided for @paymentMethod.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mode de paiement'**
+  String get paymentMethod;
+
+  /// No description provided for @paymentsAndRefunds.
+  ///
+  /// In fr, this message translates to:
+  /// **'Paiements et remboursements'**
+  String get paymentsAndRefunds;
+
+  /// No description provided for @comingSoon.
+  ///
+  /// In fr, this message translates to:
+  /// **'Bientôt disponible'**
+  String get comingSoon;
+
+  /// No description provided for @terms.
+  ///
+  /// In fr, this message translates to:
+  /// **'Conditions générales'**
+  String get terms;
+
+  /// No description provided for @dataProtection.
+  ///
+  /// In fr, this message translates to:
+  /// **'Protection des données'**
+  String get dataProtection;
+
+  /// No description provided for @closeMyAccount.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fermer mon compte'**
+  String get closeMyAccount;
+
+  /// No description provided for @closeAccountTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fermer votre compte ?'**
+  String get closeAccountTitle;
+
+  /// No description provided for @closeAccountWarning.
+  ///
+  /// In fr, this message translates to:
+  /// **'La fermeture est définitive. Les données personnelles seront supprimées ou anonymisées. Les trajets et réservations seront conservés sous forme anonymisée. La fermeture est refusée tant qu’une réservation est acceptée, payée, prise en charge ou en litige.'**
+  String get closeAccountWarning;
+
+  /// No description provided for @cancel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Annuler'**
+  String get cancel;
+
+  /// No description provided for @accountClosed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre compte a été fermé.'**
+  String get accountClosed;
+
+  /// No description provided for @accountClosedLocalDataError.
+  ///
+  /// In fr, this message translates to:
+  /// **'Compte fermé, mais l’historique local n’a pas pu être effacé.'**
+  String get accountClosedLocalDataError;
+
+  /// No description provided for @closeAccountBlocked.
+  ///
+  /// In fr, this message translates to:
+  /// **'Terminez ou résolvez vos réservations en cours avant de fermer le compte.'**
+  String get closeAccountBlocked;
+
+  /// No description provided for @closeAccountFailed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible de fermer le compte. Réessayez.'**
+  String get closeAccountFailed;
+
+  /// No description provided for @helpBody.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pour toute question sur une réservation, utilisez la conversation liée à celle-ci. N’envoyez jamais de code de livraison ou d’informations de paiement dans un message.'**
+  String get helpBody;
+
+  /// No description provided for @termsBody.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le document contractuel complet doit être validé et publié avant le lancement du service. Le parcours de réservation ne collecte actuellement aucun paiement.'**
+  String get termsBody;
+
+  /// No description provided for @privacyPolicyBody.
+  ///
+  /// In fr, this message translates to:
+  /// **'SafarBag utilise les données nécessaires au profil, aux trajets, aux réservations et à la sécurité. Les photos JPEG/PNG sont réencodées en carré 512 × 512 et leurs métadonnées sont supprimées. À la fermeture du compte, les identifiants sont effacés ou anonymisés ; les trajets, réservations, statuts et montants sont conservés sous forme anonymisée, les textes libres identifiants sont neutralisés et les contacts des récepteurs sont supprimés. Les litiges ouverts et les signalements non traités ne sont pas purgés. Après clôture du litige ou traitement du signalement, ils sont purgés après 365 jours (durée configurable par l’exploitant). La politique juridique complète doit être validée avant lancement.'**
+  String get privacyPolicyBody;
 }
 
 class _AppLocalizationsDelegate

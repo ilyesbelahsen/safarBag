@@ -28,6 +28,19 @@ export function validateEnvironment(
     );
   }
 
+  const caseRetentionDays = Number(
+    config.PROFILE_CASE_RETENTION_DAYS ?? 365,
+  );
+  if (
+    !Number.isInteger(caseRetentionDays) ||
+    caseRetentionDays < 1 ||
+    caseRetentionDays > 3_650
+  ) {
+    throw new Error(
+      'PROFILE_CASE_RETENTION_DAYS must be an integer between 1 and 3650.',
+    );
+  }
+
   if (config.NODE_ENV === 'production') {
     for (const key of [
       'SMTP_HOST',

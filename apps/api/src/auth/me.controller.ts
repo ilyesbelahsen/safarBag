@@ -1,17 +1,39 @@
 import {
+  Body,
+  BadRequestException,
   Controller,
+  Delete,
   Get,
+  Patch,
+  Post,
   Req,
+  Res,
+  UploadedFile,
   UnauthorizedException,
+  UseInterceptors,
   UseGuards,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import type { Response } from 'express';
+import type { Buffer } from 'node:buffer';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { AuthenticatedRequest } from './authenticated-request.js';
 import { JwtAuthGuard } from './jwt-auth.guard.js';
+import { ProfileService } from './profile.service.js';
+import { UpdateCommunicationPreferencesDto } from './dto/update-communication-preferences.dto.js';
+import { UpdateProfileDto } from './dto/update-profile.dto.js';
+
+type UploadedProfilePhoto = {
+  buffer: Buffer;
+  size: number;
+};
 
 @Controller()
 export class MeController {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly profile: ProfileService,
+  ) {}
 
   @Get('me')
   @UseGuards(JwtAuthGuard)
@@ -21,17 +43,106 @@ export class MeController {
       select: {
         id: true,
         email: true,
+        name: true,
+        phone: true,
+        postalAddress: true,
+        description: true,
+        photoContentType: true,
+        emailProductUpdates: true,
+        emailPromotions: true,
+        deletedAt: true,
         identityStatus: true,
         createdAt: true,
       },
     });
 
-    if (!user || !user.email) {
+    if (!user || !user.email || user.deletedAt) {
       throw new UnauthorizedException(
         'The authenticated account is unavailable.',
       );
     }
 
-    return user;
+    return {
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      phone: user.phone,
+      postalAddress: user.postalAddress,
+      description: user.description,
+      identityStatus: user.identityStatus,
+      emailVerified: true,
+      phoneVerified: false,
+      profilePhotoAvailable: user.photoContentType !== null,
+      emailProductUpdates: user.emailProductUpdates,
+      emailPromotions: user.emailPromotions,
+      savingsAvailable: false,
+      totalTrips: await this.prisma.trip.count({
+        where: {
+          travelerId: user.id,
+          status: { in: ['PUBLISHED', 'COMPLETED'] },
+        },
+      }),
+      createdAt: user.createdAt,
+    };
+  }
+
+  @Patch('me')
+  @UseGuards(JwtAuthGuard)
+  async updateMe(
+    @Req() request: AuthenticatedRequest,
+    @Body() input: UpdateProfileDto,
+  ) {
+    return this.profile.updateProfile(request.user.id, input);
+  }
+
+  @Patch('me/communication-preferences')
+  @UseGuards(JwtAuthGuard)
+  async updateCommunicationPreferences(
+    @Req() request: AuthenticatedRequest,
+    @Body() input: UpdateCommunicationPreferencesDto,
+  ) {
+    return this.profile.updateCommunicationPreferences(request.user.id, input);
+  }
+
+  @Get('me/photo')
+  @UseGuards(JwtAuthGuard)
+  async getProfilePhoto(
+    @Req() request: AuthenticatedRequest,
+    @Res() response: Response,
+  ): Promise<void> {
+    const photo = await this.profile.getPhoto(request.user.id);
+    response
+      .setHeader('Content-Type', photo.contentType)
+      .setHeader('Cache-Control', 'private, no-store')
+      .send(photo.bytes);
+  }
+
+  @Post('me/photo')
+  @UseGuards(JwtAuthGuard)
+  @UseInterceptors(
+    FileInterceptor('photo', {
+      limits: { fileSize: 5 * 1024 * 1024, files: 1 },
+    }),
+  )
+  async updateProfilePhoto(
+    @Req() request: AuthenticatedRequest,
+    @UploadedFile() file: UploadedProfilePhoto | undefined,
+  ) {
+    if (!file?.buffer) {
+      throw new BadRequestException('A profile photo is required.');
+    }
+    return this.profile.updatePhoto(request.user.id, file.buffer);
+  }
+
+  @Delete('me/photo')
+  @UseGuards(JwtAuthGuard)
+  async deleteProfilePhoto(@Req() request: AuthenticatedRequest) {
+    return this.profile.deletePhoto(request.user.id);
+  }
+
+  @Delete('me')
+  @UseGuards(JwtAuthGuard)
+  async closeAccount(@Req() request: AuthenticatedRequest) {
+    return this.profile.closeAccount(request.user.id);
   }
 }
