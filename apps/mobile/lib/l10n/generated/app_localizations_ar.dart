@@ -274,7 +274,45 @@ class AppLocalizationsAr extends AppLocalizations {
   String get departureTime => 'وقت المغادرة';
 
   @override
-  String get flightNumberOptional => 'رقم الرحلة (اختياري)';
+  String publishStepProgress(String current, String total) {
+    return 'الخطوة $current من $total';
+  }
+
+  @override
+  String get publishWizardContinue => 'متابعة';
+
+  @override
+  String get publishWizardBack => 'رجوع';
+
+  @override
+  String get publishWizardCloseConfirmation => 'هل تريد مغادرة النشر؟';
+
+  @override
+  String get publishWizardCloseMessage => 'لن يتم حفظ البيانات التي أدخلتها.';
+
+  @override
+  String get publishWizardKeepEditing => 'متابعة الإدخال';
+
+  @override
+  String get publishWizardDiscard => 'مغادرة';
+
+  @override
+  String get publishWizardReview => 'ملخص الرحلة';
+
+  @override
+  String get publishWizardEditHint => 'اضغط على أي سطر لتعديله.';
+
+  @override
+  String get sameCities => 'يجب أن تختلف مدينتا الانطلاق والوصول.';
+
+  @override
+  String get flightNumberLabel => 'رقم الرحلة';
+
+  @override
+  String get flightNumberFormatHint => 'مثال: AF1234 أو RYR123';
+
+  @override
+  String get invalidFlightNumber => 'أدخل رقم رحلة صالحًا، مثل AF1234.';
 
   @override
   String get totalCapacityGrams => 'السعة الإجمالية (غرام)';
