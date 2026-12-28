@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/generated/app_localizations.dart';
 import '../auth/auth_controller.dart';
+import '../common/guest_action_notice.dart';
 import '../common/identity_requirement_notice.dart';
 import '../core/api_failure.dart';
 import 'trip.dart';
@@ -50,8 +51,8 @@ class _TripDetail extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final strings = AppLocalizations.of(context);
     final locale = Localizations.localeOf(context).toLanguageTag();
-    final verified =
-        ref.watch(authControllerProvider).value?.identityStatus == 'VERIFIED';
+    final user = ref.watch(authControllerProvider).value;
+    final verified = user?.identityStatus == 'VERIFIED';
     final date = DateFormat.yMMMMd(locale).format(trip.departureAt.toLocal());
     final capacity = (trip.remainingGrams / 1_000).toStringAsFixed(1);
     final price = NumberFormat.currency(
@@ -99,7 +100,10 @@ class _TripDetail extends ConsumerWidget {
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
                 const SizedBox(height: 16),
-                if (!verified) ...[
+                if (user == null) ...[
+                  GuestActionNotice(message: strings.guestBookingNotice),
+                  const SizedBox(height: 8),
+                ] else if (!verified) ...[
                   IdentityRequirementNotice(
                     message: strings.bookingIdentityNotice,
                   ),
@@ -107,7 +111,7 @@ class _TripDetail extends ConsumerWidget {
                 ],
                 ElevatedButton.icon(
                   key: const Key('request-booking'),
-                  onPressed: verified
+                  onPressed: user == null || verified
                       ? () => context.pushNamed(
                           'bookingRequest',
                           pathParameters: {'tripId': trip.id},

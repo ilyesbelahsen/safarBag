@@ -8,7 +8,10 @@ import 'auth_repository.dart';
 import 'auth_controller.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
-  const LoginScreen({super.key});
+  const LoginScreen({this.onClose, this.onAuthenticated, super.key});
+
+  final VoidCallback? onClose;
+  final VoidCallback? onAuthenticated;
 
   @override
   ConsumerState<LoginScreen> createState() => _LoginScreenState();
@@ -55,6 +58,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     await ref
         .read(authControllerProvider.notifier)
         .signIn(_emailController.text, code);
+    if (mounted && ref.read(authControllerProvider).value != null) {
+      widget.onAuthenticated?.call();
+    }
   }
 
   void _changeEmail() {
@@ -73,6 +79,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         _requestError ?? (authState.hasError ? authState.error : null);
 
     return Scaffold(
+      appBar: widget.onClose == null
+          ? null
+          : AppBar(
+              leading: IconButton(
+                key: const Key('close-login'),
+                tooltip: strings.close,
+                onPressed: widget.onClose,
+                icon: const Icon(Icons.close),
+              ),
+              title: Text(strings.loginTitle),
+            ),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(

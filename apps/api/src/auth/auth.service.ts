@@ -28,6 +28,7 @@ const RATE_EVENT_RETENTION_MS = 24 * RATE_WINDOW_MS;
 const OTP_RETENTION_AFTER_EXPIRY_MS = 24 * RATE_WINDOW_MS;
 const ACCESS_TOKEN_TTL_SECONDS = 15 * 60;
 const REFRESH_TOKEN_TTL_MS = 30 * 24 * 60 * 60 * 1_000;
+const AUTH_TRANSACTION_OPTIONS = { maxWait: 10_000, timeout: 10_000 };
 
 type AuthResponse = {
   accessToken: string;
@@ -144,7 +145,7 @@ export class AuthService {
         },
       });
       await transaction.otpSendEvent.create({ data: { emailKey, ipKey } });
-    });
+    }, AUTH_TRANSACTION_OPTIONS);
 
     await this.emailService.sendLoginCode(email, code);
     return {
@@ -225,6 +226,7 @@ export class AuthService {
           refreshToken,
         };
       },
+      AUTH_TRANSACTION_OPTIONS,
     );
 
     if (result.status !== 'valid') {
@@ -291,6 +293,7 @@ export class AuthService {
           refreshToken: nextRefreshToken,
         };
       },
+      AUTH_TRANSACTION_OPTIONS,
     );
 
     if (result.status !== 'valid') {

@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/generated/app_localizations.dart';
 import '../auth/auth_controller.dart';
+import '../auth/login_prompt.dart';
+import '../common/guest_action_notice.dart';
 import '../common/identity_requirement_notice.dart';
 import '../core/api_failure.dart';
 import '../trips/trips_repository.dart';
@@ -43,12 +45,10 @@ class _BookingRequestScreenState extends ConsumerState<BookingRequestScreen> {
     super.dispose();
   }
 
-  bool get _isVerified =>
-      ref.read(authControllerProvider).value?.identityStatus == 'VERIFIED';
-
   Future<void> _submit() async {
     final strings = AppLocalizations.of(context);
-    if (!_isVerified) {
+    final user = ref.read(authControllerProvider).value;
+    if (user != null && user.identityStatus != 'VERIFIED') {
       _showMessage(strings.bookingIdentityNotice);
       return;
     }
@@ -66,6 +66,10 @@ class _BookingRequestScreenState extends ConsumerState<BookingRequestScreen> {
     if (items.fold<int>(0, (sum, item) => sum + item.declaredValueCents) >
         30_000) {
       _showMessage(strings.declaredValueLimit);
+      return;
+    }
+    if (user == null) {
+      await requireSignIn(context, ref);
       return;
     }
 
@@ -147,8 +151,8 @@ class _BookingRequestScreenState extends ConsumerState<BookingRequestScreen> {
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context);
     final trip = ref.watch(tripDetailProvider(widget.tripId));
-    final verified =
-        ref.watch(authControllerProvider).value?.identityStatus == 'VERIFIED';
+    final user = ref.watch(authControllerProvider).value;
+    final verified = user?.identityStatus == 'VERIFIED';
     final locale = Localizations.localeOf(context).toLanguageTag();
 
     return Scaffold(
@@ -180,7 +184,10 @@ class _BookingRequestScreenState extends ConsumerState<BookingRequestScreen> {
                   DateFormat.yMMMd(locale).format(trip.departureAt.toLocal()),
                 ),
                 const SizedBox(height: 16),
-                if (!verified) ...[
+                if (user == null) ...[
+                  GuestActionNotice(message: strings.guestBookingNotice),
+                  const SizedBox(height: 12),
+                ] else if (!verified) ...[
                   IdentityRequirementNotice(
                     message: strings.bookingIdentityNotice,
                   ),
@@ -306,7 +313,9 @@ class _BookingRequestScreenState extends ConsumerState<BookingRequestScreen> {
                       const SizedBox(height: 24),
                       ElevatedButton(
                         key: const Key('booking-submit'),
-                        onPressed: !verified || _submitting ? null : _submit,
+                        onPressed: (user != null && !verified) || _submitting
+                            ? null
+                            : _submit,
                         child: _submitting
                             ? const CircularProgressIndicator()
                             : Text(strings.sendBookingRequest),

@@ -19,6 +19,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get loginTitle => 'تسجيل الدخول بالبريد الإلكتروني';
 
   @override
+  String get close => 'إغلاق';
+
+  @override
   String get loginDescription => 'احصل على رمز لمرة واحدة للدخول إلى حسابك.';
 
   @override
@@ -193,6 +196,14 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get bookingIdentityNotice =>
       'لم يتم التحقق من هويتك. تسجيل الدخول بالبريد الإلكتروني لا يثبت هويتك. يلزم تحقق منفصل لإرسال طلب حجز.';
+
+  @override
+  String get guestPublishNotice =>
+      'يمكنك إعداد رحلتك دون حساب. سجّل الدخول لنشرها. يظل التحقق من الهوية إلزاميًا.';
+
+  @override
+  String get guestBookingNotice =>
+      'يمكنك إعداد طلبك دون حساب. سجّل الدخول لإرساله. يظل التحقق من الهوية إلزاميًا.';
 
   @override
   String get acceptRequiresBothVerified =>
