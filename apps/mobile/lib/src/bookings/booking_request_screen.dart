@@ -10,6 +10,7 @@ import '../auth/login_prompt.dart';
 import '../common/guest_action_notice.dart';
 import '../common/identity_requirement_notice.dart';
 import '../core/api_failure.dart';
+import '../trips/geo_city_catalog.dart';
 import '../trips/trips_repository.dart';
 import 'booking.dart';
 import 'bookings_repository.dart';
@@ -97,7 +98,7 @@ class _BookingRequestScreenState extends ConsumerState<BookingRequestScreen> {
       ref.invalidate(bookingsPageProvider);
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(strings.bookingRequestSent)));
-      context.go('/bookings');
+      context.go('/my-trips?tab=requests');
     } catch (error) {
       if (mounted) {
         _showMessage(
@@ -154,6 +155,7 @@ class _BookingRequestScreenState extends ConsumerState<BookingRequestScreen> {
     final user = ref.watch(authControllerProvider).value;
     final verified = user?.identityStatus == 'VERIFIED';
     final locale = Localizations.localeOf(context).toLanguageTag();
+    final languageCode = Localizations.localeOf(context).languageCode;
 
     return Scaffold(
       appBar: AppBar(title: Text(strings.requestBooking)),
@@ -177,7 +179,8 @@ class _BookingRequestScreenState extends ConsumerState<BookingRequestScreen> {
               padding: const EdgeInsets.all(20),
               children: [
                 Text(
-                  '${trip.originCity} → ${trip.destinationCity}',
+                  '${ref.watch(geoCityCatalogProvider).value?.formatCity(trip.originCityId, trip.originCity, languageCode) ?? trip.originCity} → '
+                  '${ref.watch(geoCityCatalogProvider).value?.formatCity(trip.destinationCityId, trip.destinationCity, languageCode) ?? trip.destinationCity}',
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
                 Text(

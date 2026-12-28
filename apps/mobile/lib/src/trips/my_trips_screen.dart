@@ -4,67 +4,204 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/generated/app_localizations.dart';
+import '../bookings/my_bookings_screen.dart';
 import '../core/api_failure.dart';
+import 'geo_city_catalog.dart';
 import 'trip.dart';
 import 'trips_repository.dart';
 
 class MyTripsScreen extends ConsumerWidget {
-  const MyTripsScreen({super.key});
+  const MyTripsScreen({this.initialTabIndex = 0, super.key});
+
+  final int initialTabIndex;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final strings = AppLocalizations.of(context);
-    final trips = ref.watch(myTripsProvider);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(strings.myTrips),
-        actions: [
-          IconButton(
-            tooltip: strings.publishTrip,
-            onPressed: () => context.go('/publish-trip'),
-            icon: const Icon(Icons.add),
-          ),
-        ],
-      ),
-      body: trips.when(
-        loading: () => Center(
-          child: Semantics(
-            label: strings.loading,
-            child: const CircularProgressIndicator(),
-          ),
-        ),
-        error: (_, _) => _TripsMessage(
-          message: strings.genericError,
-          action: TextButton(
-            onPressed: () => ref.invalidate(myTripsProvider),
-            child: Text(strings.retry),
+    return DefaultTabController(
+      length: 2,
+      initialIndex: initialTabIndex,
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(strings.myTrips),
+          actions: [
+            IconButton(
+              tooltip: strings.publishTrip,
+              onPressed: () => context.go('/publish-trip'),
+              icon: const Icon(Icons.add),
+            ),
+          ],
+          bottom: TabBar(
+            tabs: [
+              Tab(text: strings.tripListTab),
+              Tab(text: strings.myBookings),
+            ],
           ),
         ),
-        data: (items) => items.isEmpty
-            ? _TripsMessage(
-                message: strings.noMyTrips,
-                action: ElevatedButton(
-                  onPressed: () => context.go('/publish-trip'),
-                  child: Text(strings.publishTrip),
-                ),
-              )
-            : RefreshIndicator(
-                onRefresh: () async => ref.invalidate(myTripsProvider),
-                child: ListView.separated(
-                  key: const Key('my-trips-list'),
-                  padding: const EdgeInsets.all(16),
-                  itemCount: items.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 12),
-                  itemBuilder: (context, index) => _MyTripCard(
-                    trip: items[index],
-                    onChanged: () => ref.invalidate(myTripsProvider),
-                  ),
-                ),
-              ),
+        body: const TabBarView(children: [_MyTripsTab(), MyBookingsScreen()]),
       ),
     );
   }
+}
+
+class _MyTripsTab extends ConsumerStatefulWidget {
+  const _MyTripsTab();
+
+  @override
+  ConsumerState<_MyTripsTab> createState() => _MyTripsTabState();
+}
+
+class _MyTripsTabState extends ConsumerState<_MyTripsTab> {
+  TripListFilter _filter = TripListFilter.upcoming;
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = AppLocalizations.of(context);
+    final trips = ref.watch(myTripsProvider(_filter));
+
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: SegmentedButton<TripListFilter>(
+              key: const Key('my-trips-filters'),
+              showSelectedIcon: false,
+              segments: [
+                ButtonSegment(
+                  value: TripListFilter.upcoming,
+                  label: Text(strings.upcomingTrips),
+                ),
+                ButtonSegment(
+                  value: TripListFilter.past,
+                  label: Text(strings.pastTrips),
+                ),
+                ButtonSegment(
+                  value: TripListFilter.cancelled,
+                  label: Text(strings.cancelledTrips),
+                ),
+              ],
+              selected: {_filter},
+              onSelectionChanged: (selection) =>
+                  setState(() => _filter = selection.single),
+            ),
+          ),
+        ),
+        Expanded(
+          child: trips.when(
+            loading: () => Center(
+              child: Semantics(
+                label: strings.loading,
+                child: const CircularProgressIndicator(),
+              ),
+            ),
+            error: (_, _) => _TripsMessage(
+              message: strings.genericError,
+              action: TextButton(
+                onPressed: () => ref.invalidate(myTripsProvider(_filter)),
+                child: Text(strings.retry),
+              ),
+            ),
+            data: (page) => RefreshIndicator(
+              onRefresh: () async => ref.invalidate(myTripsProvider(_filter)),
+              child: ListView(
+                key: const Key('my-trips-list'),
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.all(16),
+                children: [
+                  _TripsSummary(summary: page.summary),
+                  const SizedBox(height: 16),
+                  if (page.trips.isEmpty)
+                    _TripsMessage(
+                      message: switch (_filter) {
+                        TripListFilter.upcoming => strings.noUpcomingTrips,
+                        TripListFilter.past => strings.noPastTrips,
+                        TripListFilter.cancelled => strings.noCancelledTrips,
+                      },
+                      action: ElevatedButton(
+                        onPressed: () => context.go('/home'),
+                        child: Text(strings.searchNextTrip),
+                      ),
+                    )
+                  else
+                    for (final trip in page.trips) ...[
+                      _MyTripCard(
+                        trip: trip,
+                        onChanged: () => ref.invalidate(myTripsProvider),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _TripsSummary extends StatelessWidget {
+  const _TripsSummary({required this.summary});
+
+  final MyTripsSummary summary;
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = AppLocalizations.of(context);
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    final earnings = NumberFormat.currency(
+      locale: locale,
+      symbol: '€',
+    ).format(summary.estimatedEarningsCents / 100);
+
+    return Row(
+      children: [
+        Expanded(
+          child: _SummaryCard(
+            label: strings.estimatedEarnings,
+            value: earnings,
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: _SummaryCard(
+            label: strings.tripsTotal,
+            value: NumberFormat.decimalPattern(locale)
+                .format(summary.totalTrips),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _SummaryCard extends StatelessWidget {
+  const _SummaryCard({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: Theme.of(context).textTheme.bodySmall),
+          const SizedBox(height: 6),
+          Text(
+            value,
+            style: Theme.of(context).textTheme.titleMedium
+                ?.copyWith(fontWeight: FontWeight.w700),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 class _MyTripCard extends ConsumerStatefulWidget {
@@ -125,6 +262,8 @@ class _MyTripCardState extends ConsumerState<_MyTripCard> {
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context);
     final trip = widget.trip;
+    final cityCatalog = ref.watch(geoCityCatalogProvider).value;
+    final languageCode = Localizations.localeOf(context).languageCode;
     final locale = Localizations.localeOf(context).toLanguageTag();
     final departure = DateFormat.yMMMd(locale)
         .add_jm()
@@ -145,7 +284,8 @@ class _MyTripCardState extends ConsumerState<_MyTripCard> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              '${trip.originCity} → ${trip.destinationCity}',
+              '${cityCatalog?.formatCity(trip.originCityId, trip.originCity, languageCode) ?? trip.originCity} → '
+              '${cityCatalog?.formatCity(trip.destinationCityId, trip.destinationCity, languageCode) ?? trip.destinationCity}',
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 8),

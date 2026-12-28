@@ -120,6 +120,8 @@ class BookingTrip {
   const BookingTrip({
     required this.originCity,
     required this.destinationCity,
+    this.originCityId,
+    this.destinationCityId,
     required this.departureAt,
     required this.luggageType,
     required this.pricePerKgCents,
@@ -127,6 +129,8 @@ class BookingTrip {
 
   final String originCity;
   final String destinationCity;
+  final int? originCityId;
+  final int? destinationCityId;
   final DateTime departureAt;
   final String luggageType;
   final int pricePerKgCents;
@@ -134,11 +138,15 @@ class BookingTrip {
   factory BookingTrip.fromJson(Map<String, dynamic> json) {
     final originCity = json['originCity'];
     final destinationCity = json['destinationCity'];
+    final originCityId = json['originCityId'];
+    final destinationCityId = json['destinationCityId'];
     final departureAt = json['departureAt'];
     final luggageType = json['luggageType'];
     final pricePerKgCents = json['pricePerKgCents'];
     if (originCity is! String ||
         destinationCity is! String ||
+        (originCityId != null && originCityId is! int) ||
+        (destinationCityId != null && destinationCityId is! int) ||
         departureAt is! String ||
         luggageType is! String ||
         pricePerKgCents is! int) {
@@ -147,6 +155,8 @@ class BookingTrip {
     return BookingTrip(
       originCity: originCity,
       destinationCity: destinationCity,
+      originCityId: originCityId as int?,
+      destinationCityId: destinationCityId as int?,
       departureAt: DateTime.parse(departureAt),
       luggageType: luggageType,
       pricePerKgCents: pricePerKgCents,

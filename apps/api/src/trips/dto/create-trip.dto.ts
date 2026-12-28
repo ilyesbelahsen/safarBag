@@ -1,5 +1,5 @@
 import { LuggageType } from '@prisma/client';
-import { Transform } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   IsDateString,
   IsEnum,
@@ -13,15 +13,17 @@ import {
 } from 'class-validator';
 
 export class CreateTripDto {
-  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
-  @IsString()
-  @Length(1, 120)
-  originCity!: string;
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(2_147_483_647)
+  originCityId!: number;
 
-  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
-  @IsString()
-  @Length(1, 120)
-  destinationCity!: string;
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(2_147_483_647)
+  destinationCityId!: number;
 
   @IsDateString({ strict: true, strictSeparator: true })
   @Matches(

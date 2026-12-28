@@ -8,6 +8,8 @@ import '../common/identity_requirement_notice.dart';
 import '../core/api_failure.dart';
 import 'booking.dart';
 import 'bookings_repository.dart';
+import '../trips/geo_city_catalog.dart';
+import '../trips/trips_repository.dart';
 
 class MyBookingsScreen extends StatelessWidget {
   const MyBookingsScreen({super.key});
@@ -17,22 +19,26 @@ class MyBookingsScreen extends StatelessWidget {
     final strings = AppLocalizations.of(context);
     return DefaultTabController(
       length: 2,
-      child: Scaffold(
-        appBar: AppBar(
-          title: Text(strings.myBookings),
-          bottom: TabBar(
-            tabs: [
-              Tab(text: strings.sentBookings),
-              Tab(text: strings.receivedBookings),
-            ],
+      child: Column(
+        children: [
+          Material(
+            color: Theme.of(context).colorScheme.surface,
+            child: TabBar(
+              tabs: [
+                Tab(text: strings.sentBookings),
+                Tab(text: strings.receivedBookings),
+              ],
+            ),
           ),
-        ),
-        body: const TabBarView(
-          children: [
-            _BookingsListTab(received: false),
-            _BookingsListTab(received: true),
-          ],
-        ),
+          const Expanded(
+            child: TabBarView(
+              children: [
+                _BookingsListTab(received: false),
+                _BookingsListTab(received: true),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -129,6 +135,7 @@ class _BookingsListTabState extends ConsumerState<_BookingsListTab> {
         _nextPage = 2;
       });
       ref.invalidate(bookingsPageProvider);
+      ref.invalidate(myTripsProvider);
       if (mounted) {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(strings.bookingUpdated)));
@@ -239,7 +246,7 @@ class _BookingsListTabState extends ConsumerState<_BookingsListTab> {
   }
 }
 
-class _BookingCard extends StatelessWidget {
+class _BookingCard extends ConsumerWidget {
   const _BookingCard({
     required this.booking,
     required this.received,
@@ -255,9 +262,11 @@ class _BookingCard extends StatelessWidget {
   final ValueChanged<String> onAction;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final strings = AppLocalizations.of(context);
     final locale = Localizations.localeOf(context).toLanguageTag();
+    final cityCatalog = ref.watch(geoCityCatalogProvider).value;
+    final languageCode = Localizations.localeOf(context).languageCode;
     final date = DateFormat.yMMMd(locale)
         .format(booking.trip.departureAt.toLocal());
     final amount = NumberFormat.currency(
@@ -276,7 +285,8 @@ class _BookingCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              '${booking.trip.originCity} → ${booking.trip.destinationCity}',
+              '${cityCatalog?.formatCity(booking.trip.originCityId, booking.trip.originCity, languageCode) ?? booking.trip.originCity} → '
+              '${cityCatalog?.formatCity(booking.trip.destinationCityId, booking.trip.destinationCity, languageCode) ?? booking.trip.destinationCity}',
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 6),

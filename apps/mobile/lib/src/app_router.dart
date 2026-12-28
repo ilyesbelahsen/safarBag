@@ -6,13 +6,14 @@ import '../l10n/generated/app_localizations.dart';
 import 'auth/auth_controller.dart';
 import 'auth/login_prompt.dart';
 import 'bookings/booking_request_screen.dart';
-import 'bookings/my_bookings_screen.dart';
 import 'profile/profile_screen.dart';
+import 'trips/city_picker_screen.dart';
 import 'trips/home_screen.dart';
 import 'trips/my_trips_screen.dart';
 import 'trips/publish_trip_screen.dart';
 import 'trips/search_results_screen.dart';
 import 'trips/trip_detail_screen.dart';
+import 'trips/trip_date_picker_screen.dart';
 import 'trips/trip_search_query.dart';
 
 final routerRefreshProvider = Provider<RouterRefresh>((ref) {
@@ -29,7 +30,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     refreshListenable: refresh,
     redirect: (context, state) {
       final path = state.uri.path;
-      const privateRoutes = {'/my-trips', '/bookings', '/profile'};
+      const privateRoutes = {'/my-trips', '/profile'};
       if (privateRoutes.contains(path)) {
         final auth = ref.read(authControllerProvider);
         if (auth.isLoading || auth.value == null) return '/home';
@@ -37,6 +38,20 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       return null;
     },
     routes: [
+      GoRoute(
+        path: '/city-picker',
+        name: 'cityPicker',
+        builder: (context, state) => const CityPickerScreen(),
+      ),
+      GoRoute(
+        path: '/trip-date',
+        name: 'tripDate',
+        builder: (context, state) => TripDatePickerScreen(
+          initialDate: DateTime.tryParse(
+            state.uri.queryParameters['initial'] ?? '',
+          ),
+        ),
+      ),
       ShellRoute(
         builder: (context, state, child) =>
             AppShell(location: state.uri.path, child: child),
@@ -73,12 +88,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/my-trips',
             name: 'myTrips',
-            builder: (context, state) => const MyTripsScreen(),
-          ),
-          GoRoute(
-            path: '/bookings',
-            name: 'bookings',
-            builder: (context, state) => const MyBookingsScreen(),
+            builder: (context, state) => MyTripsScreen(
+              initialTabIndex: state.uri.queryParameters['tab'] == 'requests'
+                  ? 1
+                  : 0,
+            ),
           ),
           GoRoute(
             path: '/profile',
@@ -109,8 +123,7 @@ class AppShell extends ConsumerWidget {
     final selectedIndex = switch (location) {
       '/publish-trip' => 1,
       '/my-trips' => 2,
-      '/bookings' => 3,
-      '/profile' => 4,
+      '/profile' => 3,
       _ => 0,
     };
     return Scaffold(
@@ -122,13 +135,10 @@ class AppShell extends ConsumerWidget {
             '/home',
             '/publish-trip',
             '/my-trips',
-            '/bookings',
             '/profile',
           ];
           final destination = destinations[index];
-          if (destination == '/my-trips' ||
-              destination == '/bookings' ||
-              destination == '/profile') {
+          if (destination == '/my-trips' || destination == '/profile') {
             if (!await requireSignIn(context, ref) || !context.mounted) return;
           }
           context.go(destination);
@@ -136,19 +146,15 @@ class AppShell extends ConsumerWidget {
         destinations: [
           NavigationDestination(
             icon: const Icon(Icons.search),
-            label: strings.searchTrips,
+            label: strings.navSearch,
           ),
           NavigationDestination(
             icon: const Icon(Icons.add_circle_outline),
-            label: strings.publishTrip,
+            label: strings.navPublish,
           ),
           NavigationDestination(
             icon: const Icon(Icons.flight_outlined),
             label: strings.myTrips,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.inventory_2_outlined),
-            label: strings.myBookings,
           ),
           NavigationDestination(
             icon: const Icon(Icons.person_outline),

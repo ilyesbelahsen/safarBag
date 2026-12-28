@@ -118,25 +118,42 @@ model RefreshToken {
 }
 
 model Trip {
-  id              String      @id @default(uuid()) @db.Uuid
-  travelerId      String      @map("traveler_id") @db.Uuid
-  originCity      String      @map("origin_city") @db.VarChar(120)
-  destinationCity String      @map("destination_city") @db.VarChar(120)
-  departureAt     DateTime    @map("departure_at") @db.Timestamptz(3)
-  flightNumber    String?     @map("flight_number") @db.VarChar(20)
-  totalGrams      Int         @map("total_grams")
-  remainingGrams  Int         @map("remaining_grams")
-  luggageType     LuggageType @map("luggage_type")
-  pricePerKgCents Int         @map("price_per_kg_cents")
-  status          TripStatus  @default(DRAFT)
-  createdAt       DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt       DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
-  traveler        User        @relation("TravelerTrips", fields: [travelerId], references: [id], onDelete: Restrict)
-  bookings        Booking[]
+  id                    String      @id @default(uuid()) @db.Uuid
+  travelerId            String      @map("traveler_id") @db.Uuid
+  originCity            String      @map("origin_city") @db.VarChar(120)
+  destinationCity       String      @map("destination_city") @db.VarChar(120)
+  originCityId          Int?        @map("origin_city_id")
+  destinationCityId     Int?        @map("destination_city_id")
+  departureAt           DateTime    @map("departure_at") @db.Timestamptz(3)
+  flightNumber          String?     @map("flight_number") @db.VarChar(20)
+  totalGrams            Int         @map("total_grams")
+  remainingGrams        Int         @map("remaining_grams")
+  luggageType           LuggageType @map("luggage_type")
+  pricePerKgCents       Int         @map("price_per_kg_cents")
+  status                TripStatus  @default(DRAFT)
+  createdAt             DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+  traveler              User        @relation("TravelerTrips", fields: [travelerId], references: [id], onDelete: Restrict)
+  originCityRecord      City?       @relation("TripOriginCity", fields: [originCityId], references: [id], onDelete: Restrict)
+  destinationCityRecord City?       @relation("TripDestinationCity", fields: [destinationCityId], references: [id], onDelete: Restrict)
+  bookings              Booking[]
 
   @@index([status, departureAt])
+  @@index([originCityId, destinationCityId, departureAt])
   @@index([travelerId, status])
   @@map("trips")
+}
+
+model City {
+  id               Int    @id
+  name             String @db.VarChar(200)
+  countryCode      String @map("country_code") @db.Char(2)
+  population       Int
+  originTrips      Trip[] @relation("TripOriginCity")
+  destinationTrips Trip[] @relation("TripDestinationCity")
+
+  @@index([countryCode, name])
+  @@map("cities")
 }
 
 model Booking {

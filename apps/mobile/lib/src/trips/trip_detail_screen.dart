@@ -8,6 +8,7 @@ import '../auth/auth_controller.dart';
 import '../common/guest_action_notice.dart';
 import '../common/identity_requirement_notice.dart';
 import '../core/api_failure.dart';
+import 'geo_city_catalog.dart';
 import 'trip.dart';
 import 'trips_repository.dart';
 
@@ -51,7 +52,9 @@ class _TripDetail extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final strings = AppLocalizations.of(context);
     final locale = Localizations.localeOf(context).toLanguageTag();
+    final languageCode = Localizations.localeOf(context).languageCode;
     final user = ref.watch(authControllerProvider).value;
+    final cityCatalog = ref.watch(geoCityCatalogProvider).value;
     final verified = user?.identityStatus == 'VERIFIED';
     final date = DateFormat.yMMMMd(locale).format(trip.departureAt.toLocal());
     final capacity = (trip.remainingGrams / 1_000).toStringAsFixed(1);
@@ -75,17 +78,33 @@ class _TripDetail extends ConsumerWidget {
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
-                        '${trip.originCity} → ${trip.destinationCity}',
+                        '${cityCatalog?.formatCity(trip.originCityId, trip.originCity, languageCode) ?? trip.originCity} → '
+                        '${cityCatalog?.formatCity(trip.destinationCityId, trip.destinationCity, languageCode) ?? trip.destinationCity}',
                         style: Theme.of(context).textTheme.titleLarge,
                       ),
                     ),
                   ],
                 ),
                 const Divider(height: 32),
-                _DetailRow(label: strings.origin, value: trip.originCity),
+                _DetailRow(
+                  label: strings.origin,
+                  value:
+                      cityCatalog?.formatCity(
+                        trip.originCityId,
+                        trip.originCity,
+                        languageCode,
+                      ) ??
+                      trip.originCity,
+                ),
                 _DetailRow(
                   label: strings.destination,
-                  value: trip.destinationCity,
+                  value:
+                      cityCatalog?.formatCity(
+                        trip.destinationCityId,
+                        trip.destinationCity,
+                        languageCode,
+                      ) ??
+                      trip.destinationCity,
                 ),
                 _DetailRow(label: strings.travelDate, value: date),
                 _DetailRow(label: strings.available, value: '$capacity kg'),

@@ -16,6 +16,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get profileTitle => 'الملف الشخصي';
 
   @override
+  String get navSearch => 'بحث';
+
+  @override
+  String get navPublish => 'نشر';
+
+  @override
   String get loginTitle => 'تسجيل الدخول بالبريد الإلكتروني';
 
   @override
@@ -55,6 +61,28 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get arrivalCity => 'مدينة الوصول';
+
+  @override
+  String get citySearchHint => 'ابحث عن مدينة';
+
+  @override
+  String get citySearchPrompt => 'أدخل اسم مدينة أو دولة.';
+
+  @override
+  String get citySearchNoResults => 'لم يتم العثور على مدن.';
+
+  @override
+  String get selectCity => 'اختر مدينة';
+
+  @override
+  String get geoNamesAttribution =>
+      'بيانات المواقع الجغرافية: GeoNames (geonames.org).';
+
+  @override
+  String get chooseTravelDate => 'اختر تاريخًا';
+
+  @override
+  String get selectDate => 'اختيار';
 
   @override
   String get travelDate => 'تاريخ السفر';
@@ -181,10 +209,40 @@ class AppLocalizationsAr extends AppLocalizations {
   String get publishTrip => 'نشر رحلة';
 
   @override
-  String get myTrips => 'رحلاتي';
+  String get myTrips => 'رحلاتك';
 
   @override
-  String get myBookings => 'الحجوزات';
+  String get myBookings => 'الطلبات';
+
+  @override
+  String get tripListTab => 'الرحلات';
+
+  @override
+  String get upcomingTrips => 'قادمة';
+
+  @override
+  String get pastTrips => 'سابقة';
+
+  @override
+  String get cancelledTrips => 'ملغاة';
+
+  @override
+  String get estimatedEarnings => 'الأرباح المقدّرة';
+
+  @override
+  String get tripsTotal => 'إجمالي الرحلات';
+
+  @override
+  String get noUpcomingTrips => 'ليس لديك رحلات قادمة.';
+
+  @override
+  String get noPastTrips => 'ليس لديك رحلات سابقة.';
+
+  @override
+  String get noCancelledTrips => 'ليس لديك رحلات ملغاة.';
+
+  @override
+  String get searchNextTrip => 'ابحث عن رحلتك القادمة';
 
   @override
   String get identityRequiredTitle => 'التحقق من الهوية مطلوب';

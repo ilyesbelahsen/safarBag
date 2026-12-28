@@ -18,9 +18,13 @@ import 'package:safarbag_mobile/src/bookings/booking_request_screen.dart';
 import 'package:safarbag_mobile/src/bookings/bookings_repository.dart';
 import 'package:safarbag_mobile/src/bookings/my_bookings_screen.dart';
 import 'package:safarbag_mobile/src/profile/profile_screen.dart';
+import 'package:safarbag_mobile/src/trips/city_picker_screen.dart';
+import 'package:safarbag_mobile/src/trips/geo_city_catalog.dart';
+import 'package:safarbag_mobile/src/trips/my_trips_screen.dart';
 import 'package:safarbag_mobile/src/trips/publish_trip_screen.dart';
 import 'package:safarbag_mobile/src/trips/search_results_screen.dart';
 import 'package:safarbag_mobile/src/trips/trip_detail_screen.dart';
+import 'package:safarbag_mobile/src/trips/trip_date_picker_screen.dart';
 import 'package:safarbag_mobile/src/trips/trip_search_query.dart';
 import 'package:safarbag_mobile/src/trips/trip.dart';
 import 'package:safarbag_mobile/src/trips/trips_repository.dart';
@@ -46,8 +50,12 @@ void main() {
 
     expect(find.byKey(const Key('departure-city')), findsOneWidget);
     expect(find.byKey(const Key('login-email')), findsNothing);
+    expect(
+      tester.widget<NavigationBar>(find.byType(NavigationBar)).destinations,
+      hasLength(4),
+    );
 
-    await tester.tap(find.text('Mes trajets'));
+    await tester.tap(find.text('Vos trajets'));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('login-email')), findsOneWidget);
     await tester.tap(find.byKey(const Key('close-login')));
@@ -162,6 +170,7 @@ void main() {
       _setTallViewport(tester);
       final authRepository = _FakeAuthRepository();
       final tripsRepository = _FakeTripsRepository();
+      final cityCatalog = _testCityCatalog();
       final router = GoRouter(
         initialLocation: '/publish-trip',
         routes: [
@@ -173,6 +182,10 @@ void main() {
             path: '/my-trips',
             builder: (context, state) =>
                 const Scaffold(body: Text('my-trips-destination')),
+          ),
+          GoRoute(
+            path: '/city-picker',
+            builder: (context, state) => const CityPickerScreen(),
           ),
         ],
       );
@@ -186,14 +199,15 @@ void main() {
             ),
             authRepositoryProvider.overrideWithValue(authRepository),
             tripsRepositoryProvider.overrideWithValue(tripsRepository),
+            geoCityCatalogProvider.overrideWith((ref) async => cityCatalog),
           ],
           child: _localizedRouter(router),
         ),
       );
       await tester.pumpAndSettle();
 
-      await tester.enterText(find.byKey(const Key('trip-origin')), 'Paris');
-      await tester.enterText(find.byKey(const Key('trip-destination')), 'Lyon');
+      await _selectCity(tester, 'trip-origin', 'Paris', 2_988_507);
+      await _selectCity(tester, 'trip-destination', 'Lyon', 2_996_944);
       await tester.enterText(find.byKey(const Key('trip-capacity')), '12000');
       await tester.enterText(find.byKey(const Key('trip-price')), '12.50');
       await tester.ensureVisible(find.byKey(const Key('publish-trip-submit')));
@@ -202,21 +216,10 @@ void main() {
 
       expect(find.byKey(const Key('login-email')), findsOneWidget);
       await _completeSignIn(tester);
+      await tester.pumpAndSettle();
       expect(tripsRepository.createdDrafts, isEmpty);
-      expect(
-        tester
-            .widget<TextFormField>(find.byKey(const Key('trip-origin')))
-            .controller!
-            .text,
-        'Paris',
-      );
-      expect(
-        tester
-            .widget<TextFormField>(find.byKey(const Key('trip-destination')))
-            .controller!
-            .text,
-        'Lyon',
-      );
+      expect(find.text('Paris, France'), findsOneWidget);
+      expect(find.text('Lyon, France'), findsOneWidget);
 
       await tester.ensureVisible(find.byKey(const Key('publish-trip-submit')));
       await tester.tap(find.byKey(const Key('publish-trip-submit')));
@@ -269,7 +272,7 @@ void main() {
                 BookingRequestScreen(tripId: state.pathParameters['tripId']!),
           ),
           GoRoute(
-            path: '/bookings',
+            path: '/my-trips',
             builder: (context, state) =>
                 const Scaffold(body: Text('bookings-destination')),
           ),
@@ -363,7 +366,7 @@ void main() {
                     BookingPage(bookings: [_booking], page: 1, totalPages: 1),
               ),
         ],
-        child: _localizedApp(const MyBookingsScreen()),
+        child: _localizedApp(const Scaffold(body: MyBookingsScreen())),
       ),
     );
     await tester.pumpAndSettle();
@@ -376,8 +379,151 @@ void main() {
     expect(repository.acceptedBookingIds, ['booking-1']);
   });
 
+  testWidgets(
+    'city picker puts localized suggestions below an autofocus field',
+    (tester) async {
+      final router = GoRouter(
+        initialLocation: '/home',
+        routes: [
+          GoRoute(
+            path: '/home',
+            builder: (context, state) => Scaffold(
+              body: TextButton(
+                onPressed: () => context.push('/city-picker'),
+                child: const Text('open-city-picker'),
+              ),
+            ),
+          ),
+          GoRoute(
+            path: '/city-picker',
+            builder: (context, state) => const CityPickerScreen(),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            geoCityCatalogProvider.overrideWith(
+              (ref) async => _testCityCatalog(),
+            ),
+          ],
+          child: _localizedRouter(router),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('open-city-picker'));
+      await tester.pumpAndSettle();
+
+      final search = tester.widget<TextField>(
+        find.byKey(const Key('city-search')),
+      );
+      expect(search.autofocus, isTrue);
+      await tester.enterText(find.byKey(const Key('city-search')), 'Paris');
+      await tester.pump(const Duration(milliseconds: 150));
+      await tester.pumpAndSettle();
+
+      final fieldRect = tester.getRect(find.byKey(const Key('city-search')));
+      final suggestion = find.byKey(const Key('city-option-2988507'));
+      expect(tester.getRect(suggestion).top, greaterThan(fieldRect.bottom));
+      expect(find.text('Paris, France'), findsOneWidget);
+      expect(
+        find.text('Données géographiques : GeoNames (geonames.org).'),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets(
+    'my trips filters, API summary, and booking requests share one tab',
+    (tester) async {
+      _setTallViewport(tester);
+      final summary = const MyTripsSummary(
+        estimatedEarningsCents: 12_345,
+        totalTrips: 3,
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            authControllerProvider.overrideWith(
+              () => _SignedInController(_profile),
+            ),
+            myTripsProvider(TripListFilter.upcoming).overrideWith(
+              (ref) async => MyTripsPage(trips: [_trip], summary: summary),
+            ),
+            myTripsProvider(TripListFilter.past).overrideWith(
+              (ref) async => MyTripsPage(trips: const [], summary: summary),
+            ),
+            myTripsProvider(TripListFilter.cancelled).overrideWith(
+              (ref) async => MyTripsPage(trips: const [], summary: summary),
+            ),
+            geoCityCatalogProvider.overrideWith(
+              (ref) async => _testCityCatalog(),
+            ),
+            bookingsPageProvider(const BookingPageKey(received: false, page: 1))
+                .overrideWith(
+                  (ref) async =>
+                      const BookingPage(bookings: [], page: 1, totalPages: 1),
+                ),
+            bookingsPageProvider(const BookingPageKey(received: true, page: 1))
+                .overrideWith(
+                  (ref) async =>
+                      const BookingPage(bookings: [], page: 1, totalPages: 1),
+                ),
+          ],
+          child: _localizedApp(const MyTripsScreen()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Gains estimés'), findsOneWidget);
+      expect(find.text('Trajets au total'), findsOneWidget);
+      expect(find.text('Paris, France → Lyon, France'), findsOneWidget);
+
+      await tester.tap(find.text('Passés'));
+      await tester.pumpAndSettle();
+      expect(find.text('Vous n’avez aucun trajet passé.'), findsOneWidget);
+      expect(find.text('Rechercher votre prochain trajet'), findsOneWidget);
+
+      await tester.tap(find.text('Demandes'));
+      await tester.pumpAndSettle();
+      expect(find.text('Envoyées'), findsOneWidget);
+      expect(find.text('Reçues'), findsOneWidget);
+    },
+  );
+
+  testWidgets('date selection is full screen and never enables past dates', (
+    tester,
+  ) async {
+    final router = GoRouter(
+      initialLocation: '/trip-date',
+      routes: [
+        GoRoute(
+          path: '/trip-date',
+          builder: (context, state) =>
+              TripDatePickerScreen(initialDate: DateTime.utc(2020, 1, 1)),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(_localizedRouter(router));
+    await tester.pumpAndSettle();
+
+    final calendar = tester.widget<CalendarDatePicker>(
+      find.byKey(const Key('trip-calendar')),
+    );
+    expect(calendar.firstDate, DateUtils.dateOnly(DateTime.now()));
+    expect(calendar.initialDate, DateUtils.dateOnly(DateTime.now()));
+    expect(find.byKey(const Key('confirm-trip-date')), findsOneWidget);
+  });
+
   testWidgets('search shows an empty state and an error state', (tester) async {
-    const query = TripSearchQuery(departure: 'Paris', arrival: 'Lyon');
+    const query = TripSearchQuery(
+      originCityId: 2_988_507,
+      destinationCityId: 2_996_944,
+    );
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -443,15 +589,65 @@ Widget _localizedApp(Widget child, {Locale locale = const Locale('fr')}) =>
     MaterialApp(
       locale: locale,
       supportedLocales: AppLocalizations.supportedLocales,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: [
+        ...AppLocalizations.localizationsDelegates,
+        GlobalMaterialLocalizations.delegate,
+      ],
       home: child,
     );
 
 Widget _localizedRouter(GoRouter router) => MaterialApp.router(
+  locale: const Locale('fr'),
   routerConfig: router,
   supportedLocales: AppLocalizations.supportedLocales,
-  localizationsDelegates: AppLocalizations.localizationsDelegates,
+  localizationsDelegates: [
+    ...AppLocalizations.localizationsDelegates,
+    GlobalMaterialLocalizations.delegate,
+  ],
 );
+
+Future<void> _selectCity(
+  WidgetTester tester,
+  String fieldKey,
+  String query,
+  int cityId,
+) async {
+  await tester.tap(find.byKey(Key(fieldKey)));
+  await tester.pumpAndSettle();
+  await tester.enterText(find.byKey(const Key('city-search')), query);
+  await tester.pump(const Duration(milliseconds: 150));
+  await tester.pumpAndSettle();
+  expect(find.byKey(Key('city-option-$cityId')), findsOneWidget);
+  await tester.tap(find.byKey(Key('city-option-$cityId')));
+  await tester.pumpAndSettle();
+}
+
+GeoCityCatalog _testCityCatalog() => GeoCityCatalog.fromJson({
+  'normalization': <String, String>{},
+  'countries': [
+    {'code': 'FR', 'name': 'France', 'nameFr': 'France', 'nameAr': 'فرنسا'},
+  ],
+  'cities': [
+    {
+      'id': 2_988_507,
+      'name': 'Paris',
+      'country': 'FR',
+      'nameFr': 'Paris',
+      'nameAr': 'باريس',
+      'population': 2_138_551,
+      'searchText': 'paris\nfrance',
+    },
+    {
+      'id': 2_996_944,
+      'name': 'Lyon',
+      'country': 'FR',
+      'nameFr': 'Lyon',
+      'nameAr': 'ليون',
+      'population': 520_774,
+      'searchText': 'lyon\nfrance',
+    },
+  ],
+});
 
 void _setTallViewport(WidgetTester tester) {
   tester.view.physicalSize = const Size(1000, 1600);
@@ -469,8 +665,7 @@ Future<void> _completeSignIn(WidgetTester tester) async {
   await tester.pumpAndSettle();
   await tester.enterText(find.byKey(const Key('login-code')), '123456');
   await tester.tap(find.byKey(const Key('login-submit')));
-  await tester.pump();
-  await tester.pump(const Duration(milliseconds: 500));
+  await tester.pumpAndSettle();
 }
 
 const _profile = UserProfile(
@@ -489,6 +684,8 @@ final _trip = Trip(
   id: 'trip-1',
   originCity: 'Paris',
   destinationCity: 'Lyon',
+  originCityId: 2_988_507,
+  destinationCityId: 2_996_944,
   departureAt: DateTime.utc(2030, 1, 1),
   totalGrams: 10_000,
   remainingGrams: 8_000,
@@ -518,6 +715,8 @@ final _booking = Booking(
   trip: BookingTrip(
     originCity: 'Paris',
     destinationCity: 'Lyon',
+    originCityId: 2_988_507,
+    destinationCityId: 2_996_944,
     departureAt: DateTime.utc(2030, 1, 1),
     luggageType: 'HOLD',
     pricePerKgCents: 1_000,
@@ -631,7 +830,11 @@ class _FakeTripsRepository implements TripsRepository {
   Future<Trip> getById(String id) async => _trip;
 
   @override
-  Future<List<Trip>> findMine() async => const [];
+  Future<MyTripsPage> findMine(TripListFilter filter) async =>
+      const MyTripsPage(
+        trips: [],
+        summary: MyTripsSummary(estimatedEarningsCents: 0, totalTrips: 0),
+      );
 
   @override
   Future<TripSearchPage> search(TripSearchQuery query) async =>

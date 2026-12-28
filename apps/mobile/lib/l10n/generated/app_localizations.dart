@@ -107,6 +107,18 @@ abstract class AppLocalizations {
   /// **'Profil'**
   String get profileTitle;
 
+  /// No description provided for @navSearch.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rechercher'**
+  String get navSearch;
+
+  /// No description provided for @navPublish.
+  ///
+  /// In fr, this message translates to:
+  /// **'Publier'**
+  String get navPublish;
+
   /// No description provided for @loginTitle.
   ///
   /// In fr, this message translates to:
@@ -184,6 +196,48 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Ville d’arrivée'**
   String get arrivalCity;
+
+  /// No description provided for @citySearchHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rechercher une ville'**
+  String get citySearchHint;
+
+  /// No description provided for @citySearchPrompt.
+  ///
+  /// In fr, this message translates to:
+  /// **'Saisissez une ville ou un pays.'**
+  String get citySearchPrompt;
+
+  /// No description provided for @citySearchNoResults.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune ville trouvée.'**
+  String get citySearchNoResults;
+
+  /// No description provided for @selectCity.
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisir une ville'**
+  String get selectCity;
+
+  /// No description provided for @geoNamesAttribution.
+  ///
+  /// In fr, this message translates to:
+  /// **'Données géographiques : GeoNames (geonames.org).'**
+  String get geoNamesAttribution;
+
+  /// No description provided for @chooseTravelDate.
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisir une date'**
+  String get chooseTravelDate;
+
+  /// No description provided for @selectDate.
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisir'**
+  String get selectDate;
 
   /// No description provided for @travelDate.
   ///
@@ -416,14 +470,74 @@ abstract class AppLocalizations {
   /// No description provided for @myTrips.
   ///
   /// In fr, this message translates to:
-  /// **'Mes trajets'**
+  /// **'Vos trajets'**
   String get myTrips;
 
   /// No description provided for @myBookings.
   ///
   /// In fr, this message translates to:
-  /// **'Réservations'**
+  /// **'Demandes'**
   String get myBookings;
+
+  /// No description provided for @tripListTab.
+  ///
+  /// In fr, this message translates to:
+  /// **'Trajets'**
+  String get tripListTab;
+
+  /// No description provided for @upcomingTrips.
+  ///
+  /// In fr, this message translates to:
+  /// **'À venir'**
+  String get upcomingTrips;
+
+  /// No description provided for @pastTrips.
+  ///
+  /// In fr, this message translates to:
+  /// **'Passés'**
+  String get pastTrips;
+
+  /// No description provided for @cancelledTrips.
+  ///
+  /// In fr, this message translates to:
+  /// **'Annulés'**
+  String get cancelledTrips;
+
+  /// No description provided for @estimatedEarnings.
+  ///
+  /// In fr, this message translates to:
+  /// **'Gains estimés'**
+  String get estimatedEarnings;
+
+  /// No description provided for @tripsTotal.
+  ///
+  /// In fr, this message translates to:
+  /// **'Trajets au total'**
+  String get tripsTotal;
+
+  /// No description provided for @noUpcomingTrips.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous n’avez aucun trajet à venir.'**
+  String get noUpcomingTrips;
+
+  /// No description provided for @noPastTrips.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous n’avez aucun trajet passé.'**
+  String get noPastTrips;
+
+  /// No description provided for @noCancelledTrips.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous n’avez aucun trajet annulé.'**
+  String get noCancelledTrips;
+
+  /// No description provided for @searchNextTrip.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rechercher votre prochain trajet'**
+  String get searchNextTrip;
 
   /// No description provided for @identityRequiredTitle.
   ///

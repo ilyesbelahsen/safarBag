@@ -10,6 +10,8 @@ import '../auth/login_prompt.dart';
 import '../common/guest_action_notice.dart';
 import '../common/identity_requirement_notice.dart';
 import '../core/api_failure.dart';
+import 'city_picker_screen.dart';
+import 'geo_city_catalog.dart';
 import 'trip.dart';
 import 'trips_repository.dart';
 
@@ -22,8 +24,6 @@ class PublishTripScreen extends ConsumerStatefulWidget {
 
 class _PublishTripScreenState extends ConsumerState<PublishTripScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _originController = TextEditingController();
-  final _destinationController = TextEditingController();
   final _flightController = TextEditingController();
   final _gramsController = TextEditingController();
   final _priceController = TextEditingController();
@@ -31,13 +31,13 @@ class _PublishTripScreenState extends ConsumerState<PublishTripScreen> {
     DateTime.now().add(const Duration(days: 1)),
   );
   TimeOfDay _departureTime = const TimeOfDay(hour: 12, minute: 0);
+  GeoCity? _originCity;
+  GeoCity? _destinationCity;
   String _luggageType = 'HOLD';
   bool _submitting = false;
 
   @override
   void dispose() {
-    _originController.dispose();
-    _destinationController.dispose();
     _flightController.dispose();
     _gramsController.dispose();
     _priceController.dispose();
@@ -45,13 +45,9 @@ class _PublishTripScreenState extends ConsumerState<PublishTripScreen> {
   }
 
   Future<void> _chooseDate() async {
-    final today = DateUtils.dateOnly(DateTime.now());
-    final selected = await showDatePicker(
-      context: context,
-      locale: Localizations.localeOf(context),
-      initialDate: _departureDate.isBefore(today) ? today : _departureDate,
-      firstDate: today,
-      lastDate: DateTime(today.year + 2),
+    final initial = _departureDate.toIso8601String().substring(0, 10);
+    final selected = await context.push<DateTime>(
+      '/trip-date?initial=$initial',
     );
     if (selected != null && mounted) {
       setState(() => _departureDate = selected);
@@ -75,7 +71,11 @@ class _PublishTripScreenState extends ConsumerState<PublishTripScreen> {
       _showMessage(strings.publishIdentityNotice);
       return;
     }
-    if (!(_formKey.currentState?.validate() ?? false)) return;
+    if (!(_formKey.currentState?.validate() ?? false) ||
+        _originCity == null ||
+        _destinationCity == null) {
+      return;
+    }
 
     final grams = int.parse(_gramsController.text.trim());
     final priceCents = _parseCents(_priceController.text.trim());
@@ -101,8 +101,8 @@ class _PublishTripScreenState extends ConsumerState<PublishTripScreen> {
           .read(tripsRepositoryProvider)
           .create(
             TripDraft(
-              originCity: _originController.text.trim(),
-              destinationCity: _destinationController.text.trim(),
+              originCityId: _originCity!.id,
+              destinationCityId: _destinationCity!.id,
               departureAt: departureAt,
               flightNumber: _flightController.text.trim().isEmpty
                   ? null
@@ -173,30 +173,22 @@ class _PublishTripScreenState extends ConsumerState<PublishTripScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      TextFormField(
-                        key: const Key('trip-origin'),
-                        controller: _originController,
-                        textCapitalization: TextCapitalization.words,
-                        decoration: InputDecoration(
-                          labelText: strings.departureCity,
-                        ),
-                        validator: (value) =>
-                            value == null || value.trim().isEmpty
-                            ? strings.requiredField
-                            : null,
+                      CitySelectorField(
+                        fieldKey: const Key('trip-origin'),
+                        label: strings.departureCity,
+                        icon: Icons.trip_origin,
+                        city: _originCity,
+                        onSelected: (city) =>
+                            setState(() => _originCity = city),
                       ),
                       const SizedBox(height: 12),
-                      TextFormField(
-                        key: const Key('trip-destination'),
-                        controller: _destinationController,
-                        textCapitalization: TextCapitalization.words,
-                        decoration: InputDecoration(
-                          labelText: strings.arrivalCity,
-                        ),
-                        validator: (value) =>
-                            value == null || value.trim().isEmpty
-                            ? strings.requiredField
-                            : null,
+                      CitySelectorField(
+                        fieldKey: const Key('trip-destination'),
+                        label: strings.arrivalCity,
+                        icon: Icons.location_on_outlined,
+                        city: _destinationCity,
+                        onSelected: (city) =>
+                            setState(() => _destinationCity = city),
                       ),
                       const SizedBox(height: 12),
                       OutlinedButton.icon(

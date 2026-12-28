@@ -39,6 +39,8 @@ const BOOKING_INCLUDE = {
       travelerId: true,
       originCity: true,
       destinationCity: true,
+      originCityId: true,
+      destinationCityId: true,
       departureAt: true,
       luggageType: true,
       pricePerKgCents: true,

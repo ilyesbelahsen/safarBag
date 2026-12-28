@@ -16,6 +16,12 @@ class AppLocalizationsFr extends AppLocalizations {
   String get profileTitle => 'Profil';
 
   @override
+  String get navSearch => 'Rechercher';
+
+  @override
+  String get navPublish => 'Publier';
+
+  @override
   String get loginTitle => 'Connectez-vous par e-mail';
 
   @override
@@ -56,6 +62,28 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get arrivalCity => 'Ville d’arrivée';
+
+  @override
+  String get citySearchHint => 'Rechercher une ville';
+
+  @override
+  String get citySearchPrompt => 'Saisissez une ville ou un pays.';
+
+  @override
+  String get citySearchNoResults => 'Aucune ville trouvée.';
+
+  @override
+  String get selectCity => 'Choisir une ville';
+
+  @override
+  String get geoNamesAttribution =>
+      'Données géographiques : GeoNames (geonames.org).';
+
+  @override
+  String get chooseTravelDate => 'Choisir une date';
+
+  @override
+  String get selectDate => 'Choisir';
 
   @override
   String get travelDate => 'Date du voyage';
@@ -183,10 +211,40 @@ class AppLocalizationsFr extends AppLocalizations {
   String get publishTrip => 'Publier un trajet';
 
   @override
-  String get myTrips => 'Mes trajets';
+  String get myTrips => 'Vos trajets';
 
   @override
-  String get myBookings => 'Réservations';
+  String get myBookings => 'Demandes';
+
+  @override
+  String get tripListTab => 'Trajets';
+
+  @override
+  String get upcomingTrips => 'À venir';
+
+  @override
+  String get pastTrips => 'Passés';
+
+  @override
+  String get cancelledTrips => 'Annulés';
+
+  @override
+  String get estimatedEarnings => 'Gains estimés';
+
+  @override
+  String get tripsTotal => 'Trajets au total';
+
+  @override
+  String get noUpcomingTrips => 'Vous n’avez aucun trajet à venir.';
+
+  @override
+  String get noPastTrips => 'Vous n’avez aucun trajet passé.';
+
+  @override
+  String get noCancelledTrips => 'Vous n’avez aucun trajet annulé.';
+
+  @override
+  String get searchNextTrip => 'Rechercher votre prochain trajet';
 
   @override
   String get identityRequiredTitle => 'Vérification d’identité requise';

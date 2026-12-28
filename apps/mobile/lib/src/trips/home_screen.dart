@@ -9,6 +9,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../auth/login_prompt.dart';
 import '../settings/locale_controller.dart';
+import 'city_picker_screen.dart';
+import 'geo_city_catalog.dart';
 import 'trip_search_query.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
@@ -20,30 +22,24 @@ class HomeScreen extends ConsumerStatefulWidget {
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _departureController = TextEditingController();
-  final _arrivalController = TextEditingController();
   final _gramsController = TextEditingController();
   final _dateController = TextEditingController();
+  GeoCity? _originCity;
+  GeoCity? _destinationCity;
   DateTime? _travelDate;
 
   @override
   void dispose() {
-    _departureController.dispose();
-    _arrivalController.dispose();
     _gramsController.dispose();
     _dateController.dispose();
     super.dispose();
   }
 
   Future<void> _chooseDate() async {
-    final today = DateUtils.dateOnly(DateTime.now());
-    final selected = await showDatePicker(
-      context: context,
-      locale: Localizations.localeOf(context),
-      initialDate: _travelDate ?? today,
-      firstDate: today,
-      lastDate: DateTime(today.year + 2),
-    );
+    final initial = _travelDate == null
+        ? ''
+        : '?initial=${_travelDate!.toIso8601String().substring(0, 10)}';
+    final selected = await context.push<DateTime>('/trip-date$initial');
     if (selected != null && mounted) {
       setState(() {
         _travelDate = selected;
@@ -54,15 +50,29 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     }
   }
 
+  Widget _cityField({
+    required Key key,
+    required String label,
+    required IconData icon,
+    required GeoCity? city,
+    required ValueChanged<GeoCity> onSelected,
+  }) => CitySelectorField(
+    fieldKey: key,
+    label: label,
+    icon: icon,
+    city: city,
+    onSelected: (selected) => setState(() => onSelected(selected)),
+  );
+
   void _search() {
     final isValid = _formKey.currentState?.validate() ?? false;
-    if (!isValid) return;
+    if (!isValid || _originCity == null || _destinationCity == null) return;
 
     final gramsText = _gramsController.text.trim();
     final grams = gramsText.isEmpty ? null : int.parse(gramsText);
     final query = TripSearchQuery(
-      departure: _departureController.text.trim(),
-      arrival: _arrivalController.text.trim(),
+      originCityId: _originCity!.id,
+      destinationCityId: _destinationCity!.id,
       date: _travelDate,
       grams: grams,
     );
@@ -128,34 +138,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           ?.copyWith(fontWeight: FontWeight.w800),
                     ),
                     const SizedBox(height: 24),
-                    TextFormField(
+                    _cityField(
                       key: const Key('departure-city'),
-                      controller: _departureController,
-                      textCapitalization: TextCapitalization.words,
-                      textInputAction: TextInputAction.next,
-                      decoration: InputDecoration(
-                        labelText: strings.departureCity,
-                        prefixIcon: const Icon(Icons.trip_origin),
-                      ),
-                      validator: (value) =>
-                          value == null || value.trim().isEmpty
-                          ? strings.requiredField
-                          : null,
+                      label: strings.departureCity,
+                      icon: Icons.trip_origin,
+                      city: _originCity,
+                      onSelected: (city) => _originCity = city,
                     ),
                     const SizedBox(height: 12),
-                    TextFormField(
+                    _cityField(
                       key: const Key('arrival-city'),
-                      controller: _arrivalController,
-                      textCapitalization: TextCapitalization.words,
-                      textInputAction: TextInputAction.next,
-                      decoration: InputDecoration(
-                        labelText: strings.arrivalCity,
-                        prefixIcon: const Icon(Icons.location_on_outlined),
-                      ),
-                      validator: (value) =>
-                          value == null || value.trim().isEmpty
-                          ? strings.requiredField
-                          : null,
+                      label: strings.arrivalCity,
+                      icon: Icons.location_on_outlined,
+                      city: _destinationCity,
+                      onSelected: (city) => _destinationCity = city,
                     ),
                     const SizedBox(height: 12),
                     TextFormField(

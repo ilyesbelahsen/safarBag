@@ -1,12 +1,15 @@
 # SafarBag : spécification et architecture
 
-Version 1.2 — parcours invité et authentification différée.
+Version 1.3 — navigation mobile, recherche mondiale et catalogue GeoNames.
 
 ## 1. Vision et périmètre
 
 Une place de marché qui relie un voyageur disposant de kilos libres à un expéditeur, au profit d’un récepteur. Promesse : **« Vos affaires voyagent avec quelqu’un de confiance. »**
 
-**MVP** : un seul corridor (par exemple France vers un pays choisi), en français et en anglais, en euros, particuliers majeurs uniquement.
+**MVP** : recherche et trajets disponibles dans tous les pays, interface en
+français et en arabe, prix en euros, particuliers majeurs uniquement. Les
+paiements restent soumis à la disponibilité réglementaire de Stripe Connect
+dans les pays concernés.
 
 **Hors MVP** : suivi de vol automatique, réservation instantanée, comptes professionnels, assurance intégrée, plusieurs devises.
 
@@ -29,9 +32,9 @@ Un même compte peut être voyageur et expéditeur.
   rechercher un trajet, consulter les résultats et le détail public, choisir la
   langue, et remplir les formulaires de réservation et de publication.
 - La connexion est demandée uniquement lors de l’envoi d’une réservation, de la
-  publication d’un trajet ou de l’ouverture de « Mes trajets », « Demandes » et
-  du profil personnel. La fermeture de l’écran de connexion ramène à l’écran
-  précédent.
+  publication d’un trajet ou de l’ouverture de « Vos trajets » et du profil
+  personnel. Les demandes envoyées et reçues sont regroupées dans « Vos
+  trajets ». La fermeture de l’écran de connexion ramène à l’écran précédent.
 - Après une connexion réussie depuis un formulaire, l’application revient au
   formulaire sans effacer la saisie et sans soumettre l’action. L’utilisateur
   doit confirmer une seconde fois.
@@ -86,7 +89,7 @@ Ces chiffres sont des hypothèses à tester.
 - Messagerie interne, signalement, blocage, suppression de compte dans l’application.
 - RGPD : consentement, durée de conservation limitée, pièces d’identité conservées chez le prestataire de vérification.
 
-**À valider par un juriste avant lancement** : légalité sur le corridor, douanes, conditions des compagnies aériennes, assurance, statut de la plateforme, obligations fiscales de déclaration des vendeurs.
+**À valider par un juriste avant lancement** : légalité dans les pays desservis, douanes, conditions des compagnies aériennes, assurance, statut de la plateforme, obligations fiscales de déclaration des vendeurs.
 
 ## 6. Expérience et identité visuelle
 
@@ -101,21 +104,48 @@ Ces chiffres sont des hypothèses à tester.
 | Police | Nunito, corps 16 pt minimum |
 | Formes | Cartes arrondies (16 pt), illustrations sobres, mode sombre |
 
-**Navigation** : Rechercher, Publier, Mes envois et trajets, Messages, Profil.
+**Navigation mobile** : Rechercher, Publier, Vos trajets, Profil.
 
 En mode invité, la recherche, les résultats, le détail public, le choix de
 langue et la préparation des formulaires restent accessibles. L’authentification
 intervient au moment de confirmer une action ou d’ouvrir une destination privée ;
 elle ne déclenche jamais automatiquement la confirmation.
 
+La barre de navigation mobile comporte quatre onglets : **Rechercher**,
+**Publier**, **Vos trajets** et **Profil**. « Vos trajets » regroupe les trajets
+publiés et les demandes de réservation, avec les vues « Envoyées » et « Reçues »
+et leurs actions accepter, refuser et annuler. Les trajets sont filtrés par
+« À venir », « Passés » et « Annulés ». Chaque filtre présente « Gains estimés »
+et « Trajets au total » ; le nombre total est indépendant du filtre. L’API
+calcule les gains en centimes à partir des réservations acceptées et de leur
+poids (`prixParKiloEnCentimes × grammes / 1 000`, arrondi au centime),
+uniquement pour les trajets passés non annulés. Les réservations
+annulées, refusées, expirées ou remboursées ne contribuent pas au montant.
+
+Les états vides précisent le filtre courant et proposent « Rechercher votre
+prochain trajet ». Les sélecteurs de départ et d’arrivée sont des écrans plein
+écran avec recherche et suggestions, ouverts avec le clavier. Le calendrier est
+également plein écran et désactive les dates passées.
+
+Le catalogue embarqué est mondial et provient de GeoNames `cities15000`. Il
+comprend les identifiants GeoNames, les noms principaux, les noms français et
+arabes disponibles, le pays et la population. Les résultats s’affichent sous la
+forme « Ville, Pays », sont recherchables sans accents en français ou en arabe,
+puis classés par correspondance (exacte, préfixe, partielle) et population
+décroissante. L’application affiche l’attribution GeoNames. Publication et
+recherche utilisent les mêmes identifiants de ville.
+
 | Écran | Contenu essentiel |
 | --- | --- |
-| Accueil | « D’où à où ? », date, poids, trajets récents |
-| Résultats | Carte voyageur : photo, note, badge vérifié, date, kilos, prix |
+| Accueil | Recherche de départ et d’arrivée par ville GeoNames, date, poids |
+| Sélecteur de ville | Écran plein écran, suggestions globales, nom et pays localisés |
+| Calendrier | Écran plein écran ; aucune date passée sélectionnable |
+| Résultats | Trajets filtrés par les identifiants GeoNames, date, kilos et prix |
 | Détail du trajet | Règles, lieux de remise, avis, bouton « Demander » |
 | Réservation | Trois étapes : colis, récepteur, récapitulatif |
 | Suivi | Frise des états et prochaine action |
-| Publication | Formulaire en quatre étapes avec prix conseillé |
+| Publication | Ville de départ et d’arrivée partagées avec la recherche |
+| Vos trajets | Filtres, gains et total calculés par l’API ; demandes envoyées et reçues |
 
 Accessibilité : contraste AA, cibles de 44 pt, lecteur d’écran, états jamais signalés par la seule couleur.
 
@@ -150,7 +180,8 @@ Monolithe modulaire : `auth`, `users`, `trips`, `bookings`, `payments`, `messagi
 | email\_otps | id, email\_key, code\_hash, essais, expiration, date\_consommation |
 | otp\_send\_events | clés hachées de l'adresse et de l'IP, date d'envoi |
 | refresh\_tokens | utilisateur, famille, hash, expiration, rotation, révocation |
-| trips | id, voyageur\_id, départ, arrivée, date\_vol, numéro\_vol, kg\_total, kg\_restants, type, prix\_kg, statut |
+| cities | id GeoNames, nom principal, code pays, population |
+| trips | id, voyageur\_id, départ/arrivée (identifiants de villes), date\_vol, numéro\_vol, kg\_total, kg\_restants, type, prix\_kg, statut |
 | bookings | id, trip\_id, sender\_id, grams, declared\_value\_cents, statut, expires\_at |
 | recipients | id, booking\_id, nom, téléphone, email |
 | parcel\_items | id, booking\_id, description, catégorie, valeur déclarée |
@@ -170,10 +201,10 @@ Montants en centimes, dates en UTC.
 | `POST /api/v1/auth/refresh` | Rotation du jeton de rafraîchissement |
 | `GET /api/v1/me` | Profil du compte authentifié |
 | `POST /identity/session` | Vérification d’identité |
-| `GET /api/v1/trips/search` | Recherche publique, sans authentification ni données personnelles |
+| `GET /api/v1/trips/search` | Recherche publique par `originCityId` et `destinationCityId`, sans authentification ni données personnelles |
 | `GET /api/v1/trips/{id}` | Détail public, sans authentification ni données personnelles |
 | `POST /api/v1/trips` | Publier un trajet, authentification et identité vérifiée requises |
-| `GET /api/v1/me/trips` | Trajets du voyageur connecté |
+| `GET /api/v1/me/trips?filter=UPCOMING\|PAST\|CANCELLED` | Trajets filtrés et résumé (`estimatedEarningsCents`, `totalTrips`) du voyageur connecté |
 | `POST /api/v1/trips/{id}/cancel` | Annuler son trajet s'il n'a pas de réservation acceptée |
 | `POST /api/v1/bookings` | Demander : authentification et identité vérifiée de l’expéditeur et du voyageur, kilos, contenu et récepteur déclarés |
 | `GET /api/v1/me/bookings/sent`, `GET /api/v1/me/bookings/received` | Lister les demandes envoyées ou reçues |
@@ -190,7 +221,7 @@ Montants en centimes, dates en UTC.
 
 - Paiement avec 3-D Secure, encaissé par la plateforme, puis transfert au voyageur après validation (modèle « separate charges and transfers »).
 - Stripe limite la rétention des fonds en versement manuel à [90 jours dans la plupart des pays](https://docs.stripe.com/connect/manual-payouts). Faire confirmer le montage retenu par Stripe et un juriste.
-- Les voyageurs doivent résider dans un pays pris en charge par Stripe Connect : à vérifier pour le corridor.
+- Les voyageurs doivent résider dans un pays pris en charge par Stripe Connect ; l’ouverture mondiale du catalogue ne signifie pas que les paiements sont disponibles dans chaque pays.
 - Webhooks signés et traitements idempotents. La réservation des kilos est une transaction avec verrou.
 - Code de connexion à 6 chiffres, haché avec un secret serveur, valable 10 minutes, à usage unique et limité à 5 essais.
 - Limites d'envoi : une demande par adresse toutes les 60 secondes, 5 par heure et adresse, 10 par heure et IP. Les clés IP et e-mail des compteurs sont hachées.
@@ -203,7 +234,17 @@ Montants en centimes, dates en UTC.
 
 - Réponse de l’API sous 500 ms pour 95 % des requêtes.
 - Disponibilité visée de 99,5 %, sauvegarde quotidienne avec test de restauration.
-- Android et iOS : versions à fixer selon le public du corridor.
+- Android et iOS : versions à fixer selon les publics ciblés.
+- Catalogue géographique : téléchargement GeoNames `cities15000.zip`,
+  `alternateNamesV2.zip` et `countryInfo.txt` depuis
+  `https://download.geonames.org/export/dump/`, génération de l’asset mobile et
+  de la migration initiale avec `apps/api/scripts/generate-geonames-data.py`.
+  Les données sont sous licence Creative Commons Attribution (CC-BY) ;
+  conserver l’attribution dans l’application. Une migration de données
+  existantes n’associe automatiquement que les noms de ville non ambigus ; les
+  anciennes chaînes ambiguës restent visibles mais sans identifiant jusqu’à
+  correction explicite. Ne pas modifier une migration déjà appliquée : toute
+  mise à jour ultérieure du catalogue doit ajouter une nouvelle migration.
 
 ## 12. Feuille de route
 

@@ -21,11 +21,66 @@ class TripSearchPage {
   bool get hasMore => page < totalPages;
 }
 
+enum TripListFilter { upcoming, past, cancelled }
+
+extension TripListFilterApiValue on TripListFilter {
+  String get apiValue => switch (this) {
+    TripListFilter.upcoming => 'UPCOMING',
+    TripListFilter.past => 'PAST',
+    TripListFilter.cancelled => 'CANCELLED',
+  };
+}
+
+class MyTripsSummary {
+  const MyTripsSummary({
+    required this.estimatedEarningsCents,
+    required this.totalTrips,
+  });
+
+  final int estimatedEarningsCents;
+  final int totalTrips;
+
+  factory MyTripsSummary.fromJson(Map<String, dynamic> json) {
+    final estimatedEarningsCents = json['estimatedEarningsCents'];
+    final totalTrips = json['totalTrips'];
+    if (estimatedEarningsCents is! int || totalTrips is! int) {
+      throw const FormatException(
+        'The server returned an invalid trip summary.',
+      );
+    }
+    return MyTripsSummary(
+      estimatedEarningsCents: estimatedEarningsCents,
+      totalTrips: totalTrips,
+    );
+  }
+}
+
+class MyTripsPage {
+  const MyTripsPage({required this.trips, required this.summary});
+
+  final List<Trip> trips;
+  final MyTripsSummary summary;
+
+  factory MyTripsPage.fromJson(Map<String, dynamic> json) {
+    final data = json['data'];
+    final summary = json['summary'];
+    if (data is! List<dynamic> || summary is! Map<String, dynamic>) {
+      throw const FormatException('The server returned invalid trips.');
+    }
+    return MyTripsPage(
+      trips: data
+          .map((item) => Trip.fromJson(item as Map<String, dynamic>))
+          .toList(growable: false),
+      summary: MyTripsSummary.fromJson(summary),
+    );
+  }
+}
+
 abstract interface class TripsRepository {
   Future<TripSearchPage> search(TripSearchQuery query);
   Future<Trip> getById(String id);
   Future<Trip> create(TripDraft draft);
-  Future<List<Trip>> findMine();
+  Future<MyTripsPage> findMine(TripListFilter filter);
   Future<Trip> cancel(String id);
 }
 
@@ -99,15 +154,16 @@ class ApiTripsRepository implements TripsRepository {
   }
 
   @override
-  Future<List<Trip>> findMine() async {
+  Future<MyTripsPage> findMine(TripListFilter filter) async {
     try {
-      final response = await _client.dio.get<dynamic>('me/trips');
-      if (response.data is! List<dynamic>) {
+      final response = await _client.dio.get<dynamic>(
+        'me/trips',
+        queryParameters: {'filter': filter.apiValue},
+      );
+      if (response.data is! Map<String, dynamic>) {
         throw const FormatException('The server returned invalid trips.');
       }
-      return (response.data as List<dynamic>)
-          .map((item) => Trip.fromJson(item as Map<String, dynamic>))
-          .toList(growable: false);
+      return MyTripsPage.fromJson(response.data as Map<String, dynamic>);
     } on DioException catch (error) {
       throw ApiFailure.fromDio(error);
     }
@@ -137,9 +193,10 @@ final tripDetailProvider = FutureProvider.autoDispose.family<Trip, String>(
   (ref, id) => ref.watch(tripsRepositoryProvider).getById(id),
 );
 
-final myTripsProvider = FutureProvider.autoDispose<List<Trip>>(
-  (ref) => ref.watch(tripsRepositoryProvider).findMine(),
-);
+final myTripsProvider = FutureProvider.autoDispose
+    .family<MyTripsPage, TripListFilter>(
+      (ref, filter) => ref.watch(tripsRepositoryProvider).findMine(filter),
+    );
 
 final tripsRepositoryProvider = Provider<TripsRepository>(
   (ref) => ApiTripsRepository(ref.watch(apiClientProvider)),

@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/generated/app_localizations.dart';
+import 'geo_city_catalog.dart';
 import 'trip.dart';
 import 'trip_search_query.dart';
 import 'trips_repository.dart';
@@ -32,8 +33,8 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
     });
     try {
       final pageQuery = TripSearchQuery(
-        departure: widget.query.departure,
-        arrival: widget.query.arrival,
+        originCityId: widget.query.originCityId,
+        destinationCityId: widget.query.destinationCityId,
         date: widget.query.date,
         grams: widget.query.grams,
         page: _nextPage,
@@ -113,15 +114,17 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
   }
 }
 
-class TripCard extends StatelessWidget {
+class TripCard extends ConsumerWidget {
   const TripCard({required this.trip, super.key});
 
   final Trip trip;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final strings = AppLocalizations.of(context);
     final locale = Localizations.localeOf(context).toLanguageTag();
+    final cityCatalog = ref.watch(geoCityCatalogProvider).value;
+    final languageCode = Localizations.localeOf(context).languageCode;
     final date = DateFormat.yMMMd(locale).format(trip.departureAt.toLocal());
     final capacity = (trip.remainingGrams / 1_000).toStringAsFixed(1);
     final price = NumberFormat.currency(
@@ -147,7 +150,8 @@ class TripCard extends StatelessWidget {
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      '${trip.originCity} → ${trip.destinationCity}',
+                      '${cityCatalog?.formatCity(trip.originCityId, trip.originCity, languageCode) ?? trip.originCity} → '
+                      '${cityCatalog?.formatCity(trip.destinationCityId, trip.destinationCity, languageCode) ?? trip.destinationCity}',
                       style: Theme.of(context).textTheme.titleMedium
                           ?.copyWith(fontWeight: FontWeight.w700),
                     ),
