@@ -2068,6 +2068,42 @@ abstract class AppLocalizations {
   /// **'Non vérifié'**
   String get verificationUnverified;
 
+  /// No description provided for @identityPending.
+  ///
+  /// In fr, this message translates to:
+  /// **'En attente'**
+  String get identityPending;
+
+  /// No description provided for @identityRejected.
+  ///
+  /// In fr, this message translates to:
+  /// **'Refusée'**
+  String get identityRejected;
+
+  /// No description provided for @identityPendingHelp.
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre demande est en cours de traitement.'**
+  String get identityPendingHelp;
+
+  /// No description provided for @identityRequest.
+  ///
+  /// In fr, this message translates to:
+  /// **'Demander la vérification'**
+  String get identityRequest;
+
+  /// No description provided for @identityRequestHelp.
+  ///
+  /// In fr, this message translates to:
+  /// **'La vérification se fait manuellement, hors de l’application. Aucun document d’identité n’est envoyé ni stocké ici.'**
+  String get identityRequestHelp;
+
+  /// No description provided for @identityRequestFailed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible d’envoyer la demande. Vérifiez votre connexion et réessayez.'**
+  String get identityRequestFailed;
+
   /// No description provided for @shortDescription.
   ///
   /// In fr, this message translates to:

@@ -14,6 +14,11 @@ enum UserIdentityStatus {
   REJECTED
 }
 
+enum UserRole {
+  USER
+  ADMIN
+}
+
 enum UserSalutation {
   MADAME
   MONSIEUR
@@ -67,6 +72,16 @@ enum MessageReportReason {
   OTHER
 }
 
+enum MessageReportResolution {
+  TREATED
+  REJECTED
+}
+
+enum BookingDisputeOutcome {
+  DELIVERED
+  CANCELLED
+}
+
 enum ParcelCategory {
   CLOTHING
   BOOKS
@@ -106,6 +121,11 @@ model User {
   emailPromotions       Boolean            @default(false) @map("email_promotions")
   deletedAt             DateTime?          @map("deleted_at") @db.Timestamptz(3)
   identityStatus        UserIdentityStatus @default(UNVERIFIED) @map("identity_status")
+  identityReviewReason  String?            @map("identity_review_reason") @db.VarChar(1000)
+  role                  UserRole           @default(USER)
+  suspendedAt           DateTime?          @map("suspended_at") @db.Timestamptz(3)
+  suspensionReason      String?            @map("suspension_reason") @db.VarChar(1000)
+  suspendedById         String?            @map("suspended_by_id") @db.Uuid
   createdAt             DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt             DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
   trips                 Trip[]             @relation("TravelerTrips")
@@ -118,6 +138,12 @@ model User {
   receivedConversations Conversation[]     @relation("ConversationTraveler")
   blocksMade            UserBlock[]        @relation("UserBlocker")
   blocksReceived        UserBlock[]        @relation("UserBlocked")
+  suspendedBy           User?              @relation("UserSuspension", fields: [suspendedById], references: [id], onDelete: SetNull)
+  suspendedUsers        User[]              @relation("UserSuspension")
+  adminSessions         AdminSession[]
+  adminAuditLogs        AdminAuditLog[]     @relation("AdminAuditActor")
+  handledMessageReports MessageReport[]     @relation("MessageReportHandler")
+  closedDisputes        BookingDispute[]    @relation("BookingDisputeCloser")
 
   @@map("users")
 }
@@ -269,6 +295,7 @@ model Booking {
   totalAmountCents        Int?                 @map("total_amount_cents")
   luggageOptionId         String?              @map("luggage_option_id") @db.Uuid
   status                  BookingStatus        @default(REQUESTED)
+  pickedUpAt              DateTime?            @map("picked_up_at") @db.Timestamptz(3)
   expiresAt               DateTime?            @map("expires_at") @db.Timestamptz(3)
   senderViewedAt          DateTime?            @map("sender_viewed_at") @db.Timestamptz(3)
   inspectionRefusalReason String?              @map("inspection_refusal_reason") @db.VarChar(1000)
@@ -346,8 +373,12 @@ model BookingDispute {
   reason     String    @db.VarChar(1000)
   createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   closedAt   DateTime? @map("closed_at") @db.Timestamptz(3)
+  outcome    BookingDisputeOutcome?
+  internalNote String? @map("internal_note") @db.VarChar(1000)
+  closedById String?   @map("closed_by_id") @db.Uuid
   booking    Booking   @relation(fields: [bookingId], references: [id], onDelete: Cascade)
   openedBy   User      @relation("BookingDisputesOpenedBy", fields: [openedById], references: [id], onDelete: Restrict)
+  closedBy   User?     @relation("BookingDisputeCloser", fields: [closedById], references: [id], onDelete: SetNull)
 
   @@index([openedById, createdAt])
   @@map("booking_disputes")
@@ -408,9 +439,13 @@ model MessageReport {
   comment        String?             @db.VarChar(500)
   createdAt      DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
   handledAt      DateTime?           @map("handled_at") @db.Timestamptz(3)
+  resolution     MessageReportResolution?
+  adminNote      String?             @map("admin_note") @db.VarChar(1000)
+  handledById    String?             @map("handled_by_id") @db.Uuid
   conversation   Conversation        @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   message        Message?            @relation(fields: [messageId, conversationId], references: [id, conversationId], onDelete: Cascade)
   reporter       User                @relation("MessageReportReporter", fields: [reporterId], references: [id], onDelete: Restrict)
+  handledBy      User?               @relation("MessageReportHandler", fields: [handledById], references: [id], onDelete: SetNull)
 
   @@index([conversationId, reporterId])
   @@index([messageId, reporterId])
@@ -446,4 +481,33 @@ model UserBlock {
   @@id([blockerId, blockedId])
   @@index([blockedId, createdAt])
   @@map("user_blocks")
+}
+
+model AdminSession {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash") @db.Char(64)
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+  @@index([expiresAt])
+  @@map("admin_sessions")
+}
+
+model AdminAuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  adminId    String?  @map("admin_id") @db.Uuid
+  actorLabel String   @map("actor_label") @db.VarChar(254)
+  action     String   @db.VarChar(80)
+  targetType String   @map("target_type") @db.VarChar(80)
+  targetId   String   @map("target_id") @db.VarChar(80)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  admin      User?    @relation("AdminAuditActor", fields: [adminId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([targetType, targetId, createdAt])
+  @@map("admin_audit_logs")
 }

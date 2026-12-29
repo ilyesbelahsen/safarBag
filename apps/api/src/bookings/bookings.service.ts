@@ -258,7 +258,8 @@ export class BookingsService {
       async (transaction) => {
         const activeSender = await transaction.$queryRaw<Array<{ id: string }>>`
         SELECT id FROM users
-        WHERE id = ${senderId}::uuid AND deleted_at IS NULL
+        WHERE id = ${senderId}::uuid
+          AND deleted_at IS NULL AND suspended_at IS NULL
         FOR SHARE
       `;
         if (activeSender.length !== 1) {
@@ -279,7 +280,7 @@ export class BookingsService {
         const [sender, trip] = await Promise.all([
           transaction.user.findUnique({
             where: { id: senderId },
-            select: { identityStatus: true },
+            select: { identityStatus: true, suspendedAt: true },
           }),
           transaction.trip.findUnique({
             where: { id: input.tripId },
@@ -304,12 +305,18 @@ export class BookingsService {
                   isBooked: true,
                 },
               },
-              traveler: { select: { identityStatus: true } },
+              traveler: {
+                select: { identityStatus: true, suspendedAt: true },
+              },
             },
           }),
         ]);
 
-        if (!sender || sender.identityStatus !== UserIdentityStatus.VERIFIED) {
+        if (
+          !sender ||
+          sender.suspendedAt ||
+          sender.identityStatus !== UserIdentityStatus.VERIFIED
+        ) {
           throw new ForbiddenException(
             'Identity verification is required to request a booking.',
           );
@@ -321,7 +328,10 @@ export class BookingsService {
         ) {
           throw new ConflictException('The trip is unavailable.');
         }
-        if (trip.traveler.identityStatus !== UserIdentityStatus.VERIFIED) {
+        if (
+          trip.traveler.suspendedAt ||
+          trip.traveler.identityStatus !== UserIdentityStatus.VERIFIED
+        ) {
           throw new ForbiddenException(
             'The traveler must have verified their identity.',
           );
@@ -1164,7 +1174,7 @@ export class BookingsService {
     }
   }
 
-  private async restoreBookingCapacity(
+  async restoreBookingCapacity(
     transaction: Prisma.TransactionClient,
     booking: {
       tripId: string;

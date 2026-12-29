@@ -1,6 +1,6 @@
 # SafarBag : spécification et architecture
 
-Version 1.9 — workflow de réservation instantanée, trajets unifiés et paiement inactif.
+Version 2.0 — administration, vérification manuelle de l’identité et modération.
 
 ## 1. Vision et périmètre
 
@@ -20,7 +20,7 @@ dans les pays concernés.
 | Voyageur | Publie un trajet, accepte, inspecte, transporte, est payé | Application, identité vérifiée |
 | Expéditeur | Cherche, réserve, déclare, suit | Application, identité vérifiée |
 | Récepteur | Confirme la réception | Lien web sécurisé, application facultative |
-| Administrateur | Modère, vérifie, arbitre les litiges | Back-office web |
+| Administrateur | Vérifie les identités, traite les signalements, clôt les litiges et suspend les comptes | Back-office web protégé |
 
 Un même compte peut être voyageur et expéditeur.
 
@@ -134,8 +134,10 @@ Ces chiffres sont des hypothèses à tester.
 
 ## 5. Confiance et conformité
 
-- Identité vérifiée (pièce et selfie) avant toute publication ou réservation ;
-  la préparation des formulaires reste accessible en mode invité.
+- Identité `VERIFIED` requise avant toute publication ou réservation ; pendant
+  la bêta, la demande se fait dans l’application et la vérification manuelle
+  hors application. Aucune pièce d’identité n’est demandée, téléversée ou
+  stockée par SafarBag.
 - La connexion par e-mail prouve uniquement le contrôle de l'adresse ; elle ne vaut pas vérification d'identité.
 - Interdits : liquides dangereux, batteries en soute, médicaments, espèces, tabac, alcool, denrées périssables, armes, stupéfiants, contrefaçons, plis fermés non inspectables.
 - Le voyageur peut toujours refuser. Une case rappelle qu’il répond de ses bagages devant la douane.
@@ -290,7 +292,7 @@ Accessibilité : contraste AA, cibles de 44 pt, lecteur d’écran, états jamai
 ```
 App Flutter (iOS, Android)    Web récepteur et admin
             \                  /
-             API REST (NestJS, HTTPS)
+             API REST (NestJS, HTTPS) ← back-office Next.js
      /          |           |            \
 PostgreSQL   Redis     Stockage S3   Services externes
              (files)    (photos)    Stripe, FCM, e-mail, SMS
@@ -301,10 +303,10 @@ Monolithe modulaire : `auth`, `users`, `trips`, `bookings`, `payments`, `messagi
 | Couche | Choix |
 | --- | --- |
 | Mobile | Flutter, Riverpod, go\_router |
-| Web | Next.js |
+| Web | Next.js/TypeScript ; appels au back-office uniquement via l’API, sans accès direct à la base |
 | API | NestJS (TypeScript), Prisma, documentation OpenAPI |
 | Données | PostgreSQL, Redis et BullMQ |
-| Paiement et identité | Stripe Connect et Stripe Identity |
+| Paiement et identité | Stripe Connect à venir ; vérification manuelle hors application pendant la bêta |
 | Hébergement | Conteneurs dans une région européenne |
 | Qualité | GitHub Actions, tests, Sentry, journaux structurés |
 
@@ -312,23 +314,25 @@ Monolithe modulaire : `auth`, `users`, `trips`, `bookings`, `payments`, `messagi
 
 | Table | Champs principaux |
 | --- | --- |
-| users | id, nom, email, téléphone, statut\_identité, stripe\_account\_id |
+| users | id, nom, email, téléphone, statut\_identité, motif de refus, rôle, état et motif de suspension |
 | email\_otps | id, email\_key, code\_hash, essais, expiration, date\_consommation |
 | otp\_send\_events | clés hachées de l'adresse et de l'IP, date d'envoi |
 | refresh\_tokens | utilisateur, famille, hash, expiration, rotation, révocation |
 | cities | id GeoNames, nom principal, code pays, population, identifiant de fuseau IANA |
 | trips | id, voyageur\_id, départ/arrivée (identifiants de villes), date/heure locale de départ et d’arrivée, date\_vol UTC, numéro\_vol, instant\_booking (false par défaut), statut ; les anciens champs de bagage sont conservés pour compatibilité |
 | trip\_luggage\_options | id, trip\_id, type (HOLD/CABIN/BACKPACK), mode (FULL/PER\_KILO), poids maximal ou kilos total/restant, prix fixe ou prix au kilo ; unicité (trip\_id, type) |
-| bookings | id, trip\_id, option\_bagage\_id, sender\_id, grams, transport\_amount\_cents, service\_fee\_cents, total\_amount\_cents, declared\_value\_cents, statut, expires\_at (nul pour une acceptation instantanée), sender\_viewed\_at, inspection\_refusal\_reason |
+| bookings | id, trip\_id, option\_bagage\_id, sender\_id, grams, transport\_amount\_cents, service\_fee\_cents, total\_amount\_cents, declared\_value\_cents, statut, prise\_en\_charge, expires\_at, sender\_viewed\_at, inspection\_refusal\_reason |
 | recipients | id, booking\_id, nom, téléphone, email |
 | booking\_delivery\_codes | booking\_id, hash du code, expiration, erreurs cumulées, envois réussis |
 | delivery\_code\_email\_sends | booking\_id, date de chaque envoi réussi |
-| booking\_disputes | booking\_id, auteur, motif, date d’ouverture |
+| booking\_disputes | booking\_id, auteur, motif, date d’ouverture, décision définitive, note interne et administrateur |
 | parcel\_items | id, booking\_id, description, catégorie, valeur déclarée |
 | payments | id, booking\_id, payment\_intent\_id, transfer\_id, statut |
 | conversations | id, trip\_id, sender\_id, traveler\_id, date ; unicité (trip\_id, sender\_id) |
 | messages | id, conversation\_id, auteur\_id, texte, lu\_le, date |
-| message\_reports | conversation, message facultatif, auteur du signalement, motif, commentaire ≤ 500 caractères, date |
+| message\_reports | conversation, message facultatif, auteur, motif, commentaire, résultat, note interne et administrateur |
+| admin\_sessions | administrateur, hash du jeton opaque, expiration à 30 minutes, révocation |
+| admin\_audit\_logs | acteur, action, type et identifiant de cible, date ; notes internes séparées |
 | user\_blocks | blocker\_id, blocked\_id, date |
 | reviews | id, booking\_id, auteur\_id, cible\_id, note, texte |
 | disputes | id, booking\_id, motif, preuves, décision |
@@ -359,7 +363,7 @@ est refusée.
 | `POST /api/v1/auth/password/reset/request`, `POST /api/v1/auth/password/reset` | Demander le code et réinitialiser le mot de passe |
 | `POST /api/v1/auth/refresh` | Rotation du jeton de rafraîchissement |
 | `GET /api/v1/me` | Profil du compte authentifié |
-| `POST /identity/session` | Vérification d’identité |
+| `POST /api/v1/me/identity-verification` | Demander ou renouveler une demande de vérification manuelle |
 | `GET /api/v1/trips/search` | Recherche publique par `originCityId` et `destinationCityId`, sans authentification ni données personnelles |
 | `GET /api/v1/trips/{id}` | Détail public, sans authentification ni données personnelles |
 | `GET /api/v1/trips/{id}/quote?grams={grammes}` | Devis serveur pour une option compatible, frais inclus |
@@ -377,6 +381,8 @@ est refusée.
 | `POST /api/v1/bookings/{id}/delivery-code/resend` | Voyageur : envoyer un nouveau code sous les limites de fréquence et de réservation |
 | `POST /api/v1/bookings/{id}/confirm-delivery` | Voyageur : vérifier le code fourni par le récepteur et marquer la livraison |
 | `POST /api/v1/bookings/{id}/disputes` | Expéditeur ou voyageur : ouvrir un litige après prise en charge, motif obligatoire |
+| `POST /api/v1/admin/auth/login`, `GET /api/v1/admin/auth/me`, `POST /api/v1/admin/auth/logout` | Session d’administration opaque de 30 minutes ; connexion avec le compte existant |
+| `/api/v1/admin/identity`, `/api/v1/admin/reports`, `/api/v1/admin/disputes`, `/api/v1/admin/suspensions`, `/api/v1/admin/audit` | Routes d’administration ; rôle vérifié sur chaque requête et actions auditées |
 | `POST /api/v1/bookings/{id}/reviews` | Avis après la clôture (hors de cette tranche) |
 | `POST /bookings/{id}/pay` | Réservé à une tranche future ; aucun paiement n’est créé dans le périmètre actuel |
 | `GET /api/v1/me/messages/conversations?page&limit` | Conversations du compte, triées par activité récente avec compteur de non-lus |
@@ -408,9 +414,44 @@ du trajet ; le paiement éventuel reste à concevoir et à implémenter.
 - Jeton d'accès JWT valable 15 minutes ; jeton de rafraîchissement opaque valable 30 jours, stocké haché et renouvelé à chaque usage. La réutilisation d'un ancien jeton révoque sa famille.
 - Le code n'est affiché dans les journaux qu'en développement ; en production, l'envoi passe par SMTP et aucun code ne doit être journalisé.
 - La connexion e-mail ne remplace pas la vérification d'identité.
-- Contrôle d'accès par réservation, limitation de débit, chiffrement, double authentification pour l'administration.
+- Contrôle d'accès par réservation, limitation de débit et chiffrement. Le
+  rôle administrateur est attribué uniquement par une commande exécutée sur
+  le serveur ; aucune inscription ou promotion publique n’existe.
 - Une conversation est unique par trajet et expéditeur, peut précéder une réservation et lui est associée ensuite sans perte d’historique. L’accès est réservé à l’expéditeur et au voyageur ; l’ouverture est limitée à 10 nouvelles conversations par heure et l’envoi à 10 messages par minute et par utilisateur. La lecture marque comme lus les messages de la page affichée ; listes et conversations sont actualisées périodiquement, sans WebSocket.
 - Un participant peut bloquer l’autre ; aucun nouveau message n’est alors accepté dans l’un ou l’autre sens. Les signalements sont limités à 20 par minute. Ils exigent un motif (arnaque/paiement hors application, objet interdit, insultes/harcèlement ou autre), acceptent un commentaire facultatif de 500 caractères maximum et ne sont pas communiqués à l’autre participant. Un auteur ne peut pas signaler deux fois la même conversation ou le même message.
+
+### Administration et modération
+
+- L’application web Next.js/TypeScript est en français et ne communique qu’avec
+l’API. Chaque route `/api/v1/admin/*` vérifie en base le rôle administrateur,
+l’état du compte et une session opaque dont le hash est stocké, valable
+30 minutes. Le back-office utilise un cookie `HttpOnly`, `SameSite=Strict`,
+`Secure` en production, et une protection CSRF sur les écritures.
+- Le premier administrateur est un compte existant promu par une commande
+serveur auditée ; la route d’inscription publique ne peut jamais attribuer
+le rôle. Aucune clé ou aucun secret n’est stocké dans Git.
+- Identité : états `UNVERIFIED`, `PENDING`, `VERIFIED` et `REJECTED`. Le motif
+de refus est enregistré ; l’utilisateur peut refaire une demande. Pendant
+la bêta, le contrôle est manuel hors application et aucun document n’est
+collecté ou conservé.
+- Signalements : la liste ne donne pas accès aux conversations complètes. Une
+fiche de message contient uniquement le message signalé et au plus trois
+messages de contexte de chaque côté ; une fiche de conversation se limite
+aux dix derniers messages. La clôture est « traité » ou « rejeté » avec une
+note interne obligatoire.
+- Litiges : la clôture définitive exige une décision « livrée » ou « annulée »
+et une note interne obligatoire. Seule la décision est envoyée aux
+participants dans la conversation ; la note reste privée. Une annulation
+restitue la capacité uniquement si le trajet n’a pas eu lieu et si la prise
+en charge n’a pas été enregistrée.
+- Suspension : motif obligatoire et réactivation possible. Les jetons de
+rafraîchissement et sessions d’administration sont révoqués ; les requêtes
+authentifiées sont bloquées et les trajets exclus de la recherche. Les
+réservations en cours ne sont jamais annulées automatiquement et restent
+visibles dans le dossier administrateur.
+- Toute connexion ou action d’administration est journalisée (acteur, action,
+cible, date). Un administrateur ne peut ni examiner ni traiter un dossier
+qui le concerne.
 
 ## 11. Exigences non fonctionnelles
 

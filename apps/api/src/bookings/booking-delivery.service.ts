@@ -304,7 +304,7 @@ export class BookingDeliveryService {
         if (confirmPickup) {
           const pickedUp = await transaction.booking.updateMany({
             where: { id: bookingId, status: BookingStatus.ACCEPTED },
-            data: { status: BookingStatus.PICKED_UP },
+            data: { status: BookingStatus.PICKED_UP, pickedUpAt: now },
           });
           if (pickedUp.count !== 1) {
             throw new ConflictException(

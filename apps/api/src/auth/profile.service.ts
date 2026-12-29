@@ -79,6 +79,48 @@ export class ProfileService {
     return this.getProfile(userId);
   }
 
+  async requestIdentityVerification(userId: string) {
+    const user = await this.prisma.user.findFirst({
+      where: { id: userId, deletedAt: null },
+      select: { identityStatus: true },
+    });
+    if (!user) {
+      throw new UnauthorizedException(
+        'The authenticated account is unavailable.',
+      );
+    }
+    if (user.identityStatus === UserIdentityStatus.VERIFIED) {
+      throw new ConflictException('This identity is already verified.');
+    }
+    if (user.identityStatus !== UserIdentityStatus.PENDING) {
+      const updated = await this.prisma.user.updateMany({
+        where: {
+          id: userId,
+          deletedAt: null,
+          identityStatus: {
+            in: [UserIdentityStatus.UNVERIFIED, UserIdentityStatus.REJECTED],
+          },
+        },
+        data: {
+          identityStatus: UserIdentityStatus.PENDING,
+          identityReviewReason: null,
+        },
+      });
+      if (updated.count !== 1) {
+        const latest = await this.prisma.user.findFirst({
+          where: { id: userId, deletedAt: null },
+          select: { identityStatus: true },
+        });
+        if (latest?.identityStatus !== UserIdentityStatus.PENDING) {
+          throw new ConflictException(
+            'The identity status changed. Refresh the profile and try again.',
+          );
+        }
+      }
+    }
+    return this.getProfile(userId);
+  }
+
   async updatePhoto(userId: string, input: Buffer) {
     if (input.byteLength > PROFILE_PHOTO_MAX_BYTES) {
       throw new BadRequestException('Profile photos cannot exceed 5 MB.');
@@ -291,6 +333,7 @@ export class ProfileService {
         postalAddress: true,
         description: true,
         identityStatus: true,
+        identityReviewReason: true,
         emailVerifiedAt: true,
         photoContentType: true,
         emailProductUpdates: true,

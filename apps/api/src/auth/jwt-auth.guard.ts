@@ -1,6 +1,7 @@
 import {
   CanActivate,
   ExecutionContext,
+  ForbiddenException,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -71,12 +72,15 @@ export class JwtAuthGuard implements CanActivate {
         email: payload.email,
         deletedAt: null,
       },
-      select: { id: true, email: true },
+      select: { id: true, email: true, suspendedAt: true },
     });
     if (!user?.email) {
       throw new UnauthorizedException(
         'The authenticated account is unavailable.',
       );
+    }
+    if (user.suspendedAt) {
+      throw new ForbiddenException('This account is suspended.');
     }
 
     request.user = { id: user.id, email: user.email };

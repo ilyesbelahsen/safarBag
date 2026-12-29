@@ -156,13 +156,6 @@ class _AboutProfileTab extends ConsumerWidget {
           child: Column(
             children: [
               _VerificationRow(
-                icon: Icons.badge_outlined,
-                label: strings.identityStatus,
-                verified: identityVerified,
-                strings: strings,
-              ),
-              const Divider(height: 1),
-              _VerificationRow(
                 icon: Icons.email_outlined,
                 label: strings.emailLabel,
                 verified: user.emailVerified,
@@ -178,6 +171,8 @@ class _AboutProfileTab extends ConsumerWidget {
             ],
           ),
         ),
+        const SizedBox(height: 8),
+        _IdentityVerificationCard(user: user),
         const SizedBox(height: 8),
         Card(
           child: Padding(
@@ -199,6 +194,103 @@ class _AboutProfileTab extends ConsumerWidget {
         ),
         const SizedBox(height: 24),
       ],
+    );
+  }
+}
+
+class _IdentityVerificationCard extends ConsumerStatefulWidget {
+  const _IdentityVerificationCard({required this.user});
+
+  final UserProfile user;
+
+  @override
+  ConsumerState<_IdentityVerificationCard> createState() =>
+      _IdentityVerificationCardState();
+}
+
+class _IdentityVerificationCardState
+    extends ConsumerState<_IdentityVerificationCard> {
+  bool _submitting = false;
+  String? _error;
+
+  Future<void> _requestVerification() async {
+    setState(() {
+      _submitting = true;
+      _error = null;
+    });
+    try {
+      final profile = await ref
+          .read(profileRepositoryProvider)
+          .requestIdentityVerification();
+      if (!mounted) return;
+      ref.read(authControllerProvider.notifier).updateProfile(profile);
+    } catch (_) {
+      if (mounted) setState(() => _error = AppLocalizations.of(context).identityRequestFailed);
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = AppLocalizations.of(context);
+    final status = widget.user.identityStatus;
+    final verified = status == 'VERIFIED';
+    final statusLabel = switch (status) {
+      'VERIFIED' => strings.verificationVerified,
+      'PENDING' => strings.identityPending,
+      'REJECTED' => strings.identityRejected,
+      _ => strings.verificationUnverified,
+    };
+    final canRequest = status == 'UNVERIFIED' || status == 'REJECTED';
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.badge_outlined),
+              title: Text(strings.identityStatus),
+              trailing: Text(
+                statusLabel,
+                style: TextStyle(
+                  color: verified
+                      ? Theme.of(context).colorScheme.primary
+                      : Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+              subtitle: status == 'REJECTED'
+                  ? Text(widget.user.identityReviewReason ?? '')
+                  : null,
+            ),
+            if (status == 'PENDING') Text(strings.identityPendingHelp),
+            if (canRequest) ...[
+              Text(strings.identityRequestHelp),
+              const SizedBox(height: 12),
+              FilledButton(
+                onPressed: _submitting ? null : _requestVerification,
+                child: _submitting
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : Text(strings.identityRequest),
+              ),
+            ],
+            if (_error != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                _error!,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }

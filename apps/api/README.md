@@ -56,8 +56,10 @@ journaux. En production, l'application exige un SMTP configuré. Configurez
 `SMTP_FROM` avant tout démarrage en production.
 
 La vérification par e-mail prouve le contrôle de l'adresse, **pas l'identité**.
-L'identité reste `UNVERIFIED` jusqu'à la vérification séparée ; elle est toujours
-requise pour publier ou réserver.
+Le compte peut demander une vérification manuelle avec
+`POST /api/v1/me/identity-verification`. Son statut passe à `PENDING` ; après
+un refus motivé, il peut envoyer une nouvelle demande. Une identité `VERIFIED`
+reste requise pour publier ou réserver.
 
 Pour les tests locaux uniquement, après avoir créé un compte avec le parcours
 d'inscription et vérifié son adresse par code, une commande réservée à
@@ -70,6 +72,42 @@ npm run dev:verify-user -- test@example.com
 ```
 
 La commande refuse de s'exécuter en production et ne crée pas de compte.
+
+## Administration
+
+Les routes `/api/v1/admin/*` exigent une session d’administration et contrôlent
+en base le rôle `ADMIN`, l’état du compte et la session à chaque requête. La
+session opaque expire après 30 minutes ; le back-office la conserve dans un
+cookie `HttpOnly` et protège les écritures contre les requêtes CSRF.
+
+Il n’existe aucune inscription administrateur. Pour créer le premier
+administrateur, inscrivez d’abord un compte normal, vérifiez son e-mail et
+définissez son mot de passe, puis
+exécutez depuis `apps/api` sur un serveur autorisé :
+
+```powershell
+npm run prisma:generate
+npm run admin:grant -- --email admin@example.com --actor "opérateur ou référence de ticket"
+```
+
+La commande n’accepte qu’un compte SafarBag existant et consigne l’action dans
+`admin_audit_logs`. N’ajoutez jamais de secret au dépôt. Les détails de
+lancement de l’interface se trouvent dans
+[apps/admin/README.md](../admin/README.md).
+
+- Identité : les comptes demandent leur vérification depuis l’application
+  mobile ; la décision et le motif de refus sont gérés manuellement. Aucun
+  document d’identité n’est téléversé ni conservé.
+- Signalements : la fiche expose uniquement le message signalé avec au plus
+  trois messages avant et après, ou les dix derniers messages pour un
+  signalement de conversation. La note de modération reste privée.
+- Litiges : la clôture définitive exige une note interne ; seul le résultat
+  est publié dans la conversation. Une capacité est restituée seulement si le
+  trajet est futur et si aucune prise en charge n’a été enregistrée.
+- Suspension : elle révoque les jetons de rafraîchissement et les sessions
+  d’administration du compte, bloque ses requêtes authentifiées et masque ses
+  trajets de la recherche. Les réservations en cours ne sont pas annulées et
+  restent visibles dans la fiche d’administration.
 
 ## Trajets
 
@@ -111,11 +149,6 @@ conditionnelle (`remainingGrams >= demande`), dans une même transaction SQL.
 Une capacité insuffisante annule aussi la transition d'état. Les poids sont
 stockés en grammes entiers et les prix en centimes, jamais en nombres flottants.
 
-Le service de réservation vérifie l'identité confirmée de l'expéditeur. Les
-routes de réservation ne sont pas encore exposées ; lors de leur ajout, elles
-devront dériver l'identifiant utilisateur du JWT validé et ne jamais faire
-confiance à un identifiant fourni dans le corps HTTP.
-
-Les paramètres économiques, le corridor, l'expiration des demandes, les
-prestataires d'identité/paiement et la politique de remboursement restent à
-confirmer avant d'implémenter les transitions financières.
+L’API est l’unique autorité pour la réservation et les montants. Les
+identifiants de compte sont toujours dérivés du JWT authentifié, jamais d’un
+identifiant fourni par l’application.

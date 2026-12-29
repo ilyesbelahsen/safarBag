@@ -16,6 +16,10 @@ layout. Payments are not part of this mobile slice.
   sign-in proves access to the email address only; it does not verify identity.
   The app explains this requirement and displays the account's current identity
   status. Identity verification itself is not performed in the app.
+- From the profile, either role can request manual identity review and see the
+  current state (unverified, pending, verified, or rejected). During the beta,
+  review takes place outside the app; no identity documents are requested,
+  uploaded, or stored. After a rejection, the user can submit a new request.
 - Both sender and traveler must be verified before a traveler can accept a
   booking. The API remains authoritative for these checks and prohibited parcel
   categories.

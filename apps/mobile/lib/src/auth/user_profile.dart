@@ -3,6 +3,7 @@ class UserProfile {
     required this.id,
     required this.email,
     required this.identityStatus,
+    this.identityReviewReason,
     this.name,
     this.phone,
     this.postalAddress,
@@ -19,6 +20,7 @@ class UserProfile {
   final String id;
   final String email;
   final String identityStatus;
+  final String? identityReviewReason;
   final String? name;
   final String? phone;
   final String? postalAddress;
@@ -46,6 +48,7 @@ class UserProfile {
       id: id,
       email: email,
       identityStatus: identityStatus,
+      identityReviewReason: _optionalString(json, 'identityReviewReason'),
       name: _optionalString(json, 'name'),
       phone: _optionalString(json, 'phone'),
       postalAddress: _optionalString(json, 'postalAddress'),

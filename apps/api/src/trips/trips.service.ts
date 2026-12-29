@@ -114,7 +114,8 @@ export class TripsService {
     return this.prisma.$transaction(async (transaction) => {
       const activeTraveler = await transaction.$queryRaw<Array<{ id: string }>>`
         SELECT id FROM users
-        WHERE id = ${travelerId}::uuid AND deleted_at IS NULL
+        WHERE id = ${travelerId}::uuid
+          AND deleted_at IS NULL AND suspended_at IS NULL
         FOR SHARE
       `;
       if (activeTraveler.length !== 1) {
@@ -123,10 +124,11 @@ export class TripsService {
 
       const traveler = await transaction.user.findUnique({
         where: { id: travelerId },
-        select: { identityStatus: true },
+        select: { identityStatus: true, suspendedAt: true },
       });
       if (
         !traveler ||
+        traveler.suspendedAt ||
         traveler.identityStatus !== UserIdentityStatus.VERIFIED
       ) {
         throw new ForbiddenException(
@@ -256,6 +258,7 @@ export class TripsService {
       : [];
     const where: Prisma.TripWhereInput = {
       status: TripStatus.PUBLISHED,
+      traveler: { is: { deletedAt: null, suspendedAt: null } },
       originCityId: input.originCityId,
       destinationCityId: input.destinationCityId,
       ...(input.luggage
@@ -336,7 +339,11 @@ export class TripsService {
     }
     if (luggage) this.validateLuggageSelections(luggage);
     const trip = await this.prisma.trip.findFirst({
-      where: { id, status: TripStatus.PUBLISHED },
+      where: {
+        id,
+        status: TripStatus.PUBLISHED,
+        traveler: { is: { deletedAt: null, suspendedAt: null } },
+      },
       select: PUBLIC_TRIP_SELECT,
     });
 
@@ -350,7 +357,11 @@ export class TripsService {
   async quoteLuggageBundle(id: string, input: QuoteLuggageDto) {
     this.validateLuggageSelections(input.lines);
     const trip = await this.prisma.trip.findFirst({
-      where: { id, status: TripStatus.PUBLISHED },
+      where: {
+        id,
+        status: TripStatus.PUBLISHED,
+        traveler: { is: { deletedAt: null, suspendedAt: null } },
+      },
       select: {
         luggageOptions: { select: PUBLIC_TRIP_SELECT.luggageOptions.select },
       },
@@ -369,7 +380,11 @@ export class TripsService {
 
   async quoteOption(id: string, input: TripOptionQuoteDto) {
     const trip = await this.prisma.trip.findFirst({
-      where: { id, status: TripStatus.PUBLISHED },
+      where: {
+        id,
+        status: TripStatus.PUBLISHED,
+        traveler: { is: { deletedAt: null, suspendedAt: null } },
+      },
       select: {
         luggageOptions: {
           where: { id: input.luggageOptionId },

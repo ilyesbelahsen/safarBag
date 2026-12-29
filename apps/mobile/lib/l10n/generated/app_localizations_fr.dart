@@ -1109,6 +1109,26 @@ class AppLocalizationsFr extends AppLocalizations {
   String get verificationUnverified => 'Non vérifié';
 
   @override
+  String get identityPending => 'En attente';
+
+  @override
+  String get identityRejected => 'Refusée';
+
+  @override
+  String get identityPendingHelp => 'Votre demande est en cours de traitement.';
+
+  @override
+  String get identityRequest => 'Demander la vérification';
+
+  @override
+  String get identityRequestHelp =>
+      'La vérification se fait manuellement, hors de l’application. Aucun document d’identité n’est envoyé ni stocké ici.';
+
+  @override
+  String get identityRequestFailed =>
+      'Impossible d’envoyer la demande. Vérifiez votre connexion et réessayez.';
+
+  @override
   String get shortDescription => 'Courte description';
 
   @override

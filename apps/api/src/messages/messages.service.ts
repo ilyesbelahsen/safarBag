@@ -631,7 +631,8 @@ export class MessagesService {
   ): Promise<void> {
     const activeUser = await transaction.$queryRaw<Array<{ id: string }>>`
       SELECT id FROM users
-      WHERE id = ${userId}::uuid AND deleted_at IS NULL
+      WHERE id = ${userId}::uuid
+        AND deleted_at IS NULL AND suspended_at IS NULL
       FOR SHARE
     `;
     if (activeUser.length !== 1) {
@@ -643,7 +644,7 @@ export class MessagesService {
 
   private async lockActiveUserOutsideTransaction(userId: string) {
     const activeUser = await this.prisma.user.findFirst({
-      where: { id: userId, deletedAt: null },
+      where: { id: userId, deletedAt: null, suspendedAt: null },
       select: { id: true },
     });
     if (!activeUser) {

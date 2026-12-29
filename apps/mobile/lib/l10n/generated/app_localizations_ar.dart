@@ -1083,6 +1083,26 @@ class AppLocalizationsAr extends AppLocalizations {
   String get verificationUnverified => 'غير متحقق';
 
   @override
+  String get identityPending => 'قيد المراجعة';
+
+  @override
+  String get identityRejected => 'مرفوضة';
+
+  @override
+  String get identityPendingHelp => 'طلبك قيد المراجعة.';
+
+  @override
+  String get identityRequest => 'طلب التحقق من الهوية';
+
+  @override
+  String get identityRequestHelp =>
+      'يتم التحقق يدويًا خارج التطبيق. لا يتم إرسال مستندات الهوية أو تخزينها هنا.';
+
+  @override
+  String get identityRequestFailed =>
+      'تعذر إرسال الطلب. تحقق من الاتصال وحاول مرة أخرى.';
+
+  @override
   String get shortDescription => 'نبذة قصيرة';
 
   @override

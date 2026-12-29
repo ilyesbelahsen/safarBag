@@ -52,6 +52,7 @@ export class MeController {
         emailPromotions: true,
         deletedAt: true,
         identityStatus: true,
+        identityReviewReason: true,
         emailVerifiedAt: true,
         createdAt: true,
       },
@@ -71,6 +72,7 @@ export class MeController {
       postalAddress: user.postalAddress,
       description: user.description,
       identityStatus: user.identityStatus,
+      identityReviewReason: user.identityReviewReason,
       emailVerified: user.emailVerifiedAt !== null,
       phoneVerified: false,
       profilePhotoAvailable: user.photoContentType !== null,
@@ -94,6 +96,12 @@ export class MeController {
     @Body() input: UpdateProfileDto,
   ) {
     return this.profile.updateProfile(request.user.id, input);
+  }
+
+  @Post('me/identity-verification')
+  @UseGuards(JwtAuthGuard)
+  requestIdentityVerification(@Req() request: AuthenticatedRequest) {
+    return this.profile.requestIdentityVerification(request.user.id);
   }
 
   @Patch('me/communication-preferences')

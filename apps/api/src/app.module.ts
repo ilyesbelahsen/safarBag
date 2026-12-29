@@ -9,6 +9,7 @@ import { BookingsModule } from './bookings/bookings.module.js';
 import { validateEnvironment } from './config/environment.js';
 import { MessagesModule } from './messages/messages.module.js';
 import { TripsModule } from './trips/trips.module.js';
+import { AdminModule } from './admin/admin.module.js';
 
 @Module({
   imports: [
@@ -20,6 +21,7 @@ import { TripsModule } from './trips/trips.module.js';
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 100 }]),
     ScheduleModule.forRoot(),
     AuthModule,
+    AdminModule,
     BookingsModule,
     MessagesModule,
     TripsModule,

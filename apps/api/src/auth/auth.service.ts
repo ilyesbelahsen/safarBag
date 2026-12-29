@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ForbiddenException,
   HttpException,
   HttpStatus,
   Injectable,
@@ -7,7 +8,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
-import { EmailOtpPurpose, Prisma } from '@prisma/client';
+import { EmailOtpPurpose, Prisma, UserRole } from '@prisma/client';
 import argon2 from 'argon2';
 import {
   createHash,
@@ -377,28 +378,19 @@ export class AuthService {
     password: string,
     clientIp: string,
   ): Promise<AuthResponse> {
-    const email = emailInput.trim().toLowerCase();
-    const emailKey = this.hashValue(`email:${email}`);
-    const ipKey = this.hashValue(`ip:${clientIp}`);
+    const user = await this.verifyPasswordCredentials(
+      emailInput,
+      password,
+      clientIp,
+    );
     const now = new Date();
-    await this.reserveLoginAttempt(emailKey, ipKey, now);
-
-    const user = await this.prisma.user.findFirst({
-      where: { email, deletedAt: null },
-      select: { id: true, email: true, passwordHash: true },
-    });
-    const passwordHash =
-      user?.passwordHash ?? (await this.getDummyPasswordHash());
-    const passwordMatches = await argon2.verify(passwordHash, password);
-    if (!user?.email || !user.passwordHash || !passwordMatches) {
-      throw new UnauthorizedException('The e-mail or password is invalid.');
-    }
 
     const result = await this.prisma.$transaction(async (transaction) => {
       const lockedUser = await transaction.$queryRaw<Array<{ id: string }>>`
         SELECT id FROM users
-        WHERE id = ${user.id}::uuid AND email = ${email}
-          AND password_hash = ${passwordHash} AND deleted_at IS NULL
+        WHERE id = ${user.id}::uuid AND email = ${user.email}
+          AND password_hash = ${user.passwordHash}
+          AND deleted_at IS NULL AND suspended_at IS NULL
         FOR SHARE
       `;
       if (lockedUser.length !== 1) return null;
@@ -413,7 +405,68 @@ export class AuthService {
     if (!result) {
       throw new UnauthorizedException('The e-mail or password is invalid.');
     }
-    return this.createAuthResponse(user.id, email, result);
+    return this.createAuthResponse(user.id, user.email, result);
+  }
+
+  async verifyAdminPasswordCredentials(
+    emailInput: string,
+    password: string,
+    clientIp: string,
+  ): Promise<{ id: string; email: string }> {
+    const user = await this.verifyPasswordCredentials(
+      emailInput,
+      password,
+      clientIp,
+    );
+    if (user.role !== UserRole.ADMIN) {
+      throw new ForbiddenException('Administrator access is required.');
+    }
+    return { id: user.id, email: user.email };
+  }
+
+  private async verifyPasswordCredentials(
+    emailInput: string,
+    password: string,
+    clientIp: string,
+  ): Promise<{
+    id: string;
+    email: string;
+    passwordHash: string;
+    role: UserRole;
+  }> {
+    const email = emailInput.trim().toLowerCase();
+    const emailKey = this.hashValue(`email:${email}`);
+    const ipKey = this.hashValue(`ip:${clientIp}`);
+    const now = new Date();
+    await this.reserveLoginAttempt(emailKey, ipKey, now);
+
+    const user = await this.prisma.user.findFirst({
+      where: { email, deletedAt: null },
+      select: {
+        id: true,
+        email: true,
+        passwordHash: true,
+        role: true,
+        suspendedAt: true,
+      },
+    });
+    const passwordHash =
+      user?.passwordHash ?? (await this.getDummyPasswordHash());
+    const passwordMatches = await argon2.verify(passwordHash, password);
+    if (
+      !user?.email ||
+      !user.passwordHash ||
+      !passwordMatches ||
+      user.suspendedAt
+    ) {
+      throw new UnauthorizedException('The e-mail or password is invalid.');
+    }
+    return {
+      id: user.id,
+      email: user.email,
+      passwordHash: user.passwordHash,
+      role: user.role,
+    };
   }
 
   async resetPassword(input: ResetPasswordDto): Promise<{ message: string }> {
@@ -612,7 +665,14 @@ export class AuthService {
         const current = await transaction.refreshToken.findUnique({
           where: { tokenHash },
           include: {
-            user: { select: { id: true, email: true, deletedAt: true } },
+            user: {
+              select: {
+                id: true,
+                email: true,
+                deletedAt: true,
+                suspendedAt: true,
+              },
+            },
           },
         });
 
@@ -620,7 +680,11 @@ export class AuthService {
           return { status: 'invalid' };
         }
 
-        if (!current.user.email || current.user.deletedAt) {
+        if (
+          !current.user.email ||
+          current.user.deletedAt ||
+          current.user.suspendedAt
+        ) {
           return { status: 'invalid' };
         }
 
@@ -628,7 +692,7 @@ export class AuthService {
           SELECT id FROM users
           WHERE id = ${current.user.id}::uuid
             AND email = ${current.user.email}
-            AND deleted_at IS NULL
+            AND deleted_at IS NULL AND suspended_at IS NULL
           FOR SHARE
         `;
         if (activeUser.length !== 1) {

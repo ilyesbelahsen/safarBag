@@ -21,6 +21,7 @@ abstract interface class ProfileRepository {
     required bool emailPromotions,
   });
 
+  Future<UserProfile> requestIdentityVerification();
   Future<UserProfile> uploadPhoto(Uint8List bytes);
   Future<UserProfile> deletePhoto();
   Future<Uint8List> getPhoto();
@@ -67,6 +68,18 @@ class ApiProfileRepository implements ProfileRepository {
           'emailProductUpdates': emailProductUpdates,
           'emailPromotions': emailPromotions,
         },
+      );
+      return _parseProfile(response.data);
+    } on DioException catch (error) {
+      throw ApiFailure.fromDio(error);
+    }
+  }
+
+  @override
+  Future<UserProfile> requestIdentityVerification() async {
+    try {
+      final response = await _client.dio.post<dynamic>(
+        'me/identity-verification',
       );
       return _parseProfile(response.data);
     } on DioException catch (error) {

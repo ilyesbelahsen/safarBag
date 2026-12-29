@@ -37,6 +37,6 @@ const JWT_AUDIENCE = 'safarbag-clients';
     ProfileService,
     ProfileRetentionService,
   ],
-  exports: [JwtAuthGuard, JwtModule],
+  exports: [AuthService, JwtAuthGuard, JwtModule],
 })
 export class AuthModule {}
