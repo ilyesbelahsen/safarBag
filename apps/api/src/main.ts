@@ -1,16 +1,38 @@
-import { ValidationPipe } from '@nestjs/common';
+import { Logger, ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import helmet from 'helmet';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import type { NextFunction, Request, Response } from 'express';
 import { AppModule } from './app.module.js';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   const port = Number(process.env.PORT ?? 3000);
+  const requestLogger = new Logger('TripRequests');
+  const diagnosticRoutes = new Set([
+    'POST /api/v1/trips',
+    'GET /api/v1/me/trips',
+    'GET /api/v1/me/bookings/sent',
+    'GET /api/v1/me/bookings/received',
+  ]);
 
   if (!Number.isInteger(port) || port < 1 || port > 65_535) {
     throw new Error('PORT must be an integer between 1 and 65535.');
   }
+
+  app.use((request: Request, response: Response, next: NextFunction) => {
+    const route = `${request.method} ${request.path}`;
+    if (diagnosticRoutes.has(route)) {
+      response.once('finish', () => {
+        if (response.statusCode >= 400) {
+          requestLogger.warn(
+            `${route} responded HTTP ${response.statusCode}.`,
+          );
+        }
+      });
+    }
+    next();
+  });
 
   app.setGlobalPrefix('api/v1');
   app.use(helmet());

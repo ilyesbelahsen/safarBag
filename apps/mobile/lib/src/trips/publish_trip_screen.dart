@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -321,15 +322,35 @@ class _PublishTripScreenState extends ConsumerState<PublishTripScreen> {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(strings.tripPublished)));
       context.go('/my-trips');
-    } catch (error) {
+    } catch (error, stackTrace) {
       if (mounted) {
-        if (error is ApiFailure && error.statusCode == 400) {
-          setState(() => _step = 2);
+        if (error is! ApiFailure) {
+          debugPrint(
+            'Trip publication failed before a valid API response: '
+            '${error.runtimeType}: $error\n$stackTrace',
+          );
         }
+        final message = error is ApiFailure && error.statusCode == 403
+            ? strings.publishIdentityNotice
+            : strings.tripPublishFailed;
+        final diagnostic = switch (error) {
+          ApiFailure(
+            :final statusCode,
+            :final dioType,
+            :final responseMessage,
+          ) =>
+            [
+              if (statusCode != null) 'HTTP $statusCode',
+              if (statusCode == null && dioType != null)
+                'network ${dioType.name}',
+              ?responseMessage,
+            ].join('\n'),
+          _ => error.runtimeType.toString(),
+        };
         _showMessage(
-          error is ApiFailure && error.statusCode == 403
-              ? strings.publishIdentityNotice
-              : strings.tripPublishFailed,
+          kDebugMode && diagnostic.isNotEmpty
+              ? '$message\n$diagnostic'
+              : message,
         );
       }
     } finally {
@@ -362,8 +383,7 @@ class _PublishTripScreenState extends ConsumerState<PublishTripScreen> {
       final price = option.pricingMode == 'FULL'
           ? option.pricePerBagController.text
           : option.pricePerKgController.text;
-      return _parseKilograms(weight) != null &&
-          _pricePattern.hasMatch(price.trim());
+      return _parseKilograms(weight) != null && _tryParseCents(price) != null;
     });
   }
 

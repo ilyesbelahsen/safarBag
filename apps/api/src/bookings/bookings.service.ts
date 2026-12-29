@@ -772,6 +772,8 @@ export class BookingsService {
       identityVerified:
         active && sender.identityStatus === UserIdentityStatus.VERIFIED,
       profilePhotoAvailable: active && sender.photoContentType !== null,
+      rating: null,
+      reviewCount: 0,
     };
   }
 

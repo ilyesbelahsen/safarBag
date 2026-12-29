@@ -1949,9 +1949,8 @@ class _FakeTripsRepository implements TripsRepository {
   Future<Trip> cancel(String id) async => _trip;
 
   @override
-  Future<Trip> create(TripDraft draft) async {
+  Future<void> create(TripDraft draft) async {
     createdDrafts.add(draft);
-    return _trip;
   }
 
   @override

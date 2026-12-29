@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/api_client.dart';
@@ -82,7 +83,7 @@ abstract interface class TripsRepository {
   Future<TripSearchPage> search(TripSearchQuery query);
   Future<Trip> getById(String id, {int? grams});
   Future<int> quoteOption(String tripId, String optionId, int grams);
-  Future<Trip> create(TripDraft draft);
+  Future<void> create(TripDraft draft);
   Future<MyTripsPage> findMine(TripListFilter filter);
   Future<Trip> cancel(String id);
 }
@@ -164,19 +165,19 @@ class ApiTripsRepository implements TripsRepository {
   }
 
   @override
-  Future<Trip> create(TripDraft draft) async {
+  Future<void> create(TripDraft draft) async {
     try {
-      final response = await _client.dio.post<dynamic>(
-        'trips',
-        data: draft.toJson(),
+      await _client.dio.post<dynamic>('trips', data: draft.toJson());
+    } on DioException catch (error, stackTrace) {
+      final failure = ApiFailure.fromDio(error);
+      debugPrint(
+        'Trip publication request failed: '
+        'status=${failure.statusCode ?? 'network'} '
+        'type=${error.type.name}'
+        '${failure.responseMessage == null ? '' : ' details=${failure.responseMessage}'}',
       );
-      final body = response.data;
-      if (body is! Map<String, dynamic>) {
-        throw const FormatException('The server returned an invalid trip.');
-      }
-      return Trip.fromJson(body);
-    } on DioException catch (error) {
-      throw ApiFailure.fromDio(error);
+      debugPrintStack(stackTrace: stackTrace);
+      throw failure;
     }
   }
 

@@ -128,7 +128,7 @@ class Trip {
               ),
             ]
           : luggageOptions
-                .map(
+                .map<TripLuggageOption>(
                   (option) => TripLuggageOption.fromJson(
                     option as Map<String, dynamic>,
                   ),
@@ -254,7 +254,7 @@ class PublicTraveler {
     final identityVerified = json['identityVerified'];
     final profilePhotoAvailable = json['profilePhotoAvailable'];
     final rating = json['rating'];
-    final reviewCount = json['reviewCount'];
+    final reviewCount = json['reviewCount'] ?? 0;
     if (id is! String ||
         (firstName != null && firstName is! String) ||
         (description != null && description is! String) ||
