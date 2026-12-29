@@ -133,7 +133,7 @@ class CitySelectorField extends StatelessWidget {
     final languageCode = Localizations.localeOf(context).languageCode;
 
     return FormField<GeoCity>(
-      key: ValueKey('$fieldKey-form'),
+      key: ValueKey('$fieldKey-form-${city?.id}'),
       initialValue: city,
       validator: (value) => value == null ? strings.requiredField : null,
       builder: (field) => InkWell(

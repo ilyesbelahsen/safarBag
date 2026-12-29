@@ -134,6 +134,7 @@ class _BookingRequestScreenState extends ConsumerState<BookingRequestScreen> {
           );
       if (!mounted) return;
       ref.invalidate(bookingsPageProvider);
+      ref.invalidate(myBookingsProvider);
       ref.invalidate(activitySummaryProvider);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(

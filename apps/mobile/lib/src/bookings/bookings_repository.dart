@@ -42,7 +42,11 @@ class BookingActivitySummary {
 }
 
 abstract interface class BookingsRepository {
-  Future<BookingPage> list({required bool received, required int page});
+  Future<BookingPage> list({
+    required bool received,
+    required int page,
+    int limit = 20,
+  });
   Future<List<Booking>> listAll({required bool received});
   Future<Booking> request(BookingRequestDraft draft);
   Future<Booking> accept(String id);
@@ -63,11 +67,15 @@ class ApiBookingsRepository implements BookingsRepository {
   final ApiClient _client;
 
   @override
-  Future<BookingPage> list({required bool received, required int page}) async {
+  Future<BookingPage> list({
+    required bool received,
+    required int page,
+    int limit = 20,
+  }) async {
     try {
       final response = await _client.dio.get<dynamic>(
         received ? 'me/bookings/received' : 'me/bookings/sent',
-        queryParameters: {'page': page, 'limit': 20},
+        queryParameters: {'page': page, 'limit': limit},
       );
       if (response.data is! Map<String, dynamic>) {
         throw const FormatException('The server returned invalid bookings.');
@@ -83,7 +91,12 @@ class ApiBookingsRepository implements BookingsRepository {
     final bookings = <Booking>[];
     var page = 1;
     while (true) {
-      final result = await list(received: received, page: page);
+      final result = await list(received: received, page: page, limit: 50);
+      if (result.page != page) {
+        throw const FormatException(
+          'The server did not advance the booking pagination.',
+        );
+      }
       bookings.addAll(result.bookings);
       if (!result.hasMore) return bookings;
       page++;
@@ -186,6 +199,25 @@ class ApiBookingsRepository implements BookingsRepository {
 
 final bookingsRepositoryProvider = Provider<BookingsRepository>(
   (ref) => ApiBookingsRepository(ref.watch(apiClientProvider)),
+);
+
+class MyBookings {
+  const MyBookings({required this.sent, required this.received});
+
+  final List<Booking> sent;
+  final List<Booking> received;
+}
+
+final myBookingsProvider = FutureProvider.autoDispose<MyBookings>(
+  (ref) async {
+    final repository = ref.watch(bookingsRepositoryProvider);
+    final bookings = await Future.wait([
+      repository.listAll(received: false),
+      repository.listAll(received: true),
+    ]);
+    return MyBookings(sent: bookings[0], received: bookings[1]);
+  },
+  retry: noAutomaticApiRetry,
 );
 
 final activitySummaryProvider =

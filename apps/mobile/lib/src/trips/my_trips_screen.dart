@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:developer' as developer;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -31,22 +32,50 @@ class MyJourneysPage {
 
 final myJourneysProvider = FutureProvider.autoDispose
     .family<MyJourneysPage, TripListFilter>((ref, filter) async {
-      final tripPage = await ref.watch(myTripsProvider(filter).future);
-      final bookingsRepository = ref.watch(bookingsRepositoryProvider);
-      final bookingLists = await Future.wait([
-        bookingsRepository.listAll(received: false),
-        bookingsRepository.listAll(received: true),
-      ]);
-      final now = DateTime.now();
-      final sent = _filterBookings(bookingLists[0], filter, now);
-      final received = _filterBookings(bookingLists[1], filter, now);
-      return MyJourneysPage(
-        trips: tripPage.trips,
-        sentBookings: sent,
-        receivedBookings: received,
-        summary: tripPage.summary,
+      final stopwatch = Stopwatch()..start();
+      developer.log(
+        'Loading journeys for filter=${filter.apiValue}',
+        name: 'safarbag.my_trips',
       );
-    });
+
+      try {
+        final (tripPage, bookings) = await (
+          ref.watch(myTripsProvider(filter).future),
+          ref.watch(myBookingsProvider.future),
+        ).wait;
+        final now = DateTime.now();
+        final sent = _filterBookings(bookings.sent, filter, now);
+        final received = _filterBookings(bookings.received, filter, now);
+        developer.log(
+          'Loaded journeys filter=${filter.apiValue} '
+          'trips=${tripPage.trips.length} sent=${sent.length} '
+          'received=${received.length} durationMs=${stopwatch.elapsedMilliseconds}',
+          name: 'safarbag.my_trips',
+        );
+        return MyJourneysPage(
+          trips: tripPage.trips,
+          sentBookings: sent,
+          receivedBookings: received,
+          summary: tripPage.summary,
+        );
+      } catch (error, stackTrace) {
+        final reason = switch (error) {
+          ApiFailure(statusCode: final statusCode?) => 'HTTP $statusCode',
+          ApiFailure(dioType: final dioType?) => 'network ${dioType.name}',
+          FormatException(:final message) => message,
+          _ => error.runtimeType.toString(),
+        };
+        developer.log(
+          'Failed to load journeys filter=${filter.apiValue} '
+          'after ${stopwatch.elapsedMilliseconds}ms: $reason',
+          name: 'safarbag.my_trips',
+          level: 1_000,
+          error: error,
+          stackTrace: stackTrace,
+        );
+        rethrow;
+      }
+    }, retry: noAutomaticApiRetry);
 
 List<Booking> _filterBookings(
   List<Booking> bookings,
@@ -259,6 +288,7 @@ class _MyTripsScreenState extends ConsumerState<MyTripsScreen> {
   void _refresh() {
     ref.invalidate(myJourneysProvider(_filter));
     ref.invalidate(myTripsProvider);
+    ref.invalidate(myBookingsProvider);
     ref.invalidate(bookingsPageProvider);
     ref.invalidate(activitySummaryProvider);
   }
@@ -324,13 +354,18 @@ class _MyTripsScreenState extends ConsumerState<MyTripsScreen> {
               error: (_, _) => _TripsMessage(
                 message: strings.genericError,
                 action: TextButton(
-                  onPressed: () => ref.invalidate(myJourneysProvider(_filter)),
+                  onPressed: () {
+                    ref.invalidate(myTripsProvider(_filter));
+                    ref.invalidate(myBookingsProvider);
+                    ref.invalidate(myJourneysProvider(_filter));
+                  },
                   child: Text(strings.retry),
                 ),
               ),
               data: (page) => RefreshIndicator(
                 onRefresh: () async {
                   ref.invalidate(myTripsProvider(_filter));
+                  ref.invalidate(myBookingsProvider);
                   ref.invalidate(myJourneysProvider(_filter));
                 },
                 child: ListView(

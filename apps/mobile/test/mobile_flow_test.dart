@@ -692,6 +692,7 @@ void main() {
         child: _localizedApp(const BookingRequestScreen(tripId: 'trip-1')),
       ),
     );
+
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('booking-grams')), '1000');
     await tester.enterText(
@@ -1245,6 +1246,80 @@ void main() {
     },
   );
 
+  testWidgets('my trips finishes loading from its repository dependencies', (
+    tester,
+  ) async {
+    final tripsRepository = _FakeTripsRepository();
+    final bookingsRepository = _FakeBookingsRepository();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authControllerProvider.overrideWith(
+            () => _SignedInController(_profile),
+          ),
+          tripsRepositoryProvider.overrideWithValue(tripsRepository),
+          bookingsRepositoryProvider.overrideWithValue(bookingsRepository),
+          geoCityCatalogProvider.overrideWith(
+            (ref) async => _testCityCatalog(),
+          ),
+        ],
+        child: _localizedApp(const MyTripsScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.byKey(const Key('my-trips-list')), findsOneWidget);
+    expect(find.text('Voyageur'), findsOneWidget);
+    expect(bookingsRepository.listAllRequests, [false, true]);
+    expect(tripsRepository.requestedMineFilters, [TripListFilter.upcoming]);
+
+    await tester.tap(find.text('Passés'));
+    await tester.pumpAndSettle();
+
+    expect(bookingsRepository.listAllRequests, [false, true]);
+    expect(tripsRepository.requestedMineFilters, [
+      TripListFilter.upcoming,
+      TripListFilter.past,
+    ]);
+  });
+
+  testWidgets('my trips logs failures and allows retry', (tester) async {
+    var attempts = 0;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authControllerProvider.overrideWith(
+            () => _SignedInController(_profile),
+          ),
+          myTripsProvider(TripListFilter.upcoming).overrideWith((ref) async {
+            attempts++;
+            throw const FormatException('invalid trips response');
+          }),
+          bookingsRepositoryProvider.overrideWithValue(
+            _FakeBookingsRepository(),
+          ),
+        ],
+        child: _localizedApp(const MyTripsScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(attempts, 1);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(
+      find.text('Une erreur est survenue. Vérifiez votre connexion et réessayez.'),
+      findsOneWidget,
+    );
+    expect(find.text('Réessayer'), findsOneWidget);
+
+    await tester.tap(find.text('Réessayer'));
+    await tester.pumpAndSettle();
+
+    expect(attempts, 2);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+  });
+
   testWidgets('date selection is full screen and never enables past dates', (
     tester,
   ) async {
@@ -1748,6 +1823,7 @@ class _TestThemeModeController extends ThemeModeController {
 class _FakeBookingsRepository implements BookingsRepository {
   final List<String> acceptedBookingIds = [];
   final List<BookingRequestDraft> requestedDrafts = [];
+  final List<bool> listAllRequests = [];
   final List<String> pickupBookingIds = [];
   final List<String> refusedAtInspectionIds = [];
   final List<List<String>> markedResponseIds = [];
@@ -1798,16 +1874,21 @@ class _FakeBookingsRepository implements BookingsRepository {
   }
 
   @override
-  Future<BookingPage> list({required bool received, required int page}) async =>
-      BookingPage(
-        bookings: received ? [_booking] : const [],
-        page: 1,
-        totalPages: 1,
-      );
+  Future<BookingPage> list({
+    required bool received,
+    required int page,
+    int limit = 20,
+  }) async => BookingPage(
+    bookings: received ? [_booking] : const [],
+    page: 1,
+    totalPages: 1,
+  );
 
   @override
-  Future<List<Booking>> listAll({required bool received}) async =>
-      received ? [_booking] : const [];
+  Future<List<Booking>> listAll({required bool received}) async {
+    listAllRequests.add(received);
+    return received ? [_booking] : const [];
+  }
 
   @override
   Future<void> markSentResponsesSeen(List<String> bookingIds) async {
@@ -1831,6 +1912,7 @@ class _FakeBookingsRepository implements BookingsRepository {
 
 class _FakeTripsRepository implements TripsRepository {
   final List<TripDraft> createdDrafts = [];
+  final List<TripListFilter> requestedMineFilters = [];
 
   @override
   Future<Trip> cancel(String id) async => _trip;
@@ -1845,11 +1927,13 @@ class _FakeTripsRepository implements TripsRepository {
   Future<Trip> getById(String id) async => _trip;
 
   @override
-  Future<MyTripsPage> findMine(TripListFilter filter) async =>
-      const MyTripsPage(
-        trips: [],
-        summary: MyTripsSummary(estimatedEarningsCents: 0, totalTrips: 0),
-      );
+  Future<MyTripsPage> findMine(TripListFilter filter) async {
+    requestedMineFilters.add(filter);
+    return const MyTripsPage(
+      trips: [],
+      summary: MyTripsSummary(estimatedEarningsCents: 0, totalTrips: 0),
+    );
+  }
 
   @override
   Future<TripSearchPage> search(TripSearchQuery query) async =>

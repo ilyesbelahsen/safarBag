@@ -230,6 +230,7 @@ class _BookingsListTabState extends ConsumerState<_BookingsListTab> {
       _nextPage = 2;
     });
     ref.invalidate(bookingsPageProvider);
+    ref.invalidate(myBookingsProvider);
     ref.invalidate(myTripsProvider);
   }
 

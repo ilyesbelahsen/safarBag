@@ -200,6 +200,7 @@ final tripDetailProvider = FutureProvider.autoDispose.family<Trip, String>(
 final myTripsProvider = FutureProvider.autoDispose
     .family<MyTripsPage, TripListFilter>(
       (ref, filter) => ref.watch(tripsRepositoryProvider).findMine(filter),
+      retry: noAutomaticApiRetry,
     );
 
 final tripsRepositoryProvider = Provider<TripsRepository>(
