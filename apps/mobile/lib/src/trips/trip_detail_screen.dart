@@ -333,9 +333,10 @@ class _TripActionBarState extends ConsumerState<_TripActionBar> {
                 onPressed: () => context.pushNamed(
                   'bookingRequest',
                   pathParameters: {'tripId': widget.trip.id},
-                  queryParameters: widget.initialGrams == null
-                      ? null
-                      : {'grams': '${widget.initialGrams}'},
+                  queryParameters: {
+                    if (widget.initialGrams != null)
+                      'grams': '${widget.initialGrams}',
+                  },
                 ),
                 icon: const Icon(Icons.inventory_2_outlined),
                 label: Text(strings.requestBooking),

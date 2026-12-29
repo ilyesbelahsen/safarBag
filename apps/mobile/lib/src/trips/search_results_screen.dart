@@ -265,7 +265,7 @@ class TripCard extends ConsumerWidget {
         onTap: () => context.pushNamed(
           'tripDetail',
           pathParameters: {'tripId': trip.id},
-          queryParameters: grams == null ? null : {'grams': '$grams'},
+          queryParameters: {if (grams != null) 'grams': '$grams'},
         ),
         child: Padding(
           padding: const EdgeInsets.all(16),

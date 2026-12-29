@@ -478,6 +478,18 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Étape 2 sur 8'), findsOneWidget);
+
+    await _selectCity(tester, 'trip-destination', 'Lyon', 2_996_944);
+    await _continueWizard(tester);
+    expect(find.text('Étape 3 sur 8'), findsOneWidget);
+    await _continueWizard(tester);
+    expect(find.byKey(const Key('trip-time')), findsOneWidget);
+    expect(find.byKey(const Key('trip-capacity')), findsNothing);
+
+    await _chooseTime(tester, 'trip-time');
+    await _chooseTime(tester, 'trip-arrival-time', hour: 13);
+    await _continueWizard(tester);
+    expect(find.byKey(const Key('trip-capacity')), findsOneWidget);
   });
 
   testWidgets('publish wizard remains right-to-left in Arabic', (tester) async {
@@ -1479,6 +1491,8 @@ Future<void> _advancePublishWizardToReview(WidgetTester tester) async {
   expect(find.byKey(const Key('trip-calendar')), findsOneWidget);
   await tester.tap(find.byKey(const Key('confirm-trip-date')));
   await tester.pumpAndSettle();
+  await _chooseTime(tester, 'trip-time');
+  await _chooseTime(tester, 'trip-arrival-time', hour: 13);
   await _continueWizard(tester);
 
   await tester.enterText(find.byKey(const Key('trip-capacity')), '12000');
@@ -1488,6 +1502,30 @@ Future<void> _advancePublishWizardToReview(WidgetTester tester) async {
   await tester.enterText(find.byKey(const Key('trip-price')), '12.50');
   await _continueWizard(tester);
   await _continueWizard(tester);
+}
+
+Future<void> _chooseTime(
+  WidgetTester tester,
+  String key, {
+  int? hour,
+}) async {
+  await tester.tap(find.byKey(Key(key)));
+  await tester.pumpAndSettle();
+  if (hour != null) {
+    final localizations = MaterialLocalizations.of(
+      tester.element(find.byKey(Key(key))),
+    );
+    await tester.tap(find.byTooltip(localizations.inputTimeModeButtonLabel));
+    await tester.pumpAndSettle();
+    final fields = find.byType(TextField);
+    await tester.enterText(fields.at(0), '$hour');
+    await tester.enterText(fields.at(1), '00');
+  }
+  final localizations = MaterialLocalizations.of(
+    tester.element(find.byKey(Key(key))),
+  );
+  await tester.tap(find.text(localizations.okButtonLabel));
+  await tester.pumpAndSettle();
 }
 
 Future<void> _continueWizard(WidgetTester tester) async {

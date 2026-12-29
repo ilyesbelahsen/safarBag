@@ -116,7 +116,7 @@ class _BookingRequestScreenState extends ConsumerState<BookingRequestScreen> {
           .request(
             BookingRequestDraft(
               tripId: widget.tripId,
-              grams,
+              grams: grams,
               items: items,
               recipient: BookingRecipient(
                 name: _recipientNameController.text.trim(),
