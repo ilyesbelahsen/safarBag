@@ -715,8 +715,14 @@ abstract class AppLocalizations {
   /// No description provided for @luggageOptionUnavailable.
   ///
   /// In fr, this message translates to:
-  /// **'Cette option ne peut plus être réservée.'**
+  /// **'Cette option n’est plus disponible.'**
   String get luggageOptionUnavailable;
+
+  /// No description provided for @luggageOptionReserved.
+  ///
+  /// In fr, this message translates to:
+  /// **'Réservée'**
+  String get luggageOptionReserved;
 
   /// No description provided for @bookingQuoteUnavailable.
   ///
@@ -1579,7 +1585,7 @@ abstract class AppLocalizations {
   /// No description provided for @bookingSummary.
   ///
   /// In fr, this message translates to:
-  /// **'{weight} kg · valeur déclarée : {amount}'**
+  /// **'{weight} · valeur déclarée : {amount}'**
   String bookingSummary(String weight, String amount);
 
   /// No description provided for @bookingStatusRequested.

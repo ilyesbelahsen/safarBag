@@ -62,6 +62,17 @@ const BOOKING_INCLUDE = {
       instantBooking: true,
       luggageType: true,
       pricePerKgCents: true,
+      traveler: {
+        select: {
+          id: true,
+          firstName: true,
+          name: true,
+          description: true,
+          identityStatus: true,
+          photoContentType: true,
+          deletedAt: true,
+        },
+      },
     },
   },
   luggageOption: {
@@ -989,6 +1000,24 @@ export class BookingsService {
     };
   }
 
+  private toPublicTraveler(traveler: BookingWithDetails['trip']['traveler']) {
+    const active = traveler.deletedAt === null;
+    const firstName =
+      traveler.firstName?.trim() ||
+      traveler.name?.trim().split(/\s+/)[0] ||
+      null;
+    return {
+      id: traveler.id,
+      firstName: active ? firstName : null,
+      description: active ? traveler.description : null,
+      identityVerified:
+        active && traveler.identityStatus === UserIdentityStatus.VERIFIED,
+      profilePhotoAvailable: active && traveler.photoContentType !== null,
+      rating: null,
+      reviewCount: 0,
+    };
+  }
+
   private assertParticipant(
     booking: Pick<BookingWithDetails, 'senderId'> & {
       trip: Pick<BookingWithDetails['trip'], 'travelerId'>;
@@ -1003,11 +1032,11 @@ export class BookingsService {
   }
 
   private toParticipantView(booking: BookingWithDetails) {
-    const { travelerId: _travelerId, ...trip } = booking.trip;
+    const { travelerId: _travelerId, traveler, ...trip } = booking.trip;
     const { deliveryCode, sender, ...participantBooking } = booking;
     return {
       ...participantBooking,
-      trip,
+      trip: { ...trip, traveler: this.toPublicTraveler(traveler) },
       sender: this.toPublicSender(sender),
       delivery: deliveryCode
         ? {

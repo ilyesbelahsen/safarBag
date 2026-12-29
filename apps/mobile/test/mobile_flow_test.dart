@@ -14,6 +14,7 @@ import 'package:safarbag_mobile/src/auth/user_profile.dart';
 import 'package:safarbag_mobile/src/core/providers.dart';
 import 'package:safarbag_mobile/src/core/token_store.dart';
 import 'package:safarbag_mobile/src/bookings/booking.dart';
+import 'package:safarbag_mobile/src/bookings/booking_luggage_display.dart';
 import 'package:safarbag_mobile/src/bookings/booking_request_screen.dart';
 import 'package:safarbag_mobile/src/bookings/bookings_repository.dart';
 import 'package:safarbag_mobile/src/messages/messages_repository.dart';
@@ -26,6 +27,7 @@ import 'package:safarbag_mobile/src/trips/geo_city_catalog.dart';
 import 'package:safarbag_mobile/src/trips/home_screen.dart';
 import 'package:safarbag_mobile/src/trips/my_trips_screen.dart';
 import 'package:safarbag_mobile/src/trips/publish_trip_screen.dart';
+import 'package:safarbag_mobile/src/trips/public_traveler_summary.dart';
 import 'package:safarbag_mobile/src/trips/search_results_screen.dart';
 import 'package:safarbag_mobile/src/trips/trip_detail_screen.dart';
 import 'package:safarbag_mobile/src/trips/trip_date_picker_screen.dart';
@@ -34,6 +36,72 @@ import 'package:safarbag_mobile/src/trips/trip.dart';
 import 'package:safarbag_mobile/src/trips/trips_repository.dart';
 
 void main() {
+  testWidgets('public traveler summary opens the full profile', (tester) async {
+    final router = GoRouter(
+      initialLocation: '/summary',
+      routes: [
+        GoRoute(
+          path: '/summary',
+          builder: (context, state) => Scaffold(
+            body: PublicTravelerSummary(traveler: _booking.trip.traveler!),
+          ),
+        ),
+        GoRoute(
+          path: '/travelers/:travelerId',
+          builder: (context, state) => Scaffold(
+            body: Text('full-profile-${state.pathParameters['travelerId']}'),
+          ),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(_localizedRouter(router));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const Key('public-traveler-summary-traveler-1')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('full-profile-traveler-1'), findsOneWidget);
+  });
+
+  test('full-bag bookings display their option instead of zero kilograms', () {
+    final booking = Booking(
+      id: 'full-booking',
+      tripId: 'trip-1',
+      grams: 0,
+      declaredValueCents: 0,
+      status: 'REQUESTED',
+      expiresAt: null,
+      createdAt: DateTime.utc(2029),
+      items: const [],
+      luggageLines: const [
+        BookingLuggageLine(
+          luggageOptionId: 'hold-option',
+          luggageType: 'HOLD',
+          pricingMode: 'FULL',
+          grams: null,
+          transportAmountCents: 2_000,
+          serviceFeeCents: 300,
+          totalAmountCents: 2_300,
+          items: [],
+        ),
+      ],
+      recipient: null,
+      trip: _booking.trip,
+    );
+
+    expect(
+      bookingLuggageSummary(
+        booking,
+        lookupAppLocalizations(const Locale('fr')),
+        'fr',
+      ),
+      'Soute : Complet',
+    );
+  });
+
   testWidgets('trip cards show only the API fee-inclusive prices', (
     tester,
   ) async {
@@ -954,6 +1022,91 @@ void main() {
     expect(repository.acceptedBookingIds, ['booking-1']);
   });
 
+  testWidgets(
+    'traveler sees earnings and each luggage line without repeated trip details',
+    (tester) async {
+      final booking = Booking(
+        id: 'booking-1',
+        tripId: _booking.tripId,
+        grams: 2_500,
+        declaredValueCents: _booking.declaredValueCents,
+        status: 'REQUESTED',
+        expiresAt: _booking.expiresAt,
+        createdAt: _booking.createdAt,
+        items: _booking.items,
+        luggageLines: const [
+          BookingLuggageLine(
+            luggageOptionId: 'hold-option',
+            luggageType: 'HOLD',
+            pricingMode: 'FULL',
+            grams: null,
+            transportAmountCents: 2_000,
+            serviceFeeCents: 300,
+            totalAmountCents: 2_300,
+            items: [],
+          ),
+          BookingLuggageLine(
+            luggageOptionId: 'cabin-option',
+            luggageType: 'CABIN',
+            pricingMode: 'PER_KILO',
+            grams: 2_500,
+            transportAmountCents: 1_000,
+            serviceFeeCents: 150,
+            totalAmountCents: 1_150,
+            items: [],
+          ),
+        ],
+        recipient: _booking.recipient,
+        trip: _booking.trip,
+        transportAmountCents: 3_000,
+        serviceFeeCents: 450,
+        totalAmountCents: 3_450,
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            authControllerProvider.overrideWith(
+              () => _SignedInController(_profile),
+            ),
+            geoCityCatalogProvider.overrideWith(
+              (ref) async => _testCityCatalog(),
+            ),
+          ],
+          child: _localizedApp(
+            Scaffold(
+              body: BookingCard(
+                booking: booking,
+                received: true,
+                showTripContext: false,
+                currentUserVerified: true,
+                actionPending: false,
+                onAction: (_) {},
+                onConfirmDelivery: (String _) {},
+                onOpenDispute: (String _) {},
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        tester
+            .widget<Text>(
+              find.byKey(const Key('booking-traveler-payout-booking-1')),
+            )
+            .data,
+        contains('30,00'),
+      );
+      expect(find.textContaining('30,00'), findsOneWidget);
+      expect(find.text('Soute : Complet'), findsOneWidget);
+      expect(find.text('Cabine : 2,5 kg'), findsOneWidget);
+      expect(find.textContaining('Paris'), findsNothing);
+      expect(find.textContaining('Total, frais compris'), findsNothing);
+    },
+  );
+
   testWidgets('traveler confirms pickup only after inspecting the parcel', (
     tester,
   ) async {
@@ -1002,6 +1155,7 @@ void main() {
   testWidgets(
     'traveler enters delivery code and either participant can dispute',
     (tester) async {
+      _setTallViewport(tester);
       final repository = _FakeBookingsRepository();
       final pickedUp = _bookingWithStatus(
         'PICKED_UP',
@@ -1046,6 +1200,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(repository.confirmedDeliveries, [('booking-1', '123456')]);
 
+      await tester.ensureVisible(
+        find.byKey(const Key('open-dispute-booking-1')),
+      );
       await tester.tap(find.byKey(const Key('open-dispute-booking-1')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('submit-dispute-booking-1')));
@@ -1215,7 +1372,7 @@ void main() {
               (ref) async => MyJourneysPage(
                 trips: [_trip],
                 sentBookings: const [],
-                receivedBookings: const [],
+                receivedBookings: [_booking],
                 summary: summary,
               ),
             ),
@@ -1251,6 +1408,11 @@ void main() {
       expect(find.text('Trajets au total'), findsOneWidget);
       expect(find.text('Paris, France → Lyon, France'), findsOneWidget);
       expect(find.text('Voyageur'), findsOneWidget);
+      expect(find.byKey(const Key('journey-more-trip-1')), findsOneWidget);
+      expect(
+        find.byKey(const Key('booking-journey-more-booking-1')),
+        findsNothing,
+      );
       expect(find.text('Envoyées'), findsNothing);
       expect(find.text('Reçues'), findsNothing);
 
@@ -1260,6 +1422,45 @@ void main() {
       expect(find.text('Rechercher votre prochain trajet'), findsOneWidget);
     },
   );
+
+  testWidgets('sent journey cards show the traveler profile link', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authControllerProvider.overrideWith(
+            () => _SignedInController(_profile),
+          ),
+          myJourneysProvider(TripListFilter.upcoming).overrideWith(
+            (ref) async => MyJourneysPage(
+              trips: const [],
+              sentBookings: [_booking],
+              receivedBookings: const [],
+              summary: const MyTripsSummary(
+                estimatedEarningsCents: 0,
+                totalTrips: 0,
+              ),
+            ),
+          ),
+          geoCityCatalogProvider.overrideWith(
+            (ref) async => _testCityCatalog(),
+          ),
+          bookingsRepositoryProvider.overrideWithValue(
+            _FakeBookingsRepository(),
+          ),
+        ],
+        child: _localizedApp(const MyTripsScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Samir'), findsOneWidget);
+    expect(
+      find.byKey(const Key('public-traveler-summary-traveler-1')),
+      findsOneWidget,
+    );
+  });
 
   testWidgets('my trips finishes loading from its repository dependencies', (
     tester,
@@ -1285,7 +1486,7 @@ void main() {
 
     expect(find.byType(CircularProgressIndicator), findsNothing);
     expect(find.byKey(const Key('my-trips-list')), findsOneWidget);
-    expect(find.text('Voyageur'), findsOneWidget);
+    expect(find.text('Voyageur'), findsNothing);
     expect(bookingsRepository.listAllRequests, [false, true]);
     expect(tripsRepository.requestedMineFilters, [TripListFilter.upcoming]);
 
@@ -1766,6 +1967,14 @@ final _booking = Booking(
     departureAt: DateTime.utc(2030, 1, 1),
     luggageType: 'HOLD',
     pricePerKgCents: 1_000,
+    traveler: const PublicTraveler(
+      id: 'traveler-1',
+      firstName: 'Samir',
+      description: 'Voyageur fiable.',
+      identityVerified: true,
+      profilePhotoAvailable: false,
+      reviewCount: 0,
+    ),
   ),
 );
 

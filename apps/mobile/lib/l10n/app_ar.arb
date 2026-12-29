@@ -193,7 +193,8 @@
   "fullBagPrice": "سعر الأمتعة كاملة",
   "bookingLuggageOption": "اختر خيار الأمتعة",
   "reserveBooking": "احجز",
-  "luggageOptionUnavailable": "لم يعد هذا الخيار متاحًا للحجز.",
+  "luggageOptionUnavailable": "هذا الخيار لم يعد متاحًا.",
+  "luggageOptionReserved": "محجوزة",
   "bookingQuoteUnavailable": "تعذر حساب السعر. تحقق من اتصالك وحاول مجددًا.",
   "fromPrice": "ابتداءً من {price}",
   "@fromPrice": {
@@ -391,7 +392,7 @@
   "bookingRequestSent": "تم إرسال الطلب وينتظر موافقة المسافر.",
   "bookingRequestFailed": "تعذر إرسال الطلب. تحقق من البيانات وحاول مرة أخرى.",
   "bookingStatus": "الحالة",
-  "bookingSummary": "{weight} كغ · القيمة المعلنة: {amount}",
+  "bookingSummary": "{weight} · القيمة المعلنة: {amount}",
   "@bookingSummary": {
     "placeholders": {
       "weight": {

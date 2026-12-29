@@ -356,8 +356,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get reserveBooking => 'Réserver';
 
   @override
-  String get luggageOptionUnavailable =>
-      'Cette option ne peut plus être réservée.';
+  String get luggageOptionUnavailable => 'Cette option n’est plus disponible.';
+
+  @override
+  String get luggageOptionReserved => 'Réservée';
 
   @override
   String get bookingQuoteUnavailable =>
@@ -843,7 +845,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String bookingSummary(String weight, String amount) {
-    return '$weight kg · valeur déclarée : $amount';
+    return '$weight · valeur déclarée : $amount';
   }
 
   @override

@@ -193,7 +193,8 @@
   "fullBagPrice": "Prix du bagage entier",
   "bookingLuggageOption": "Choisissez une option de bagage",
   "reserveBooking": "Réserver",
-  "luggageOptionUnavailable": "Cette option ne peut plus être réservée.",
+  "luggageOptionUnavailable": "Cette option n’est plus disponible.",
+  "luggageOptionReserved": "Réservée",
   "bookingQuoteUnavailable": "Impossible de calculer le prix. Vérifiez votre connexion et réessayez.",
   "fromPrice": "Dès {price}",
   "@fromPrice": {
@@ -391,7 +392,7 @@
   "bookingRequestSent": "Demande envoyée, en attente d’acceptation.",
   "bookingRequestFailed": "Impossible d’envoyer la demande. Vérifiez les informations et réessayez.",
   "bookingStatus": "Statut",
-  "bookingSummary": "{weight} kg · valeur déclarée : {amount}",
+  "bookingSummary": "{weight} · valeur déclarée : {amount}",
   "@bookingSummary": {
     "placeholders": {
       "weight": {

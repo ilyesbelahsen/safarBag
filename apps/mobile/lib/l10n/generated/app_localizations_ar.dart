@@ -352,7 +352,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get reserveBooking => 'احجز';
 
   @override
-  String get luggageOptionUnavailable => 'لم يعد هذا الخيار متاحًا للحجز.';
+  String get luggageOptionUnavailable => 'هذا الخيار لم يعد متاحًا.';
+
+  @override
+  String get luggageOptionReserved => 'محجوزة';
 
   @override
   String get bookingQuoteUnavailable =>
@@ -820,7 +823,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String bookingSummary(String weight, String amount) {
-    return '$weight كغ · القيمة المعلنة: $amount';
+    return '$weight · القيمة المعلنة: $amount';
   }
 
   @override

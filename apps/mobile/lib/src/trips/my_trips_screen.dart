@@ -8,9 +8,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/generated/app_localizations.dart';
 import '../bookings/booking.dart';
+import '../bookings/booking_luggage_display.dart';
 import '../bookings/bookings_repository.dart';
 import '../core/api_failure.dart';
 import 'geo_city_catalog.dart';
+import 'public_traveler_summary.dart';
 import 'trip.dart';
 import 'trips_repository.dart';
 
@@ -280,18 +282,9 @@ class _MyTripsScreenState extends ConsumerState<MyTripsScreen> {
                       ),
                       const SizedBox(height: 12),
                     ],
-                    for (final booking in page.receivedBookings) ...[
-                      _BookingJourneyCard(
-                        booking: booking,
-                        received: true,
-                        onChanged: _refresh,
-                      ),
-                      const SizedBox(height: 12),
-                    ],
                     for (final booking in page.sentBookings) ...[
                       _BookingJourneyCard(
                         booking: booking,
-                        received: false,
                         onChanged: _refresh,
                       ),
                       const SizedBox(height: 12),
@@ -410,7 +403,7 @@ class _MyTripCard extends ConsumerWidget {
               .map((option) {
                 final capacity = option.pricingMode == 'FULL'
                     ? option.isBooked
-                          ? strings.luggageOptionUnavailable
+                          ? strings.luggageOptionReserved
                           : strings.maxWeightSummary(weight(option.maxGrams))
                     : strings.remainingWeightSummary(
                         weight(option.remainingGrams),
@@ -475,14 +468,9 @@ class _MyTripCard extends ConsumerWidget {
 }
 
 class _BookingJourneyCard extends ConsumerWidget {
-  const _BookingJourneyCard({
-    required this.booking,
-    required this.received,
-    required this.onChanged,
-  });
+  const _BookingJourneyCard({required this.booking, required this.onChanged});
 
   final Booking booking;
-  final bool received;
   final VoidCallback onChanged;
 
   @override
@@ -493,10 +481,9 @@ class _BookingJourneyCard extends ConsumerWidget {
     final languageCode = Localizations.localeOf(context).languageCode;
     final date = DateFormat.yMMMd(locale)
         .format(booking.trip.departureAt.toLocal());
-    final price = NumberFormat.currency(
-      locale: locale,
-      symbol: '€',
-    ).format((booking.totalAmountCents ?? 0) / 100);
+    final currency = NumberFormat.currency(locale: locale, symbol: '€');
+    final declaredValue = currency.format(booking.declaredValueCents / 100);
+    final price = currency.format((booking.totalAmountCents ?? 0) / 100);
     final status = switch (booking.status) {
       'REQUESTED' => strings.bookingStatusRequested,
       'ACCEPTED' => strings.bookingStatusAccepted,
@@ -513,7 +500,6 @@ class _BookingJourneyCard extends ConsumerWidget {
       'REFUNDED' => strings.bookingStatusRefunded,
       _ => booking.status,
     };
-    final role = received ? strings.travelerRole : strings.senderRole;
     final origin =
         catalog?.formatCity(
           booking.trip.originCityId,
@@ -535,7 +521,11 @@ class _BookingJourneyCard extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Chip(label: Text(role)),
+            Chip(label: Text(strings.senderRole)),
+            if (booking.trip.traveler case final traveler?) ...[
+              PublicTravelerSummary(traveler: traveler),
+              const SizedBox(height: 8),
+            ],
             Text(
               '$origin → $destination',
               style: Theme.of(context).textTheme.titleMedium,
@@ -544,10 +534,12 @@ class _BookingJourneyCard extends ConsumerWidget {
             Text(strings.tripDate(date)),
             Text(
               strings.bookingSummary(
-                (booking.grams / 1_000).toStringAsFixed(1),
-                price,
+                bookingLuggageSummary(booking, strings, locale),
+                declaredValue,
               ),
             ),
+            if (booking.totalAmountCents != null)
+              Text('${strings.bookingTotalPrice}: $price'),
             Text('${strings.bookingStatus}: $status'),
             Align(
               alignment: AlignmentDirectional.centerEnd,

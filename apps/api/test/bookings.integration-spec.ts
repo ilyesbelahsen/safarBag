@@ -279,6 +279,15 @@ describe('Bookings API (PostgreSQL)', () => {
       trip: {
         originCityId: PARIS_CITY_ID,
         destinationCityId: LYON_CITY_ID,
+        traveler: {
+          id: users.traveler.id,
+          firstName: null,
+          description: null,
+          identityVerified: true,
+          profilePhotoAvailable: false,
+          rating: null,
+          reviewCount: 0,
+        },
       },
       parcelItems: [
         {
@@ -292,6 +301,8 @@ describe('Bookings API (PostgreSQL)', () => {
         email: 'alex@example.com',
       },
     });
+    expect(response.body.trip.traveler).not.toHaveProperty('email');
+    expect(response.body.trip.traveler).not.toHaveProperty('name');
     expect(new Date(response.body.expiresAt).getTime()).toBeGreaterThanOrEqual(
       Date.now() + 23 * 60 * 60 * 1_000,
     );

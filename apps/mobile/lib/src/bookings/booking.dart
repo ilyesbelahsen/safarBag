@@ -267,6 +267,7 @@ class BookingTrip {
     required this.luggageType,
     required this.pricePerKgCents,
     this.instantBooking = false,
+    this.traveler,
   });
 
   final String originCity;
@@ -277,6 +278,7 @@ class BookingTrip {
   final String luggageType;
   final int pricePerKgCents;
   final bool instantBooking;
+  final PublicTraveler? traveler;
 
   factory BookingTrip.fromJson(Map<String, dynamic> json) {
     final originCity = json['originCity'];
@@ -287,6 +289,7 @@ class BookingTrip {
     final luggageType = json['luggageType'];
     final pricePerKgCents = json['pricePerKgCents'];
     final instantBooking = json['instantBooking'];
+    final traveler = json['traveler'];
     if (originCity is! String ||
         destinationCity is! String ||
         (originCityId != null && originCityId is! int) ||
@@ -294,7 +297,8 @@ class BookingTrip {
         departureAt is! String ||
         luggageType is! String ||
         pricePerKgCents is! int ||
-        (instantBooking != null && instantBooking is! bool)) {
+        (instantBooking != null && instantBooking is! bool) ||
+        (traveler != null && traveler is! Map<String, dynamic>)) {
       throw const FormatException('The server returned invalid trip details.');
     }
     return BookingTrip(
@@ -306,6 +310,9 @@ class BookingTrip {
       luggageType: luggageType,
       pricePerKgCents: pricePerKgCents,
       instantBooking: instantBooking as bool? ?? false,
+      traveler: traveler == null
+          ? null
+          : PublicTraveler.fromJson(traveler as Map<String, dynamic>),
     );
   }
 }

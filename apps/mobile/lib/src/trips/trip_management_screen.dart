@@ -536,6 +536,7 @@ class _TravelerTripPage extends ConsumerWidget {
                 received: true,
                 roleLabel: strings.travelerRole,
                 showNewRequest: booking.status == 'REQUESTED',
+                showTripContext: false,
                 currentUserVerified:
                     ref.watch(authControllerProvider).value?.identityStatus ==
                     'VERIFIED',
@@ -569,7 +570,7 @@ class _TravelerTripPage extends ConsumerWidget {
           .format((option.maxGrams ?? 0) / 1_000);
       final price = currency.format((option.pricePerBagCents ?? 0) / 100);
       return '${strings.completeLabel} · ${strings.maxWeightSummary(max)} · $price · '
-          '${option.isBooked ? strings.luggageOptionUnavailable : strings.luggageOptionAvailable}';
+          '${option.isBooked ? strings.luggageOptionReserved : strings.luggageOptionAvailable}';
     }
     final remaining = NumberFormat.decimalPattern(locale)
         .format((option.remainingGrams ?? 0) / 1_000);
