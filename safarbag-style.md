@@ -22,9 +22,9 @@ Remplace **entièrement** le style actuel de `apps/mobile` par celui décrit ici
 | `navigation` | `#303030` | Barre inférieure |
 | `navigationActive` | `#171819` | Fond de l'onglet actif |
 | `input` | `#202326` | Champs de saisie |
-| `accent` | `#5F9EF8` | Liens, onglet actif, contours d'avatar |
-| `action` | `#0071EB` | Boutons pleins |
-| `selection` | `#396DBF` | Sélection, badge secondaire |
+| `accent` | `#A78BFA` | Liens, onglet actif, contours d'avatar |
+| `action` | `#6D4AE0` | Boutons pleins, texte blanc |
+| `selection` | `#54409E` | Sélection, badge secondaire |
 | `onAction` | `#FFFFFF` | Texte sur bouton plein |
 | `textPrimary` | `#F3F5FA` | Titres, contenu |
 | `textSecondary` | `#BFC8D8` | Descriptions |

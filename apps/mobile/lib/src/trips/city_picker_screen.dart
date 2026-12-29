@@ -5,6 +5,9 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/generated/app_localizations.dart';
+import '../common/app_icons.dart';
+import '../common/app_state_view.dart';
+import '../theme/spacing.dart';
 import 'geo_city_catalog.dart';
 
 class CityPickerScreen extends ConsumerStatefulWidget {
@@ -63,28 +66,37 @@ class _CityPickerScreenState extends ConsumerState<CityPickerScreen> {
                   child: const CircularProgressIndicator(),
                 ),
               ),
-              error: (_, _) => Center(
-                child: TextButton(
+              error: (_, _) => AppStateView(
+                icon: AppIcons.error,
+                message: strings.genericError,
+                action: TextButton(
                   onPressed: () => ref.invalidate(geoCityCatalogProvider),
                   child: Text(strings.retry),
                 ),
               ),
               data: (catalog) {
                 if (_query.trim().isEmpty) {
-                  return Center(child: Text(strings.citySearchPrompt));
+                  return AppStateView(
+                    icon: AppIcons.search,
+                    message: strings.citySearchPrompt,
+                  );
                 }
                 final cities = catalog.search(_query);
                 if (cities.isEmpty) {
-                  return Center(child: Text(strings.citySearchNoResults));
+                  return AppStateView(
+                    icon: AppIcons.locationOff,
+                    message: strings.citySearchNoResults,
+                  );
                 }
                 return ListView.builder(
                   key: const Key('city-suggestions'),
+                  padding: const EdgeInsets.only(top: AppSpacing.sm),
                   itemCount: cities.length,
                   itemBuilder: (context, index) {
                     final city = cities[index];
                     return ListTile(
                       key: Key('city-option-${city.id}'),
-                      leading: const Icon(Icons.location_city_outlined),
+                      leading: const Icon(AppIcons.location),
                       title: Text(city.displayName(languageCode)),
                       onTap: () => context.pop(city),
                     );
@@ -138,7 +150,7 @@ class CitySelectorField extends StatelessWidget {
       validator: (value) => value == null ? strings.requiredField : null,
       builder: (field) => InkWell(
         key: fieldKey,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadii.medium),
         onTap: () async {
           final selected = await context.push<GeoCity>('/city-picker');
           if (selected == null || !context.mounted || !field.mounted) return;
@@ -151,7 +163,7 @@ class CitySelectorField extends StatelessWidget {
             labelText: label,
             errorText: field.errorText,
             prefixIcon: Icon(icon),
-            suffixIcon: const Icon(Icons.arrow_forward_ios, size: 16),
+            suffixIcon: Icon(AppIcons.forward(context)),
           ),
           child: field.value == null
               ? const SizedBox.shrink()

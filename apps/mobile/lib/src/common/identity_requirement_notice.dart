@@ -2,6 +2,9 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/generated/app_localizations.dart';
+import 'app_icons.dart';
+import '../theme/colors.dart';
+import '../theme/spacing.dart';
 
 class IdentityRequirementNotice extends StatelessWidget {
   const IdentityRequirementNotice({required this.message, super.key});
@@ -12,16 +15,16 @@ class IdentityRequirementNotice extends StatelessWidget {
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context);
     return Card(
-      color: const Color(0xFFFFF0E9),
+      color: AppColors.elevated,
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpacing.lg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                const Icon(Icons.verified_user_outlined),
-                const SizedBox(width: 8),
+                const Icon(AppIcons.verified, color: AppColors.warning),
+                const SizedBox(width: AppSpacing.sm),
                 Expanded(
                   child: Text(
                     strings.identityRequiredTitle,
@@ -30,7 +33,7 @@ class IdentityRequirementNotice extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.sm),
             Text(message),
             Align(
               alignment: AlignmentDirectional.centerEnd,

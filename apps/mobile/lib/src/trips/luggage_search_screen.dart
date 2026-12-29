@@ -129,6 +129,7 @@ class _LuggageSearchScreenState extends State<LuggageSearchScreen> {
                       DropdownButtonFormField<String>(
                         key: Key('luggage-mode-$type'),
                         initialValue: _modes[type],
+                        isExpanded: true,
                         decoration: InputDecoration(
                           labelText: strings.searchWhatToSend,
                         ),

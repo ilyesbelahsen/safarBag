@@ -6,6 +6,10 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/generated/app_localizations.dart';
+import '../common/app_avatar.dart';
+import '../common/app_icons.dart';
+import '../common/app_state_view.dart';
+import '../theme/spacing.dart';
 import 'messages_repository.dart';
 
 class MessagesScreen extends ConsumerStatefulWidget {
@@ -101,14 +105,9 @@ class _MessagesScreenState extends ConsumerState<MessagesScreen> {
             ..._additionalConversations,
           ];
           if (conversations.isEmpty) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Text(
-                  strings.noConversations,
-                  textAlign: TextAlign.center,
-                ),
-              ),
+            return AppStateView(
+              icon: AppIcons.messages,
+              message: strings.noConversations,
             );
           }
           final hasMore = _nextPage <= page.totalPages;
@@ -149,6 +148,10 @@ class _MessagesScreenState extends ConsumerState<MessagesScreen> {
                 return Card(
                   child: ListTile(
                     key: Key('conversation-${conversation.conversationId}'),
+                    leading: const AppAvatar(
+                      radius: AppSpacing.avatarStandardRadius,
+                      fallbackIcon: AppIcons.messages,
+                    ),
                     title: Text(
                       '${conversation.originCity} → ${conversation.destinationCity}',
                     ),

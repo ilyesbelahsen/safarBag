@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../auth/user_profile.dart';
+import '../common/app_avatar.dart';
 import 'profile_repository.dart';
 
 class ProfileAvatar extends ConsumerWidget {
@@ -16,17 +17,11 @@ class ProfileAvatar extends ConsumerWidget {
         ? ref.watch(profilePhotoProvider(user.id))
         : null;
     final image = photo?.value;
-    return CircleAvatar(
+    return AppAvatar(
       radius: radius,
-      backgroundColor: const Color(0xFFFFE2D8),
-      backgroundImage: image == null ? null : MemoryImage(image),
-      child: image == null
-          ? Text(
-              (user.name?.isNotEmpty == true ? user.name![0] : user.email[0])
-                  .toUpperCase(),
-              style: Theme.of(context).textTheme.headlineMedium,
-            )
-          : null,
+      image: image == null ? null : MemoryImage(image),
+      initial: user.name?.isNotEmpty == true ? user.name![0] : user.email[0],
+      verified: user.identityStatus == 'VERIFIED',
     );
   }
 }

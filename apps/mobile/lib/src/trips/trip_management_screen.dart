@@ -4,14 +4,20 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/generated/app_localizations.dart';
+import '../common/app_icons.dart';
 import '../auth/auth_controller.dart';
+import '../common/app_badge.dart';
+import '../common/app_route_summary.dart';
+import '../common/app_state_view.dart';
 import '../bookings/booking.dart';
 import '../bookings/bookings_repository.dart';
 import '../bookings/my_bookings_screen.dart' show BookingCard;
 import '../core/api_failure.dart';
+import '../theme/colors.dart';
 import 'geo_city_catalog.dart';
 import 'trip.dart';
 import 'trips_repository.dart';
+import '../theme/spacing.dart';
 
 class TripManagementScreen extends ConsumerStatefulWidget {
   const TripManagementScreen({required this.tripId, this.bookingId, super.key});
@@ -427,30 +433,36 @@ class _TravelerTripPage extends ConsumerWidget {
     return Scaffold(
       bottomNavigationBar: SafeArea(
         top: false,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                  key: const Key('edit-trip'),
-                  onPressed: trip.status == 'PUBLISHED' ? onEdit : null,
-                  child: Text(strings.editTrip),
+        child: DecoratedBox(
+          decoration: const BoxDecoration(
+            color: AppColors.background,
+            boxShadow: [AppShadows.floating],
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            child: Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    key: const Key('edit-trip'),
+                    onPressed: trip.status == 'PUBLISHED' ? onEdit : null,
+                    child: Text(strings.editTrip),
+                  ),
                 ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: FilledButton(
-                  key: const Key('cancel-trip'),
-                  onPressed: !canCancel || cancellationPending
-                      ? null
-                      : onCancel,
-                  child: cancellationPending
-                      ? const CircularProgressIndicator()
-                      : Text(strings.cancelTrip),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: FilledButton(
+                    key: const Key('cancel-trip'),
+                    onPressed: !canCancel || cancellationPending
+                        ? null
+                        : onCancel,
+                    child: cancellationPending
+                        ? const CircularProgressIndicator()
+                        : Text(strings.cancelTrip),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -469,21 +481,23 @@ class _TravelerTripPage extends ConsumerWidget {
                         ? strings.notSpecified
                         : dateFormat.format(trip.departureLocalAt!),
                   ),
-                  _TripInfoRow(
-                    label: strings.origin,
-                    value:
-                        '$origin · ${_time(trip.departureLocalAt, timeFormat, strings)}',
-                  ),
-                  _TripInfoRow(
-                    label: strings.destination,
-                    value:
-                        '$destination · ${_time(trip.arrivalLocalAt, timeFormat, strings)}',
+                  AppRouteSummary(
+                    departureTime: _time(
+                      trip.departureLocalAt,
+                      timeFormat,
+                      strings,
+                    ),
+                    origin: origin,
+                    arrivalTime: trip.arrivalLocalAt == null
+                        ? null
+                        : _time(trip.arrivalLocalAt, timeFormat, strings),
+                    destination: destination,
                   ),
                   _TripInfoRow(
                     label: strings.flightNumberLabel,
                     value: trip.flightNumber ?? strings.notSpecified,
                   ),
-                  _TripInfoRow(label: strings.tripStatus, value: status),
+                  AppBadge(label: Text('${strings.tripStatus}: $status')),
                   _TripInfoRow(
                     label: strings.instantBooking,
                     value: trip.instantBooking
@@ -621,14 +635,10 @@ class _ManagementError extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context);
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(strings.genericError),
-          TextButton(onPressed: onRetry, child: Text(strings.retry)),
-        ],
-      ),
+    return AppStateView(
+      icon: AppIcons.error,
+      message: strings.genericError,
+      action: TextButton(onPressed: onRetry, child: Text(strings.retry)),
     );
   }
 }
