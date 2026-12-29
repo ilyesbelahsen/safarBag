@@ -9,9 +9,9 @@ abstract final class AppColors {
   static const navigation = Color(0xFF303030);
   static const navigationActive = Color(0xFF171819);
   static const input = Color(0xFF202326);
-  static const accent = Color(0xFF5F9EF8);
-  static const action = Color(0xFF0071EB);
-  static const selection = Color(0xFF396DBF);
+  static const accent = Color(0xFFA78BFA);
+  static const action = Color(0xFF6D4AE0);
+  static const selection = Color(0xFF54409E);
   static const onAction = Color(0xFFFFFFFF);
   static const textPrimary = Color(0xFFF3F5FA);
   static const textSecondary = Color(0xFFBFC8D8);
