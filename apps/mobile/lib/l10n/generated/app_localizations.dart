@@ -569,19 +569,6 @@ abstract class AppLocalizations {
   /// **'Trajets disponibles'**
   String get searchResults;
 
-  String searchSummary(
-    String origin,
-    String destination,
-    String date,
-    String weight,
-  );
-
-  String tripCountFound(String count);
-
-  String get today;
-
-  String get tomorrow;
-
   /// No description provided for @noTrips.
   ///
   /// In fr, this message translates to:
@@ -599,6 +586,35 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Départ le {date}'**
   String tripDate(String date);
+
+  /// No description provided for @searchSummary.
+  ///
+  /// In fr, this message translates to:
+  /// **'{origin} → {destination} · {date} · {weight}'**
+  String searchSummary(
+    String origin,
+    String destination,
+    String date,
+    String weight,
+  );
+
+  /// No description provided for @tripCountFound.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count} trajets trouvés'**
+  String tripCountFound(String count);
+
+  /// No description provided for @today.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aujourd’hui'**
+  String get today;
+
+  /// No description provided for @tomorrow.
+  ///
+  /// In fr, this message translates to:
+  /// **'Demain'**
+  String get tomorrow;
 
   /// No description provided for @remainingCapacity.
   ///
@@ -630,28 +646,82 @@ abstract class AppLocalizations {
   /// **'Détail du trajet'**
   String get tripDetails;
 
+  /// No description provided for @notSpecified.
+  ///
+  /// In fr, this message translates to:
+  /// **'Non précisée'**
   String get notSpecified;
 
+  /// No description provided for @arrivalDate.
+  ///
+  /// In fr, this message translates to:
+  /// **'Date d’arrivée'**
   String get arrivalDate;
 
-  String get arrivalTimeOptional;
+  /// No description provided for @arrivalTime.
+  ///
+  /// In fr, this message translates to:
+  /// **'Heure d’arrivée'**
+  String get arrivalTime;
 
+  /// No description provided for @arrivalDateBeforeDeparture.
+  ///
+  /// In fr, this message translates to:
+  /// **'La date d’arrivée ne peut pas précéder celle du départ.'**
   String get arrivalDateBeforeDeparture;
 
+  /// No description provided for @tripTimesRequired.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sélectionnez une heure de départ et une heure d’arrivée.'**
+  String get tripTimesRequired;
+
+  /// No description provided for @contactTraveler.
+  ///
+  /// In fr, this message translates to:
+  /// **'Contacter'**
   String get contactTraveler;
 
+  /// No description provided for @cannotContactYourself.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous ne pouvez pas vous contacter vous-même.'**
   String get cannotContactYourself;
 
+  /// No description provided for @contactUnavailable.
+  ///
+  /// In fr, this message translates to:
+  /// **'Contact indisponible. Le trajet n’est plus accessible ou un blocage empêche cet échange.'**
   String get contactUnavailable;
 
+  /// No description provided for @publicTravelerProfile.
+  ///
+  /// In fr, this message translates to:
+  /// **'Profil du voyageur'**
   String get publicTravelerProfile;
 
+  /// No description provided for @travelerNameUnavailable.
+  ///
+  /// In fr, this message translates to:
+  /// **'Voyageur'**
   String get travelerNameUnavailable;
 
+  /// No description provided for @newTraveler.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouveau'**
   String get newTraveler;
 
+  /// No description provided for @travelerRating.
+  ///
+  /// In fr, this message translates to:
+  /// **'{rating} / 5 ({count} avis)'**
   String travelerRating(String rating, String count);
 
+  /// No description provided for @reviewCount.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count} avis'**
   String reviewCount(String count);
 
   /// No description provided for @origin.
@@ -804,6 +874,24 @@ abstract class AppLocalizations {
   /// **'Demandes'**
   String get myBookings;
 
+  /// No description provided for @travelerRole.
+  ///
+  /// In fr, this message translates to:
+  /// **'Voyageur'**
+  String get travelerRole;
+
+  /// No description provided for @senderRole.
+  ///
+  /// In fr, this message translates to:
+  /// **'Expéditeur'**
+  String get senderRole;
+
+  /// No description provided for @newBookingRequest.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouvelle demande'**
+  String get newBookingRequest;
+
   /// No description provided for @tripListTab.
   ///
   /// In fr, this message translates to:
@@ -954,6 +1042,30 @@ abstract class AppLocalizations {
   /// **'Récapitulatif du trajet'**
   String get publishWizardReview;
 
+  /// No description provided for @instantBooking.
+  ///
+  /// In fr, this message translates to:
+  /// **'Réservation instantanée'**
+  String get instantBooking;
+
+  /// No description provided for @instantBookingDescription.
+  ///
+  /// In fr, this message translates to:
+  /// **'La réservation est confirmée immédiatement et les kilos sont décomptés dès la validation.'**
+  String get instantBookingDescription;
+
+  /// No description provided for @enabled.
+  ///
+  /// In fr, this message translates to:
+  /// **'Activée'**
+  String get enabled;
+
+  /// No description provided for @disabled.
+  ///
+  /// In fr, this message translates to:
+  /// **'Désactivée'**
+  String get disabled;
+
   /// No description provided for @publishWizardEditHint.
   ///
   /// In fr, this message translates to:
@@ -995,6 +1107,12 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Prix par kilo'**
   String get pricePerKgLabel;
+
+  /// No description provided for @travelerPricePerKg.
+  ///
+  /// In fr, this message translates to:
+  /// **'Prix du voyageur par kilo'**
+  String get travelerPricePerKg;
 
   /// No description provided for @invalidPrice.
   ///
@@ -1125,7 +1243,7 @@ abstract class AppLocalizations {
   /// No description provided for @noConversations.
   ///
   /// In fr, this message translates to:
-  /// **'Aucune conversation pour le moment. Elles apparaîtront ici à la suite de vos réservations.'**
+  /// **'Aucune conversation pour le moment. Vous pouvez contacter un voyageur depuis le détail d’un trajet.'**
   String get noConversations;
 
   /// No description provided for @noMessagesYet.
@@ -1230,12 +1348,28 @@ abstract class AppLocalizations {
   /// **'Vous avez déjà signalé cette cible.'**
   String get reportDuplicate;
 
+  /// No description provided for @blockTraveler.
+  ///
+  /// In fr, this message translates to:
+  /// **'Bloquer ce voyageur'**
   String get blockTraveler;
 
+  /// No description provided for @blockTravelerConfirmation.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous ne pourrez plus échanger de messages avec cette personne.'**
   String get blockTravelerConfirmation;
 
+  /// No description provided for @travelerBlocked.
+  ///
+  /// In fr, this message translates to:
+  /// **'Voyageur bloqué. L’envoi de messages est désactivé.'**
   String get travelerBlocked;
 
+  /// No description provided for @conversationBlocked.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette conversation est bloquée. Vous pouvez lire l’historique, mais pas envoyer de message.'**
   String get conversationBlocked;
 
   /// No description provided for @bookingSummaryTitle.
@@ -1244,17 +1378,53 @@ abstract class AppLocalizations {
   /// **'Récapitulatif de la réservation'**
   String get bookingSummaryTitle;
 
+  /// No description provided for @bookingWeight.
+  ///
+  /// In fr, this message translates to:
+  /// **'Poids à transporter'**
+  String get bookingWeight;
+
+  /// No description provided for @modify.
+  ///
+  /// In fr, this message translates to:
+  /// **'Modifier'**
+  String get modify;
+
+  /// No description provided for @forWeight.
+  ///
+  /// In fr, this message translates to:
+  /// **'{amount} pour {weight}'**
+  String forWeight(String amount, String weight);
+
+  /// No description provided for @bookingTransport.
+  ///
+  /// In fr, this message translates to:
+  /// **'Transport'**
+  String get bookingTransport;
+
+  /// No description provided for @bookingServiceFee.
+  ///
+  /// In fr, this message translates to:
+  /// **'Frais SafarBag ({rate} %)'**
+  String bookingServiceFee(String rate);
+
   /// No description provided for @bookingTotalPrice.
   ///
   /// In fr, this message translates to:
-  /// **'Prix estimé'**
+  /// **'Total, frais compris'**
   String get bookingTotalPrice;
 
   /// No description provided for @bookingNoPayment.
   ///
   /// In fr, this message translates to:
-  /// **'Aucun paiement ne sera effectué avec cette demande.'**
+  /// **'Aucun montant débité.'**
   String get bookingNoPayment;
+
+  /// No description provided for @bookingInstantConfirmed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Réservation confirmée. Aucun montant débité.'**
+  String get bookingInstantConfirmed;
 
   /// No description provided for @bookingOptionalMessage.
   ///
@@ -1295,7 +1465,7 @@ abstract class AppLocalizations {
   /// No description provided for @bookingRequestSent.
   ///
   /// In fr, this message translates to:
-  /// **'Demande de réservation envoyée.'**
+  /// **'Demande envoyée, en attente d’acceptation.'**
   String get bookingRequestSent;
 
   /// No description provided for @bookingRequestFailed.
@@ -1333,6 +1503,12 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Refusée'**
   String get bookingStatusRejected;
+
+  /// No description provided for @bookingStatusRefusedAtInspection.
+  ///
+  /// In fr, this message translates to:
+  /// **'Refusée à l’inspection'**
+  String get bookingStatusRefusedAtInspection;
 
   /// No description provided for @bookingStatusExpired.
   ///
@@ -1597,6 +1773,24 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Confirmer la prise en charge'**
   String get confirmPickup;
+
+  /// No description provided for @refuseAtInspection.
+  ///
+  /// In fr, this message translates to:
+  /// **'Refuser à l’inspection'**
+  String get refuseAtInspection;
+
+  /// No description provided for @refusalReason.
+  ///
+  /// In fr, this message translates to:
+  /// **'Motif du refus'**
+  String get refusalReason;
+
+  /// No description provided for @inspectionRefusalSaved.
+  ///
+  /// In fr, this message translates to:
+  /// **'Colis refusé à l’inspection. Les kilos ont été restitués.'**
+  String get inspectionRefusalSaved;
 
   /// No description provided for @confirmPickupAfterInspection.
   ///

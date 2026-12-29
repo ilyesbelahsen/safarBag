@@ -9,6 +9,7 @@ import '../auth/login_prompt.dart';
 import '../common/guest_action_notice.dart';
 import '../common/identity_requirement_notice.dart';
 import '../core/api_failure.dart';
+import '../bookings/booking_price.dart';
 import '../messages/messages_repository.dart';
 import 'geo_city_catalog.dart';
 import 'public_traveler_avatar.dart';
@@ -16,9 +17,10 @@ import 'trip.dart';
 import 'trips_repository.dart';
 
 class TripDetailScreen extends ConsumerWidget {
-  const TripDetailScreen({required this.tripId, super.key});
+  const TripDetailScreen({required this.tripId, this.initialGrams, super.key});
 
   final String tripId;
+  final int? initialGrams;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -38,7 +40,7 @@ class TripDetailScreen extends ConsumerWidget {
       ),
       bottomNavigationBar: loadedTrip == null
           ? null
-          : _TripActionBar(trip: loadedTrip),
+          : _TripActionBar(trip: loadedTrip, initialGrams: initialGrams),
       body: trip.when(
         loading: () => Center(
           child: Semantics(
@@ -52,16 +54,17 @@ class TripDetailScreen extends ConsumerWidget {
               : strings.genericError,
           onRetry: () => ref.invalidate(tripDetailProvider(tripId)),
         ),
-        data: (trip) => _TripDetail(trip: trip),
+        data: (trip) => _TripDetail(trip: trip, grams: initialGrams),
       ),
     );
   }
 }
 
 class _TripDetail extends ConsumerWidget {
-  const _TripDetail({required this.trip});
+  const _TripDetail({required this.trip, this.grams});
 
   final Trip trip;
+  final int? grams;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -78,6 +81,22 @@ class _TripDetail extends ConsumerWidget {
       locale: locale,
       symbol: '€',
     ).format(trip.pricePerKgCents / 100);
+    final priceBreakdown = grams == null ||
+            trip.bookingFeeRateBasisPoints == null
+        ? null
+        : calculateBookingPriceBreakdown(
+            pricePerKgCents: trip.pricePerKgCents,
+            grams: grams!,
+            feeRateBasisPoints: trip.bookingFeeRateBasisPoints!,
+          );
+    final weight = grams == null
+        ? null
+        : '${NumberFormat.decimalPattern(locale).format(grams! / 1_000)} kg';
+    final feeRate = trip.bookingFeeRateBasisPoints == null
+        ? null
+        : NumberFormat.decimalPattern(locale).format(
+            trip.bookingFeeRateBasisPoints! / 100,
+          );
     final traveler = trip.traveler;
     final origin = cityCatalog?.formatCity(
           trip.originCityId,
@@ -112,7 +131,29 @@ class _TripDetail extends ConsumerWidget {
                       '$destination\n${arrivalTime == null ? strings.notSpecified : timeFormat.format(arrivalTime)}',
                 ),
                 _DetailRow(label: strings.available, value: '$capacity kg'),
-                _DetailRow(label: strings.pricePerKgLabel, value: price),
+                _DetailRow(label: strings.travelerPricePerKg, value: '$price / kg'),
+                if (priceBreakdown != null && weight != null) ...[
+                  _DetailRow(
+                    label: strings.bookingTransport,
+                    value:
+                        '$weight × $price / kg = '
+                        '${NumberFormat.currency(locale: locale, symbol: '€').format(priceBreakdown.transportAmountCents / 100)}',
+                  ),
+                  _DetailRow(
+                    label: strings.bookingServiceFee(feeRate!),
+                    value: NumberFormat.currency(
+                      locale: locale,
+                      symbol: '€',
+                    ).format(priceBreakdown.serviceFeeCents / 100),
+                  ),
+                  _DetailRow(
+                    label: strings.bookingTotalPrice,
+                    value: NumberFormat.currency(
+                      locale: locale,
+                      symbol: '€',
+                    ).format(priceBreakdown.totalAmountCents / 100),
+                  ),
+                ],
                 _DetailRow(
                   label: strings.luggageType,
                   value: trip.luggageType == 'CABIN'
@@ -208,9 +249,10 @@ class _TripDetail extends ConsumerWidget {
 }
 
 class _TripActionBar extends ConsumerStatefulWidget {
-  const _TripActionBar({required this.trip});
+  const _TripActionBar({required this.trip, this.initialGrams});
 
   final Trip trip;
+  final int? initialGrams;
 
   @override
   ConsumerState<_TripActionBar> createState() => _TripActionBarState();
@@ -291,6 +333,10 @@ class _TripActionBarState extends ConsumerState<_TripActionBar> {
                 onPressed: () => context.pushNamed(
                   'bookingRequest',
                   pathParameters: {'tripId': widget.trip.id},
+                  queryParameters: {
+                    if (widget.initialGrams != null)
+                      'grams': '${widget.initialGrams}',
+                  },
                 ),
                 icon: const Icon(Icons.inventory_2_outlined),
                 label: Text(strings.requestBooking),

@@ -41,6 +41,7 @@ enum LuggageType {
 enum BookingStatus {
   REQUESTED
   ACCEPTED
+  REFUSED_AT_INSPECTION
   PAID
   PICKED_UP
   DELIVERED
@@ -198,6 +199,7 @@ model Trip {
   remainingGrams        Int         @map("remaining_grams")
   luggageType           LuggageType @map("luggage_type")
   pricePerKgCents       Int         @map("price_per_kg_cents")
+  instantBooking        Boolean     @default(false) @map("instant_booking")
   status                TripStatus  @default(DRAFT)
   createdAt             DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt             DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -233,8 +235,13 @@ model Booking {
   conversationId     String               @map("conversation_id") @db.Uuid
   grams              Int
   declaredValueCents Int                  @map("declared_value_cents")
+  transportAmountCents Int?               @map("transport_amount_cents")
+  serviceFeeCents     Int?                 @map("service_fee_cents")
+  totalAmountCents    Int?                 @map("total_amount_cents")
   status             BookingStatus        @default(REQUESTED)
-  expiresAt          DateTime             @map("expires_at") @db.Timestamptz(3)
+  expiresAt          DateTime?            @map("expires_at") @db.Timestamptz(3)
+  senderViewedAt     DateTime?            @map("sender_viewed_at") @db.Timestamptz(3)
+  inspectionRefusalReason String?          @map("inspection_refusal_reason") @db.VarChar(1000)
   createdAt          DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt          DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
   trip               Trip                 @relation(fields: [tripId], references: [id], onDelete: Restrict)
@@ -249,6 +256,7 @@ model Booking {
   @@index([senderId, createdAt])
   @@index([conversationId])
   @@index([status, expiresAt])
+  @@index([senderId, senderViewedAt, status])
   @@map("bookings")
 }
 
@@ -330,6 +338,7 @@ model Message {
 
   @@unique([id, conversationId])
   @@index([conversationId, createdAt, id])
+  @@index([conversationId, readAt, authorId])
   @@index([authorId, createdAt])
   @@map("messages")
 }

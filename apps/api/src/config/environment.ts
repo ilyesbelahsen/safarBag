@@ -28,9 +28,20 @@ export function validateEnvironment(
     );
   }
 
-  const caseRetentionDays = Number(
-    config.PROFILE_CASE_RETENTION_DAYS ?? 365,
+  const bookingFeeRateBasisPoints = Number(
+    config.BOOKING_FEE_RATE_BASIS_POINTS ?? 1_500,
   );
+  if (
+    !Number.isInteger(bookingFeeRateBasisPoints) ||
+    bookingFeeRateBasisPoints < 0 ||
+    bookingFeeRateBasisPoints > 10_000
+  ) {
+    throw new Error(
+      'BOOKING_FEE_RATE_BASIS_POINTS must be an integer between 0 and 10000.',
+    );
+  }
+
+  const caseRetentionDays = Number(config.PROFILE_CASE_RETENTION_DAYS ?? 365);
   if (
     !Number.isInteger(caseRetentionDays) ||
     caseRetentionDays < 1 ||

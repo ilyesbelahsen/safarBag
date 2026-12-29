@@ -6,6 +6,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import {
   BookingStatus,
   Prisma,
@@ -14,12 +15,10 @@ import {
 } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateTripDto } from './dto/create-trip.dto.js';
-import {
-  localDateTimeInTimeZoneToUtc,
-  utcDateTimeInTimeZoneToLocal,
-} from './local-date-time.js';
+import { localDateTimeInTimeZoneToUtc } from './local-date-time.js';
 import { MyTripsQueryDto } from './dto/my-trips-query.dto.js';
 import { SearchTripsDto } from './dto/search-trips.dto.js';
+import { bookingFeeRateBasisPoints } from '../config/booking-pricing.js';
 
 const PUBLIC_TRIP_SELECT = {
   id: true,
@@ -34,6 +33,7 @@ const PUBLIC_TRIP_SELECT = {
   remainingGrams: true,
   luggageType: true,
   pricePerKgCents: true,
+  instantBooking: true,
   status: true,
   traveler: {
     select: {
@@ -60,7 +60,10 @@ const ACCEPTED_BOOKING_STATUSES: BookingStatus[] = [
 
 @Injectable()
 export class TripsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly config: ConfigService,
+  ) {}
 
   async create(travelerId: string, input: CreateTripDto) {
     if (input.originCityId === input.destinationCityId) {
@@ -69,12 +72,8 @@ export class TripsService {
       );
     }
 
-    const requestedDepartureAt = new Date(input.departureAt);
-
     return this.prisma.$transaction(async (transaction) => {
-      const activeTraveler = await transaction.$queryRaw<
-        Array<{ id: string }>
-      >`
+      const activeTraveler = await transaction.$queryRaw<Array<{ id: string }>>`
         SELECT id FROM users
         WHERE id = ${travelerId}::uuid AND deleted_at IS NULL
         FOR SHARE
@@ -87,7 +86,10 @@ export class TripsService {
         where: { id: travelerId },
         select: { identityStatus: true },
       });
-      if (!traveler || traveler.identityStatus !== UserIdentityStatus.VERIFIED) {
+      if (
+        !traveler ||
+        traveler.identityStatus !== UserIdentityStatus.VERIFIED
+      ) {
         throw new ForbiddenException(
           'Identity verification is required to publish a trip.',
         );
@@ -105,44 +107,35 @@ export class TripsService {
         throw new BadRequestException('The selected city does not exist.');
       }
 
-      let departureAt = requestedDepartureAt;
-      let departureLocalAt = input.departureLocalAt;
-      if (input.departureLocalAt) {
-        try {
-          departureAt = localDateTimeInTimeZoneToUtc(
-            input.departureLocalAt,
-            originCity.timeZoneId,
-          );
-        } catch (error) {
-          if (!(error instanceof RangeError)) throw error;
-          throw new BadRequestException(
-            'The departure local time is invalid for the origin city.',
-          );
-        }
-      } else {
-        departureLocalAt = utcDateTimeInTimeZoneToLocal(
-          departureAt,
+      let departureAt: Date;
+      try {
+        departureAt = localDateTimeInTimeZoneToUtc(
+          input.departureLocalAt,
           originCity.timeZoneId,
         );
+      } catch (error) {
+        if (!(error instanceof RangeError)) throw error;
+        throw new BadRequestException(
+          'The departure local time is invalid for the origin city.',
+        );
       }
-      if (input.arrivalLocalAt) {
-        let arrivalAt: Date;
-        try {
-          arrivalAt = localDateTimeInTimeZoneToUtc(
-            input.arrivalLocalAt,
-            destinationCity.timeZoneId,
-          );
-        } catch (error) {
-          if (!(error instanceof RangeError)) throw error;
-          throw new BadRequestException(
-            'The arrival local time is invalid for the destination city.',
-          );
-        }
-        if (arrivalAt.getTime() <= departureAt.getTime()) {
-          throw new BadRequestException(
-            'The arrival local time must follow the departure.',
-          );
-        }
+      const departureLocalAt = input.departureLocalAt;
+      let arrivalAt: Date;
+      try {
+        arrivalAt = localDateTimeInTimeZoneToUtc(
+          input.arrivalLocalAt,
+          destinationCity.timeZoneId,
+        );
+      } catch (error) {
+        if (!(error instanceof RangeError)) throw error;
+        throw new BadRequestException(
+          'The arrival local time is invalid for the destination city.',
+        );
+      }
+      if (arrivalAt.getTime() <= departureAt.getTime()) {
+        throw new BadRequestException(
+          'The arrival local time must follow the departure.',
+        );
       }
       if (departureAt.getTime() <= Date.now()) {
         throw new BadRequestException('departureAt must be in the future.');
@@ -157,12 +150,13 @@ export class TripsService {
           destinationCityId: destinationCity.id,
           departureAt,
           departureLocalAt,
-          arrivalLocalAt: input.arrivalLocalAt ?? null,
+          arrivalLocalAt: input.arrivalLocalAt,
           flightNumber: input.flightNumber,
           totalGrams: input.totalGrams,
           remainingGrams: input.totalGrams,
           luggageType: input.luggageType,
           pricePerKgCents: input.pricePerKgCents,
+          instantBooking: input.instantBooking ?? false,
           status: TripStatus.PUBLISHED,
         },
       });
@@ -270,6 +264,7 @@ export class TripsService {
     const { traveler, ...publicTrip } = trip;
     return {
       ...publicTrip,
+      bookingFeeRateBasisPoints: bookingFeeRateBasisPoints(this.config),
       traveler: this.toPublicTraveler(traveler),
     };
   }
@@ -424,7 +419,10 @@ export class TripsService {
 
         await transaction.booking.updateMany({
           where: { tripId: id, status: BookingStatus.REQUESTED },
-          data: { status: BookingStatus.CANCELLED },
+          data: {
+            status: BookingStatus.CANCELLED,
+            senderViewedAt: null,
+          },
         });
 
         return transaction.trip.findUniqueOrThrow({ where: { id } });

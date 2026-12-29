@@ -170,8 +170,9 @@
   "tripDetails": "تفاصيل الرحلة",
   "notSpecified": "غير محدد",
   "arrivalDate": "تاريخ الوصول",
-  "arrivalTimeOptional": "وقت الوصول (اختياري)",
+  "arrivalTime": "وقت الوصول",
   "arrivalDateBeforeDeparture": "لا يمكن أن يسبق تاريخ الوصول تاريخ المغادرة.",
+  "tripTimesRequired": "حدد وقت المغادرة ووقت الوصول.",
   "contactTraveler": "تواصل",
   "cannotContactYourself": "لا يمكنك التواصل مع نفسك.",
   "contactUnavailable": "لا يمكن بدء المحادثة. الرحلة غير متاحة أو يوجد حظر يمنع التواصل.",
@@ -222,6 +223,9 @@
   "publishTrip": "نشر رحلة",
   "myTrips": "رحلاتك",
   "myBookings": "الطلبات",
+  "travelerRole": "المسافر",
+  "senderRole": "المرسل",
+  "newBookingRequest": "طلب جديد",
   "tripListTab": "الرحلات",
   "upcomingTrips": "قادمة",
   "pastTrips": "سابقة",
@@ -257,6 +261,10 @@
   "publishWizardKeepEditing": "متابعة الإدخال",
   "publishWizardDiscard": "مغادرة",
   "publishWizardReview": "ملخص الرحلة",
+  "instantBooking": "الحجز الفوري",
+  "instantBookingDescription": "يتم تأكيد الحجز فورًا وخصم الوزن عند تأكيده.",
+  "enabled": "مفعّلة",
+  "disabled": "غير مفعّلة",
   "publishWizardEditHint": "اضغط على أي سطر لتعديله.",
   "sameCities": "يجب أن تختلف مدينتا الانطلاق والوصول.",
   "flightNumberLabel": "رقم الرحلة",
@@ -264,6 +272,7 @@
   "invalidFlightNumber": "أدخل رقم رحلة صالحًا، مثل AF1234.",
   "totalCapacityGrams": "السعة الإجمالية (غرام)",
   "pricePerKgLabel": "السعر لكل كيلوغرام",
+  "travelerPricePerKg": "سعر المسافر لكل كيلوغرام",
   "invalidPrice": "أدخل مبلغًا غير سالب مع منزلتين عشريتين كحد أقصى.",
   "departureMustBeFuture": "يجب أن يكون تاريخ ووقت المغادرة في المستقبل.",
   "tripPublished": "تم نشر الرحلة.",
@@ -308,15 +317,38 @@
   "travelerBlocked": "تم حظر المسافر. تم تعطيل إرسال الرسائل.",
   "conversationBlocked": "هذه المحادثة محظورة. يمكنك قراءة السجل، لكن لا يمكنك إرسال رسالة.",
   "bookingSummaryTitle": "ملخص الحجز",
-  "bookingTotalPrice": "السعر التقديري",
-  "bookingNoPayment": "لن يتم إجراء أي دفع مع هذا الطلب.",
+  "bookingWeight": "وزن الطرد",
+  "modify": "تعديل",
+  "forWeight": "{amount} مقابل {weight}",
+  "@forWeight": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "bookingTransport": "النقل",
+  "bookingServiceFee": "رسوم SafarBag ({rate}٪)",
+  "@bookingServiceFee": {
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
+  "bookingTotalPrice": "الإجمالي شامل الرسوم",
+  "bookingNoPayment": "لم يتم خصم أي مبلغ.",
+  "bookingInstantConfirmed": "تم تأكيد الحجز. لم يتم خصم أي مبلغ.",
   "bookingOptionalMessage": "رسالة إلى المسافر (اختيارية)",
   "paymentApplePay": "Apple Pay",
   "paymentCard": "بطاقة بنكية",
   "paymentPayPal": "PayPal",
   "requestBooking": "احجز",
   "sendBookingRequest": "إرسال الطلب",
-  "bookingRequestSent": "تم إرسال طلب الحجز.",
+  "bookingRequestSent": "تم إرسال الطلب وينتظر موافقة المسافر.",
   "bookingRequestFailed": "تعذر إرسال الطلب. تحقق من البيانات وحاول مرة أخرى.",
   "bookingStatus": "الحالة",
   "bookingSummary": "{weight} كغ · القيمة المعلنة: {amount}",
@@ -333,6 +365,7 @@
   "bookingStatusRequested": "قيد الانتظار",
   "bookingStatusAccepted": "مقبول",
   "bookingStatusRejected": "مرفوض",
+  "bookingStatusRefusedAtInspection": "مرفوض عند الفحص",
   "bookingStatusExpired": "منتهي",
   "bookingStatusCancelled": "ملغى",
   "bookingStatusPaid": "مدفوع",
@@ -384,6 +417,9 @@
   "recipientEmailLabel": "البريد الإلكتروني للمستلم",
   "recipientEmailRequired": "البريد الإلكتروني للمستلم مطلوب لإرسال رمز التسليم إليه.",
   "confirmPickup": "تأكيد استلام الطرد",
+  "refuseAtInspection": "رفض الطرد عند الفحص",
+  "refusalReason": "سبب الرفض",
+  "inspectionRefusalSaved": "تم رفض الطرد عند الفحص وإعادة الوزن المتاح.",
   "confirmPickupAfterInspection": "أكد الاستلام فقط بعد فحص الطرد. سيُرسل رمز من 6 أرقام إلى المستلم. بعد الاستلام لا يمكن الإلغاء العادي.",
   "pickupConfirmed": "تم تأكيد الاستلام وإرسال الرمز إلى المستلم.",
   "pickupRequiresRecipientEmail": "يلزم إدخال البريد الإلكتروني للمستلم لتأكيد الاستلام.",

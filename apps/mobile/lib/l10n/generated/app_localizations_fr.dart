@@ -266,23 +266,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get searchResults => 'Trajets disponibles';
 
   @override
-  String searchSummary(
-    String origin,
-    String destination,
-    String date,
-    String weight,
-  ) => '$origin → $destination · $date · $weight';
-
-  @override
-  String tripCountFound(String count) => '$count trajets trouvés';
-
-  @override
-  String get today => 'Aujourd’hui';
-
-  @override
-  String get tomorrow => 'Demain';
-
-  @override
   String get noTrips => 'Aucun trajet trouvé';
 
   @override
@@ -293,6 +276,27 @@ class AppLocalizationsFr extends AppLocalizations {
   String tripDate(String date) {
     return 'Départ le $date';
   }
+
+  @override
+  String searchSummary(
+    String origin,
+    String destination,
+    String date,
+    String weight,
+  ) {
+    return '$origin → $destination · $date · $weight';
+  }
+
+  @override
+  String tripCountFound(String count) {
+    return '$count trajets trouvés';
+  }
+
+  @override
+  String get today => 'Aujourd’hui';
+
+  @override
+  String get tomorrow => 'Demain';
 
   @override
   String remainingCapacity(String weight) {
@@ -320,11 +324,15 @@ class AppLocalizationsFr extends AppLocalizations {
   String get arrivalDate => 'Date d’arrivée';
 
   @override
-  String get arrivalTimeOptional => 'Heure d’arrivée (facultative)';
+  String get arrivalTime => 'Heure d’arrivée';
 
   @override
   String get arrivalDateBeforeDeparture =>
       'La date d’arrivée ne peut pas précéder celle du départ.';
+
+  @override
+  String get tripTimesRequired =>
+      'Sélectionnez une heure de départ et une heure d’arrivée.';
 
   @override
   String get contactTraveler => 'Contacter';
@@ -347,11 +355,14 @@ class AppLocalizationsFr extends AppLocalizations {
   String get newTraveler => 'Nouveau';
 
   @override
-  String travelerRating(String rating, String count) =>
-      '$rating / 5 ($count avis)';
+  String travelerRating(String rating, String count) {
+    return '$rating / 5 ($count avis)';
+  }
 
   @override
-  String reviewCount(String count) => '$count avis';
+  String reviewCount(String count) {
+    return '$count avis';
+  }
 
   @override
   String get origin => 'Départ';
@@ -431,6 +442,15 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get myBookings => 'Demandes';
+
+  @override
+  String get travelerRole => 'Voyageur';
+
+  @override
+  String get senderRole => 'Expéditeur';
+
+  @override
+  String get newBookingRequest => 'Nouvelle demande';
 
   @override
   String get tripListTab => 'Trajets';
@@ -516,6 +536,19 @@ class AppLocalizationsFr extends AppLocalizations {
   String get publishWizardReview => 'Récapitulatif du trajet';
 
   @override
+  String get instantBooking => 'Réservation instantanée';
+
+  @override
+  String get instantBookingDescription =>
+      'La réservation est confirmée immédiatement et les kilos sont décomptés dès la validation.';
+
+  @override
+  String get enabled => 'Activée';
+
+  @override
+  String get disabled => 'Désactivée';
+
+  @override
   String get publishWizardEditHint => 'Touchez une ligne pour la modifier.';
 
   @override
@@ -537,6 +570,9 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get pricePerKgLabel => 'Prix par kilo';
+
+  @override
+  String get travelerPricePerKg => 'Prix du voyageur par kilo';
 
   @override
   String get invalidPrice =>
@@ -608,7 +644,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get noConversations =>
-      'Aucune conversation pour le moment. Elles apparaîtront ici à la suite de vos réservations.';
+      'Aucune conversation pour le moment. Vous pouvez contacter un voyageur depuis le détail d’un trajet.';
 
   @override
   String get noMessagesYet =>
@@ -682,11 +718,33 @@ class AppLocalizationsFr extends AppLocalizations {
   String get bookingSummaryTitle => 'Récapitulatif de la réservation';
 
   @override
-  String get bookingTotalPrice => 'Prix estimé';
+  String get bookingWeight => 'Poids à transporter';
 
   @override
-  String get bookingNoPayment =>
-      'Aucun paiement ne sera effectué avec cette demande.';
+  String get modify => 'Modifier';
+
+  @override
+  String forWeight(String amount, String weight) {
+    return '$amount pour $weight';
+  }
+
+  @override
+  String get bookingTransport => 'Transport';
+
+  @override
+  String bookingServiceFee(String rate) {
+    return 'Frais SafarBag ($rate %)';
+  }
+
+  @override
+  String get bookingTotalPrice => 'Total, frais compris';
+
+  @override
+  String get bookingNoPayment => 'Aucun montant débité.';
+
+  @override
+  String get bookingInstantConfirmed =>
+      'Réservation confirmée. Aucun montant débité.';
 
   @override
   String get bookingOptionalMessage => 'Message au voyageur (facultatif)';
@@ -707,7 +765,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get sendBookingRequest => 'Envoyer la demande';
 
   @override
-  String get bookingRequestSent => 'Demande de réservation envoyée.';
+  String get bookingRequestSent => 'Demande envoyée, en attente d’acceptation.';
 
   @override
   String get bookingRequestFailed =>
@@ -729,6 +787,9 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get bookingStatusRejected => 'Refusée';
+
+  @override
+  String get bookingStatusRefusedAtInspection => 'Refusée à l’inspection';
 
   @override
   String get bookingStatusExpired => 'Expirée';
@@ -870,6 +931,16 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get confirmPickup => 'Confirmer la prise en charge';
+
+  @override
+  String get refuseAtInspection => 'Refuser à l’inspection';
+
+  @override
+  String get refusalReason => 'Motif du refus';
+
+  @override
+  String get inspectionRefusalSaved =>
+      'Colis refusé à l’inspection. Les kilos ont été restitués.';
 
   @override
   String get confirmPickupAfterInspection =>

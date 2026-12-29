@@ -66,30 +66,25 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         ).format(selected);
       });
     }
+  }
 
-    Future<void> _applyInitialQuery(TripSearchQuery? query) async {
-      if (query == null || query == _appliedQuery) return;
-      _appliedQuery = query;
-      final catalog = await ref.read(geoCityCatalogProvider.future);
-      if (!mounted || widget.initialQuery != query) return;
-      setState(() {
-        _originCity = catalog.cityById(query.originCityId);
-        _destinationCity = catalog.cityById(query.destinationCityId);
-        _travelDate = query.date == null
-            ? null
-            : DateTime(
-                query.date!.year,
-                query.date!.month,
-                query.date!.day,
-              );
-        _dateController.text = _travelDate == null
-            ? ''
-            : DateFormat.yMMMd(
-                Localizations.localeOf(context).toLanguageTag(),
-              ).format(_travelDate!);
-        _gramsController.text = query.grams?.toString() ?? '';
-      });
-    }
+  Future<void> _applyInitialQuery(TripSearchQuery? query) async {
+    if (query == null || query == _appliedQuery) return;
+    _appliedQuery = query;
+    final catalog = await ref.read(geoCityCatalogProvider.future);
+    if (!mounted || widget.initialQuery != query) return;
+    setState(() {
+      _originCity = catalog.cityById(query.originCityId);
+      _destinationCity = catalog.cityById(query.destinationCityId);
+      _travelDate = query.date == null
+          ? null
+          : DateTime(query.date!.year, query.date!.month, query.date!.day);
+      _dateController.text = _travelDate == null
+          ? ''
+          : DateFormat.yMMMd(Localizations.localeOf(context).toLanguageTag())
+                .format(_travelDate!);
+      _gramsController.text = query.grams?.toString() ?? '';
+    });
   }
 
   Widget _cityField({

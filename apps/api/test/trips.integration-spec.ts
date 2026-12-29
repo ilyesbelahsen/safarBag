@@ -138,8 +138,7 @@ describe('Trips API (PostgreSQL)', () => {
     }
 
     const departureAt =
-      overrides.departureAt ??
-      new Date(Date.now() + 2 * 24 * 60 * 60 * 1_000);
+      overrides.departureAt ?? new Date(Date.now() + 2 * 24 * 60 * 60 * 1_000);
     const trip = await prisma.trip.create({
       data: {
         travelerId,
@@ -242,6 +241,16 @@ describe('Trips API (PostgreSQL)', () => {
       .post('/api/v1/trips')
       .set('Authorization', `Bearer ${tokens.verified}`)
       .send({ ...payload, flightNumber: undefined })
+      .expect(400);
+    await api()
+      .post('/api/v1/trips')
+      .set('Authorization', `Bearer ${tokens.verified}`)
+      .send({ ...payload, departureLocalAt: undefined })
+      .expect(400);
+    await api()
+      .post('/api/v1/trips')
+      .set('Authorization', `Bearer ${tokens.verified}`)
+      .send({ ...payload, arrivalLocalAt: undefined })
       .expect(400);
     await api()
       .post('/api/v1/trips')
@@ -367,8 +376,10 @@ describe('Trips API (PostgreSQL)', () => {
         'remainingGrams',
         'luggageType',
         'pricePerKgCents',
+        'instantBooking',
         'status',
         'traveler',
+        'bookingFeeRateBasisPoints',
       ].sort(),
     );
     expect(firstPage.body.data[0]).not.toHaveProperty('travelerId');
@@ -451,6 +462,9 @@ describe('Trips API (PostgreSQL)', () => {
 
     const detail = await api().get(`/api/v1/trips/${ownTrip.id}`).expect(200);
     expect(detail.body.id).toBe(ownTrip.id);
+    expect(detail.body.bookingFeeRateBasisPoints).toBe(
+      Number(process.env.BOOKING_FEE_RATE_BASIS_POINTS ?? 1_500),
+    );
     expect(detail.body).not.toHaveProperty('travelerId');
     expect(detail.body).not.toHaveProperty('email');
     expect(detail.body).not.toHaveProperty('identityStatus');
@@ -469,8 +483,10 @@ describe('Trips API (PostgreSQL)', () => {
         'remainingGrams',
         'luggageType',
         'pricePerKgCents',
+        'instantBooking',
         'status',
         'traveler',
+        'bookingFeeRateBasisPoints',
       ].sort(),
     );
     expect(detail.body.traveler).toMatchObject({

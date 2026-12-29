@@ -51,11 +51,7 @@ export class MessagesService {
       });
       if (existing) {
         await this.requireNotBlocked(transaction, userId, existing.travelerId);
-        return this.getConversationSummary(
-          transaction,
-          existing.id,
-          userId,
-        );
+        return this.getConversationSummary(transaction, existing.id, userId);
       }
 
       const trip = await transaction.trip.findUnique({
@@ -242,15 +238,25 @@ export class MessagesService {
     };
   }
 
+  async unreadCount(userId: string): Promise<number> {
+    await this.lockActiveUserOutsideTransaction(userId);
+    return this.prisma.message.count({
+      where: {
+        authorId: { not: userId },
+        readAt: null,
+        conversation: {
+          OR: [{ senderId: userId }, { travelerId: userId }],
+        },
+      },
+    });
+  }
+
   async listMessages(
     conversationId: string,
     userId: string,
     pagination: ListMessagesDto,
   ) {
-    await this.requireParticipant(
-      conversationId,
-      userId,
-    );
+    await this.requireParticipant(conversationId, userId);
 
     let cursorCondition: Prisma.MessageWhereInput = {};
     if (pagination.beforeId) {
@@ -314,11 +320,7 @@ export class MessagesService {
     };
   }
 
-  async send(
-    conversationId: string,
-    userId: string,
-    input: SendMessageDto,
-  ) {
+  async send(conversationId: string, userId: string, input: SendMessageDto) {
     const content = input.content.trim();
     if (!content) {
       throw new BadRequestException('Message content cannot be empty.');
@@ -386,9 +388,7 @@ export class MessagesService {
           select: { id: true },
         });
         if (existing) {
-          throw new ConflictException(
-            'This target has already been reported.',
-          );
+          throw new ConflictException('This target has already been reported.');
         }
 
         return transaction.messageReport.create({
@@ -518,8 +518,7 @@ export class MessagesService {
     });
     if (
       !conversation ||
-      (conversation.senderId !== userId &&
-        conversation.travelerId !== userId)
+      (conversation.senderId !== userId && conversation.travelerId !== userId)
     ) {
       throw new NotFoundException('Conversation not found.');
     }
@@ -593,8 +592,7 @@ export class MessagesService {
     });
     if (
       !conversation ||
-      (conversation.senderId !== userId &&
-        conversation.travelerId !== userId)
+      (conversation.senderId !== userId && conversation.travelerId !== userId)
     ) {
       throw new NotFoundException('Conversation not found.');
     }

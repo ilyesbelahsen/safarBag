@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,6 +9,7 @@ import 'auth/auth_controller.dart';
 import 'auth/login_prompt.dart';
 import 'auth/password_reset_screen.dart';
 import 'bookings/booking_request_screen.dart';
+import 'bookings/bookings_repository.dart';
 import 'messages/booking_conversation_screen.dart';
 import 'messages/messages_screen.dart';
 import 'profile/profile_screen.dart';
@@ -66,8 +69,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/trips/:tripId/book',
         name: 'bookingRequest',
-        builder: (context, state) =>
-            BookingRequestScreen(tripId: state.pathParameters['tripId']!),
+        builder: (context, state) => BookingRequestScreen(
+          tripId: state.pathParameters['tripId']!,
+          initialGrams: _positiveInt(state.uri.queryParameters['grams']),
+        ),
       ),
       ShellRoute(
         builder: (context, state, child) =>
@@ -92,8 +97,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/trips/:tripId',
             name: 'tripDetail',
-            builder: (context, state) =>
-                TripDetailScreen(tripId: state.pathParameters['tripId']!),
+            builder: (context, state) => TripDetailScreen(
+              tripId: state.pathParameters['tripId']!,
+              initialGrams: _positiveInt(
+                state.uri.queryParameters['grams'],
+              ),
+            ),
           ),
           GoRoute(
             path: '/publish-trip',
@@ -103,11 +112,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/my-trips',
             name: 'myTrips',
-            builder: (context, state) => MyTripsScreen(
-              initialTabIndex: state.uri.queryParameters['tab'] == 'requests'
-                  ? 1
-                  : 0,
-            ),
+            builder: (context, state) => const MyTripsScreen(),
           ),
           GoRoute(
             path: '/messages',
@@ -161,20 +166,51 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   return router;
 });
 
+int? _positiveInt(String? value) {
+  final parsed = int.tryParse(value ?? '');
+  return parsed != null && parsed > 0 ? parsed : null;
+}
+
 class RouterRefresh extends ChangeNotifier {
   void notify() => notifyListeners();
 }
 
-class AppShell extends ConsumerWidget {
+class AppShell extends ConsumerStatefulWidget {
   const AppShell({required this.location, required this.child, super.key});
 
   final String location;
   final Widget child;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<AppShell> createState() => _AppShellState();
+}
+
+class _AppShellState extends ConsumerState<AppShell> {
+  late final Timer _activityRefreshTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _activityRefreshTimer = Timer.periodic(
+      const Duration(seconds: 30),
+      (_) => ref.invalidate(activitySummaryProvider),
+    );
+  }
+
+  @override
+  void dispose() {
+    _activityRefreshTimer.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context);
-    final selectedIndex = switch (location) {
+    final authenticated = ref.watch(authControllerProvider).value != null;
+    final activity = authenticated
+        ? ref.watch(activitySummaryProvider).value
+        : null;
+    final selectedIndex = switch (widget.location) {
       '/publish-trip' => 1,
       '/my-trips' => 2,
       '/messages' => 3,
@@ -183,8 +219,8 @@ class AppShell extends ConsumerWidget {
       _ => 0,
     };
     return Scaffold(
-      body: child,
-      bottomNavigationBar: location == '/publish-trip'
+      body: widget.child,
+      bottomNavigationBar: widget.location == '/publish-trip'
           ? null
           : NavigationBar(
               selectedIndex: selectedIndex,
@@ -216,11 +252,17 @@ class AppShell extends ConsumerWidget {
                   label: strings.navPublish,
                 ),
                 NavigationDestination(
-                  icon: const Icon(Icons.flight_outlined),
+                  icon: _navigationIcon(
+                    Icons.flight_outlined,
+                    activity?.tripBadgeCount ?? 0,
+                  ),
                   label: strings.myTrips,
                 ),
                 NavigationDestination(
-                  icon: const Icon(Icons.chat_bubble_outline),
+                  icon: _navigationIcon(
+                    Icons.chat_bubble_outline,
+                    activity?.unreadMessages ?? 0,
+                  ),
                   label: strings.navMessages,
                 ),
                 NavigationDestination(
@@ -231,4 +273,8 @@ class AppShell extends ConsumerWidget {
             ),
     );
   }
+
+  Widget _navigationIcon(IconData icon, int count) => count == 0
+      ? Icon(icon)
+      : Badge(label: Text(count > 99 ? '99+' : '$count'), child: Icon(icon));
 }

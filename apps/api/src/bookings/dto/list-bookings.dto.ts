@@ -1,5 +1,12 @@
 import { Type } from 'class-transformer';
-import { IsInt, Max, Min } from 'class-validator';
+import {
+  ArrayMaxSize,
+  IsArray,
+  IsInt,
+  IsUUID,
+  Max,
+  Min,
+} from 'class-validator';
 
 export class ListBookingsDto {
   @Type(() => Number)
@@ -13,4 +20,11 @@ export class ListBookingsDto {
   @Min(1)
   @Max(50)
   limit = 20;
+}
+
+export class MarkBookingResponsesSeenDto {
+  @IsArray()
+  @ArrayMaxSize(100)
+  @IsUUID('4', { each: true })
+  bookingIds!: string[];
 }

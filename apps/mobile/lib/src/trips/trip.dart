@@ -13,8 +13,10 @@ class Trip {
     required this.remainingGrams,
     required this.luggageType,
     required this.pricePerKgCents,
+    this.instantBooking = false,
     this.flightNumber,
     this.status = 'PUBLISHED',
+    this.bookingFeeRateBasisPoints,
   });
 
   final String id;
@@ -30,8 +32,10 @@ class Trip {
   final int remainingGrams;
   final String luggageType;
   final int pricePerKgCents;
+  final bool instantBooking;
   final String? flightNumber;
   final String status;
+  final int? bookingFeeRateBasisPoints;
 
   factory Trip.fromJson(Map<String, dynamic> json) {
     final id = json['id'];
@@ -47,8 +51,10 @@ class Trip {
     final remainingGrams = json['remainingGrams'];
     final luggageType = json['luggageType'];
     final pricePerKgCents = json['pricePerKgCents'];
+    final instantBooking = json['instantBooking'];
     final flightNumber = json['flightNumber'];
     final status = json['status'];
+    final bookingFeeRateBasisPoints = json['bookingFeeRateBasisPoints'];
     if (id is! String ||
         originCity is! String ||
         destinationCity is! String ||
@@ -62,8 +68,13 @@ class Trip {
         remainingGrams is! int ||
         luggageType is! String ||
         pricePerKgCents is! int ||
+        (instantBooking != null && instantBooking is! bool) ||
         (flightNumber != null && flightNumber is! String) ||
-        (status != null && status is! String)) {
+        (status != null && status is! String) ||
+        (bookingFeeRateBasisPoints != null &&
+            (bookingFeeRateBasisPoints is! int ||
+                bookingFeeRateBasisPoints < 0 ||
+                bookingFeeRateBasisPoints > 10_000))) {
       throw const FormatException('The server returned an invalid trip.');
     }
 
@@ -83,8 +94,10 @@ class Trip {
       remainingGrams: remainingGrams,
       luggageType: luggageType,
       pricePerKgCents: pricePerKgCents,
+      instantBooking: instantBooking as bool? ?? false,
       flightNumber: flightNumber as String?,
       status: status as String? ?? 'PUBLISHED',
+      bookingFeeRateBasisPoints: bookingFeeRateBasisPoints as int?,
     );
   }
 }
@@ -145,32 +158,35 @@ class TripDraft {
     required this.originCityId,
     required this.destinationCityId,
     required this.departureAt,
-    this.arrivalAt,
+    required this.arrivalAt,
     required this.totalGrams,
     required this.luggageType,
     required this.pricePerKgCents,
     required this.flightNumber,
+    this.instantBooking = false,
   });
 
   final int originCityId;
   final int destinationCityId;
   final DateTime departureAt;
-  final DateTime? arrivalAt;
+  final DateTime arrivalAt;
   final int totalGrams;
   final String luggageType;
   final int pricePerKgCents;
   final String flightNumber;
+  final bool instantBooking;
 
   Map<String, dynamic> toJson() => {
     'originCityId': originCityId,
     'destinationCityId': destinationCityId,
     'departureAt': departureAt.toUtc().toIso8601String(),
     'departureLocalAt': _formatLocalDateTime(departureAt),
-    if (arrivalAt != null) 'arrivalLocalAt': _formatLocalDateTime(arrivalAt!),
+    'arrivalLocalAt': _formatLocalDateTime(arrivalAt),
     'flightNumber': flightNumber,
     'totalGrams': totalGrams,
     'luggageType': luggageType,
     'pricePerKgCents': pricePerKgCents,
+    'instantBooking': instantBooking,
   };
 
   static String _formatLocalDateTime(DateTime dateTime) =>

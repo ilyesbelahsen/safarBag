@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/generated/app_localizations.dart';
+import '../bookings/bookings_repository.dart';
 import '../core/api_failure.dart';
 import 'message_report_dialog.dart';
 import 'messages_repository.dart';
@@ -161,9 +162,8 @@ class _BookingConversationScreenState
       ref.invalidate(
         messageConversationsProvider(const MessageConversationsKey(1)),
       );
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(strings.travelerBlocked)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(strings.travelerBlocked)));
     } catch (error) {
       if (mounted) _showRequestError(error);
     }
@@ -188,6 +188,7 @@ class _BookingConversationScreenState
         ref.invalidate(
           messageConversationsProvider(const MessageConversationsKey(1)),
         );
+        ref.invalidate(activitySummaryProvider);
       }
     });
     final page = ref.watch(bookingMessagesProvider(_latestKey));
@@ -214,10 +215,7 @@ class _BookingConversationScreenState
                 value: 'report',
                 child: Text(strings.reportConversation),
               ),
-              PopupMenuItem(
-                value: 'block',
-                child: Text(strings.blockTraveler),
-              ),
+              PopupMenuItem(value: 'block', child: Text(strings.blockTraveler)),
             ],
           ),
         ],

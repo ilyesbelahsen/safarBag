@@ -25,7 +25,7 @@ void main() {
 
       expect(find.text('Paris → Lyon'), findsOneWidget);
       expect(find.text('1'), findsOneWidget);
-      await tester.tap(find.byKey(const Key('conversation-booking-1')));
+      await tester.tap(find.byKey(const Key('conversation-conversation-1')));
       await tester.pumpAndSettle();
 
       expect(find.byKey(const Key('booking-messages-list')), findsOneWidget);

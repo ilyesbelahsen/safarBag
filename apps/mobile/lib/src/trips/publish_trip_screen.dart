@@ -24,7 +24,7 @@ class PublishTripScreen extends ConsumerStatefulWidget {
 }
 
 class _PublishTripScreenState extends ConsumerState<PublishTripScreen> {
-  static const _stepCount = 7;
+  static const _stepCount = 8;
   static final _flightNumberPattern = RegExp(r'^[A-Z0-9]{2,3}\d{1,4}[A-Z]?$');
   static final _pricePattern = RegExp(r'^\d+(?:[,.]\d{1,2})?$');
 
@@ -36,11 +36,12 @@ class _PublishTripScreenState extends ConsumerState<PublishTripScreen> {
     DateTime.now().add(const Duration(days: 1)),
   );
   DateTime? _arrivalDate;
-  TimeOfDay _departureTime = const TimeOfDay(hour: 12, minute: 0);
+  TimeOfDay? _departureTime;
   TimeOfDay? _arrivalTime;
   GeoCity? _originCity;
   GeoCity? _destinationCity;
   String _luggageType = 'HOLD';
+  bool _instantBooking = false;
   int _step = 0;
   bool _dateTouched = false;
   bool _timeTouched = false;
@@ -66,17 +67,22 @@ class _PublishTripScreenState extends ConsumerState<PublishTripScreen> {
       _arrivalTime != null ||
       _arrivalDateTouched ||
       _luggageTouched ||
+      _instantBooking ||
       _flightController.text.trim().isNotEmpty ||
       _gramsController.text.trim().isNotEmpty ||
       _priceController.text.trim().isNotEmpty;
 
-  DateTime get _departureAt => DateTime(
-    _departureDate.year,
-    _departureDate.month,
-    _departureDate.day,
-    _departureTime.hour,
-    _departureTime.minute,
-  );
+  DateTime? get _departureAt {
+    final departureTime = _departureTime;
+    if (departureTime == null) return null;
+    return DateTime(
+      _departureDate.year,
+      _departureDate.month,
+      _departureDate.day,
+      departureTime.hour,
+      departureTime.minute,
+    );
+  }
 
   DateTime? get _arrivalAt {
     final arrivalTime = _arrivalTime;
@@ -113,7 +119,7 @@ class _PublishTripScreenState extends ConsumerState<PublishTripScreen> {
   Future<void> _chooseTime() async {
     final selected = await showTimePicker(
       context: context,
-      initialTime: _departureTime,
+      initialTime: _departureTime ?? const TimeOfDay(hour: 12, minute: 0),
     );
     if (selected != null && mounted) {
       setState(() {
@@ -125,8 +131,9 @@ class _PublishTripScreenState extends ConsumerState<PublishTripScreen> {
   }
 
   Future<void> _chooseArrivalDate() async {
-    final initial =
-        (_arrivalDate ?? _departureDate).toIso8601String().substring(0, 10);
+    final initial = (_arrivalDate ?? _departureDate)
+        .toIso8601String()
+        .substring(0, 10);
     final selected = await context.push<DateTime>(
       '/trip-date?initial=$initial&allowPreviousDay=true',
     );
@@ -154,8 +161,18 @@ class _PublishTripScreenState extends ConsumerState<PublishTripScreen> {
 
   bool _validateStep() {
     final strings = AppLocalizations.of(context);
-    if (_step == 0 || _step == 1 || _step == 3 || _step == 4 || _step == 5) {
+    if (_step == 0 ||
+        _step == 1 ||
+        _step == 3 ||
+        _step == 4 ||
+        _step == 5) {
       if (!(_formKey.currentState?.validate() ?? false)) return false;
+    }
+
+    if (_step == 2 &&
+        (_departureTime == null || _arrivalTime == null)) {
+      setState(() => _stepError = strings.tripTimesRequired);
+      return false;
     }
 
     if (_step == 1 && _originCity?.id == _destinationCity?.id) {
@@ -247,12 +264,13 @@ class _PublishTripScreenState extends ConsumerState<PublishTripScreen> {
             TripDraft(
               originCityId: _originCity!.id,
               destinationCityId: _destinationCity!.id,
-              departureAt: _departureAt,
+              departureAt: _departureAt!,
               flightNumber: _normalizedFlightNumber,
               totalGrams: int.parse(_gramsController.text.trim()),
               luggageType: _luggageType,
               pricePerKgCents: _parseCents(_priceController.text.trim()),
-              arrivalAt: _arrivalAt,
+              arrivalAt: _arrivalAt!,
+              instantBooking: _instantBooking,
             ),
           );
       if (!mounted) return;
@@ -286,6 +304,7 @@ class _PublishTripScreenState extends ConsumerState<PublishTripScreen> {
     if (_destinationCity == null || _originCity!.id == _destinationCity!.id) {
       return 1;
     }
+    if (_departureTime == null || _arrivalTime == null) return 2;
 
     if (grams == null || grams <= 0 || grams > 2_147_483_647) return 3;
     if (!validFlightNumber) return 4;
@@ -372,7 +391,7 @@ class _PublishTripScreenState extends ConsumerState<PublishTripScreen> {
               icon: const Icon(Icons.schedule),
               label: Text(
                 '${strings.departureTime}: '
-                '${_departureTime.format(context)}',
+                '${_departureTime?.format(context) ?? strings.notSpecified}',
               ),
             ),
             const SizedBox(height: 12),
@@ -391,7 +410,7 @@ class _PublishTripScreenState extends ConsumerState<PublishTripScreen> {
               onPressed: _chooseArrivalTime,
               icon: const Icon(Icons.schedule_outlined),
               label: Text(
-                '${strings.arrivalTimeOptional}: '
+                '${strings.arrivalTime}: '
                 '${_arrivalTime?.format(context) ?? strings.notSpecified}',
               ),
             ),
@@ -498,6 +517,17 @@ class _PublishTripScreenState extends ConsumerState<PublishTripScreen> {
                 : strings.invalidPrice,
           ),
         );
+      case 6:
+        return CheckboxListTile(
+          key: const Key('trip-instant-booking'),
+          contentPadding: EdgeInsets.zero,
+          value: _instantBooking,
+          onChanged: (enabled) =>
+              setState(() => _instantBooking = enabled ?? false),
+          title: Text(strings.instantBooking),
+          subtitle: Text(strings.instantBookingDescription),
+          controlAffinity: ListTileControlAffinity.leading,
+        );
       default:
         return _buildReview(strings, languageCode, locale, user);
     }
@@ -509,7 +539,9 @@ class _PublishTripScreenState extends ConsumerState<PublishTripScreen> {
     String locale,
     UserProfile? user,
   ) {
-    final departure = DateFormat.yMMMd(locale).add_jm().format(_departureAt);
+    final departure = _departureAt == null
+        ? strings.notSpecified
+        : DateFormat.yMMMd(locale).add_jm().format(_departureAt!);
     final arrival = _arrivalAt == null
         ? strings.notSpecified
         : DateFormat.yMMMd(locale).add_jm().format(_arrivalAt!);
@@ -561,12 +593,12 @@ class _PublishTripScreenState extends ConsumerState<PublishTripScreen> {
               _reviewLine(
                 key: const Key('publish-edit-step-2-time'),
                 label: strings.departureTime,
-                value: _departureTime.format(context),
+                value: _departureTime?.format(context) ?? strings.notSpecified,
                 step: 2,
               ),
               _reviewLine(
                 key: const Key('publish-edit-step-2-arrival'),
-                label: strings.arrivalTimeOptional,
+                label: strings.arrivalTime,
                 value: arrival,
                 step: 2,
               ),
@@ -597,6 +629,12 @@ class _PublishTripScreenState extends ConsumerState<PublishTripScreen> {
                 label: strings.pricePerKgLabel,
                 value: '$price / kg',
                 step: 5,
+              ),
+              _reviewLine(
+                key: const Key('publish-edit-step-6'),
+                label: strings.instantBooking,
+                value: _instantBooking ? strings.enabled : strings.disabled,
+                step: 6,
               ),
             ],
           ),

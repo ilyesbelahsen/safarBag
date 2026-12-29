@@ -1,6 +1,6 @@
 # SafarBag : spécification et architecture
 
-Version 1.8 — authentification par mot de passe et inscription vérifiée.
+Version 1.9 — workflow de réservation instantanée, trajets unifiés et paiement inactif.
 
 ## 1. Vision et périmètre
 
@@ -11,14 +11,14 @@ français et en arabe, prix en euros, particuliers majeurs uniquement. Les
 paiements restent soumis à la disponibilité réglementaire de Stripe Connect
 dans les pays concernés.
 
-**Hors MVP** : suivi de vol automatique, réservation instantanée, comptes professionnels, assurance intégrée, plusieurs devises.
+**Hors MVP** : suivi de vol automatique, comptes professionnels, assurance intégrée, plusieurs devises et traitement des paiements.
 
 ## 2. Rôles
 
 | Rôle | Actions | Accès |
 | --- | --- | --- |
 | Voyageur | Publie un trajet, accepte, inspecte, transporte, est payé | Application, identité vérifiée |
-| Expéditeur | Cherche, réserve, déclare, paie, suit | Application, identité vérifiée |
+| Expéditeur | Cherche, réserve, déclare, suit | Application, identité vérifiée |
 | Récepteur | Confirme la réception | Lien web sécurisé, application facultative |
 | Administrateur | Modère, vérifie, arbitre les litiges | Back-office web |
 
@@ -56,16 +56,21 @@ Un même compte peut être voyageur et expéditeur.
   Une identité `VERIFIED` est toujours requise pour publier et réserver, et
   cette règle est appliquée par l’API comme par l’application mobile.
 
-1. Le voyageur publie : villes, date, numéro de vol, kilos, type (soute ou cabine), prix au kilo, catégories acceptées, lieux de remise.
+1. Le voyageur publie : villes, date, numéro de vol, kilos, type (soute ou cabine), prix au kilo, catégories acceptées, lieux de remise et, facultativement, l’option « Réservation instantanée » (désactivée par défaut).
 2. L’expéditeur cherche, puis demande des kilos en déclarant le contenu (photos, valeur) et le récepteur.
-3. Le voyageur accepte ou refuse sous 24 h. À l'acceptation, les kilos demandés
-   sont décomptés de manière atomique ; une demande en attente ne réserve pas de
-   capacité. Sans réponse, la demande expire après 24 h. Seuls l'expéditeur et le
-   voyageur peuvent consulter ou modifier leur réservation. L'annulation d'une
-   réservation acceptée restitue les kilos une seule fois, dans la même transaction.
-4. Le paiement sous 12 h reste dans le parcours produit cible, mais n’est pas
-   implémenté dans cette tranche.
-5. À la remise, le voyageur inspecte le colis ouvert, puis confirme la prise en
+3. Si l’option instantanée est activée, la réservation est acceptée immédiatement
+   et la capacité est débitée dans la même transaction. Sinon, la demande reste
+   en attente pendant 24 h ; le voyageur peut l’accepter ou la refuser. La
+   capacité n’est débitée qu’à l’acceptation. La réservation enregistre si la
+   réponse du voyageur a été consultée par l’expéditeur.
+4. Le récapitulatif propose Apple Pay, carte bancaire et PayPal, mais aucun
+   moyen de paiement n’est activé et aucune donnée bancaire n’est collectée.
+   « Réserver » crée la réservation sans débit : le message indique que le
+   paiement n’est pas encore activé. L’annulation d’une réservation acceptée
+   restitue les kilos une seule fois, dans la même transaction.
+5. À la remise, y compris pour une réservation instantanée, le voyageur inspecte
+   le colis ouvert et peut le refuser avec un motif obligatoire. Le refus annule
+   la réservation et restitue atomiquement la capacité. Sinon, il confirme la prise en
    charge dans l’application. L’e-mail du récepteur est obligatoire. SafarBag
    génère alors un code aléatoire à 6 chiffres, le hache avec une clé serveur et
    l’envoie uniquement au récepteur.
@@ -88,7 +93,7 @@ depuis l’application ou l’API.
 
 `DEMANDÉE → ACCEPTÉE → PAYÉE → PRISE_EN_CHARGE → LIVRÉE → VERSÉE → CLOSE`
 
-Sorties : `REFUSÉE`, `EXPIRÉE`, `ANNULÉE`, `LITIGE`, `REMBOURSÉE`.
+Sorties : `REFUSÉE`, `EXPIRÉE`, `ANNULÉE`, `REFUSED_AT_INSPECTION`, `LITIGE`, `REMBOURSÉE`.
 
 ## 4. Règles métier
 
@@ -102,9 +107,11 @@ Sorties : `REFUSÉE`, `EXPIRÉE`, `ANNULÉE`, `LITIGE`, `REMBOURSÉE`.
 | Récepteur absent | Relances, puis litige après 72 h |
 | Code non saisi | Pas de versement automatique, examen par le support |
 | Valeur déclarée | 300 € maximum au lancement |
-| Poids | Les kilos sont décomptés à l'acceptation dans une transaction conditionnelle ; une demande en attente ne réserve pas de capacité |
+| Réservation instantanée | Option désactivée par défaut ; si activée sur le trajet, la demande est immédiatement acceptée et les kilos sont décomptés atomiquement |
+| Poids | Pour une demande normale, les kilos sont décomptés à l'acceptation dans une transaction conditionnelle ; une demande en attente ne réserve pas de capacité |
 | Demande de réservation | L'expéditeur et le voyageur doivent avoir une identité vérifiée ; contenu déclaré et contact du récepteur obligatoires |
-| Expiration et annulation | Sans réponse sous 24 h, la demande expire ; l'annulation d'une réservation acceptée restitue les kilos atomiquement et une seule fois |
+| Expiration, refus et annulation | Une demande normale expire sans réponse sous 24 h ; l'annulation d'une réservation acceptée ou le refus motivé à l'inspection restitue les kilos atomiquement et une seule fois |
+| Paiement | Apple Pay, carte et PayPal sont affichés comme choix, sans collecte de données ni débit tant que le paiement n'est pas activé |
 | Code de livraison | E-mail du récepteur obligatoire ; code à 6 chiffres haché, valable 30 jours, usage unique ; 15 erreurs cumulées maximum |
 | Renvoi du code | Nouveau code invalide l'ancien ; 10 envois réussis par réservation au maximum, un par minute et trois par heure ; échec e-mail non comptabilisé |
 | Litige après remise | L'expéditeur ou le voyageur peut ouvrir un litige entre `PICKED_UP` et `DELIVERED`, avec motif obligatoire ; pas d'annulation simple après prise en charge |
@@ -174,10 +181,12 @@ intervient au moment de confirmer une action ou d’ouvrir une destination priv�
 elle ne déclenche jamais automatiquement la confirmation.
 
 La barre de navigation mobile comporte cinq onglets : **Rechercher**,
-**Publier**, **Vos trajets**, **Messages** et **Profil**. « Vos trajets » regroupe les trajets
-publiés et les demandes de réservation, avec les vues « Envoyées » et « Reçues »
-et leurs actions accepter, refuser et annuler. Les trajets sont filtrés par
-« À venir », « Passés » et « Annulés ». Chaque filtre présente « Gains estimés »
+**Publier**, **Vos trajets**, **Messages** et **Profil**. « Vos trajets » présente
+une seule liste combinant les trajets publiés et les réservations, chacun
+identifié par le rôle « Voyageur » ou « Expéditeur ». Les filtres sont « À venir »,
+« Passés » et « Annulés » ; les demandes à traiter et les réponses non consultées
+sont signalées par une pastille. **Messages** affiche également une pastille de
+messages non lus. Chaque filtre présente « Gains estimés »
 et « Trajets au total » ; le nombre total est indépendant du filtre. L’API
 calcule les gains en centimes à partir des réservations acceptées et de leur
 poids (`prixParKiloEnCentimes × grammes / 1 000`, arrondi au centime),
@@ -187,9 +196,9 @@ annulées, refusées, expirées ou remboursées ne contribuent pas au montant.
 La publication se fait dans un parcours plein écran, une étape par écran :
 départ, arrivée, date et heure, type et capacité de bagage, numéro de vol, prix
 au kilo, puis récapitulatif modifiable. Les villes de départ et d’arrivée
-doivent être différentes. Le numéro de vol est obligatoire pour les nouveaux
-trajets et validé avant publication ; il n’est pas renvoyé par les API publiques
-de recherche et de détail. Une fermeture avec saisie demande confirmation, et
+doivent être différentes. le numéro de vol est obligatoire pour les nouveaux
+trajets et validé avant publication ; l’option « Réservation instantanée » est
+facultative, désactivée par défaut et communiquée avec le trajet public. Une fermeture avec saisie demande confirmation, et
 les données restent présentes lors du retour aux étapes précédentes ou de la
 connexion. Après la connexion, la publication nécessite une nouvelle action
 explicite de l’utilisateur. Les dates passées sont désactivées.
@@ -209,10 +218,12 @@ invités par les routes publiques.
 colis, le récepteur et le prix estimé au prorata du poids, avec un message
 facultatif au voyageur. Ce message est ajouté à la conversation privée du
 trajet, y compris lorsqu’elle existait avant la réservation, sous les mêmes
-limites de fréquence. Apple Pay, carte bancaire et PayPal restent désactivés
-avec la mention « Bientôt disponible ». « Envoyer la demande » crée uniquement
-une réservation en attente : aucun paiement n’est collecté et la capacité
-n’est décomptée qu’à l’acceptation.
+limites de fréquence. Apple Pay, carte bancaire et PayPal sont présentés comme
+des choix, sans collecte de données de paiement. Le bouton unique « Réserver »
+ne déclenche aucun paiement ; l’écran affiche « Paiement pas encore activé,
+aucun montant débité ». Le trajet détermine ensuite si la réservation est
+acceptée immédiatement avec débit atomique des kilos, ou créée en attente
+pendant 24 h sans réserver de capacité.
 
 Les états vides précisent le filtre courant et proposent « Rechercher votre
 prochain trajet ». Les sélecteurs de départ et d’arrivée sont des écrans plein
@@ -246,11 +257,11 @@ recherche utilisent les mêmes identifiants de ville.
 | Sélecteur de ville | Écran plein écran, suggestions globales, nom et pays localisés |
 | Calendrier | Écran plein écran ; aucune date passée sélectionnable |
 | Résultats | Trajets filtrés par les identifiants GeoNames, date, kilos et prix |
-| Détail du trajet | Règles, lieux de remise, avis, bouton « Demander » |
-| Réservation | Trois étapes : colis, récepteur, récapitulatif |
+| Détail du trajet | Règles, lieux de remise, avis, bouton « Réserver » |
+| Réservation | Écran plein : colis, récepteur, moyen de paiement inactif, récapitulatif et bouton unique |
 | Suivi | Frise des états et prochaine action |
 | Publication | Ville de départ et d’arrivée partagées avec la recherche |
-| Vos trajets | Filtres, gains et total calculés par l’API ; demandes envoyées et reçues |
+| Vos trajets | Liste unique des trajets et réservations avec rôles, filtres, demandes à traiter, réponses non consultées et résumé calculé par l’API |
 | Messages | Conversations privées par réservation, non-lus, historique paginé, envoi et signalement |
 
 Accessibilité : contraste AA, cibles de 44 pt, lecteur d’écran, états jamais signalés par la seule couleur.
@@ -287,8 +298,8 @@ Monolithe modulaire : `auth`, `users`, `trips`, `bookings`, `payments`, `messagi
 | otp\_send\_events | clés hachées de l'adresse et de l'IP, date d'envoi |
 | refresh\_tokens | utilisateur, famille, hash, expiration, rotation, révocation |
 | cities | id GeoNames, nom principal, code pays, population, identifiant de fuseau IANA |
-| trips | id, voyageur\_id, départ/arrivée (identifiants de villes), date/heure locale de départ et d’arrivée, date\_vol UTC, numéro\_vol, kg\_total, kg\_restants, type, prix\_kg, statut |
-| bookings | id, trip\_id, sender\_id, grams, declared\_value\_cents, statut, expires\_at |
+| trips | id, voyageur\_id, départ/arrivée (identifiants de villes), date/heure locale de départ et d’arrivée, date\_vol UTC, numéro\_vol, kg\_total, kg\_restants, type, prix\_kg, instant\_booking (false par défaut), statut |
+| bookings | id, trip\_id, sender\_id, grams, declared\_value\_cents, statut, expires\_at (nul pour une acceptation instantanée), sender\_viewed\_at, inspection\_refusal\_reason |
 | recipients | id, booking\_id, nom, téléphone, email |
 | booking\_delivery\_codes | booking\_id, hash du code, expiration, erreurs cumulées, envois réussis |
 | delivery\_code\_email\_sends | booking\_id, date de chaque envoi réussi |
@@ -323,19 +334,21 @@ est refusée.
 | `GET /api/v1/trips/search` | Recherche publique par `originCityId` et `destinationCityId`, sans authentification ni données personnelles |
 | `GET /api/v1/trips/{id}` | Détail public, sans authentification ni données personnelles |
 | `GET /api/v1/travelers/{id}`, `GET /api/v1/travelers/{id}/photo` | Profil et photo publics, champs explicitement autorisés uniquement |
-| `POST /api/v1/trips` | Publier un trajet, authentification et identité vérifiée requises |
+| `POST /api/v1/trips` | Publier un trajet, authentification et identité vérifiée requises ; `instantBooking` est facultatif et désactivé par défaut |
 | `GET /api/v1/me/trips?filter=UPCOMING\|PAST\|CANCELLED` | Trajets filtrés et résumé (`estimatedEarningsCents`, `totalTrips`) du voyageur connecté |
+| `GET /api/v1/me/activity-summary` | Compteurs de demandes reçues à traiter, réponses envoyées non consultées et messages non lus |
 | `POST /api/v1/trips/{id}/cancel` | Annuler son trajet s'il n'a pas de réservation acceptée |
-| `POST /api/v1/bookings` | Demander : authentification et identité vérifiée de l’expéditeur et du voyageur, kilos, contenu et e-mail du récepteur obligatoires ; message facultatif envoyé dans la conversation du trajet |
+| `POST /api/v1/bookings` | Réserver : authentification et identité vérifiée de l’expéditeur et du voyageur, kilos, contenu et e-mail du récepteur obligatoires ; message facultatif envoyé dans la conversation du trajet ; l’option du trajet décide entre acceptation instantanée et demande de 24 h |
 | `GET /api/v1/me/bookings/sent`, `GET /api/v1/me/bookings/received` | Lister les demandes envoyées ou reçues |
+| `POST /api/v1/me/bookings/sent/mark-responses-seen` | Marquer comme consultées les réponses de réservation visibles par l’expéditeur |
 | `GET /api/v1/bookings/{id}` | Consulter une réservation, participants uniquement |
-| `POST /api/v1/bookings/{id}/accept`, `/reject`, `/cancel` | Décider ou annuler, participants uniquement ; kilos décomptés à l'acceptation |
+| `POST /api/v1/bookings/{id}/accept`, `/reject`, `/cancel`, `/refuse-at-inspection` | Décider ou annuler, participants uniquement ; acceptation et restitution de capacité réalisées dans une transaction |
 | `POST /api/v1/bookings/{id}/pickup` | Voyageur : confirmer la prise en charge après inspection et envoyer le code au récepteur |
 | `POST /api/v1/bookings/{id}/delivery-code/resend` | Voyageur : envoyer un nouveau code sous les limites de fréquence et de réservation |
 | `POST /api/v1/bookings/{id}/confirm-delivery` | Voyageur : vérifier le code fourni par le récepteur et marquer la livraison |
 | `POST /api/v1/bookings/{id}/disputes` | Expéditeur ou voyageur : ouvrir un litige après prise en charge, motif obligatoire |
 | `POST /api/v1/bookings/{id}/reviews` | Avis après la clôture (hors de cette tranche) |
-| `POST /bookings/{id}/pay` | Créer le paiement |
+| `POST /bookings/{id}/pay` | Réservé à une tranche future ; aucun paiement n’est créé dans le périmètre actuel |
 | `GET /api/v1/me/messages/conversations?page&limit` | Conversations du compte, triées par activité récente avec compteur de non-lus |
 | `POST /api/v1/me/messages/trips/{tripId}/conversation` | Ouvrir ou reprendre la conversation privée avant/après réservation |
 | `GET /api/v1/messages/conversations/{conversationId}/messages?beforeId&limit`, `POST /api/v1/messages/conversations/{conversationId}/messages` | Historique paginé et envoi ; participants uniquement |
@@ -343,15 +356,17 @@ est refusée.
 | `GET /api/v1/bookings/{id}/messages`, `POST /api/v1/bookings/{id}/messages`, `POST /api/v1/bookings/{id}/reports` | Routes de compatibilité vers la conversation associée à la réservation |
 | `POST /webhooks/stripe` | Événements de paiement |
 
-**Périmètre de cette tranche** : aucune création de paiement, capture, retenue,
-remboursement ou versement n’est effectuée.
+**Périmètre actuel** : aucune création de paiement, collecte de carte ou d’IBAN,
+capture, retenue, remboursement financier ou versement n’est effectuée. Un
+refus à l’inspection annule la réservation et restitue uniquement la capacité
+du trajet ; le paiement éventuel reste à concevoir et à implémenter.
 
 ## 10. Paiement et sécurité
 
 - Paiement avec 3-D Secure, encaissé par la plateforme, puis transfert au voyageur après validation (modèle « separate charges and transfers »).
 - Stripe limite la rétention des fonds en versement manuel à [90 jours dans la plupart des pays](https://docs.stripe.com/connect/manual-payouts). Faire confirmer le montage retenu par Stripe et un juriste.
 - Les voyageurs doivent résider dans un pays pris en charge par Stripe Connect ; l’ouverture mondiale du catalogue ne signifie pas que les paiements sont disponibles dans chaque pays.
-- Webhooks signés et traitements idempotents. La réservation des kilos est une transaction avec verrou.
+- La réservation des kilos et leur restitution utilisent des transactions avec verrou et mise à jour conditionnelle pour empêcher les dépassements de capacité ou les restitutions en double. Le refus à l’inspection reste disponible après acceptation instantanée.
 - Mot de passe d’au moins 10 caractères, haché avec Argon2id. La connexion
   applique une limite de 10 essais par adresse et 30 par IP sur 15 minutes ;
   les compteurs conservent uniquement des identifiants hachés.

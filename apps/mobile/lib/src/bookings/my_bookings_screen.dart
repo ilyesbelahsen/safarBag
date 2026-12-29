@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -10,6 +11,7 @@ import '../core/api_failure.dart';
 import 'booking.dart';
 import 'bookings_repository.dart';
 import '../trips/geo_city_catalog.dart';
+import '../trips/public_traveler_avatar.dart';
 import '../trips/trips_repository.dart';
 
 class MyBookingsScreen extends StatelessWidget {
@@ -228,6 +230,7 @@ class _BookingsListTabState extends ConsumerState<_BookingsListTab> {
       _nextPage = 2;
     });
     ref.invalidate(bookingsPageProvider);
+    ref.invalidate(myBookingsProvider);
     ref.invalidate(myTripsProvider);
   }
 
@@ -306,9 +309,14 @@ class _BookingsListTabState extends ConsumerState<_BookingsListTab> {
                 );
               }
               final booking = bookings[index];
-              return _BookingCard(
+              return BookingCard(
                 booking: booking,
                 received: widget.received,
+                roleLabel: widget.received
+                    ? strings.travelerRole
+                    : strings.senderRole,
+                showNewRequest:
+                    widget.received && booking.status == 'REQUESTED',
                 currentUserVerified: verified,
                 actionPending: _pendingBookingId == booking.id,
                 onAction: (action) => _performAction(booking, action),
@@ -323,8 +331,9 @@ class _BookingsListTabState extends ConsumerState<_BookingsListTab> {
   }
 }
 
-class _BookingCard extends ConsumerWidget {
-  const _BookingCard({
+class BookingCard extends ConsumerWidget {
+  const BookingCard({
+    super.key,
     required this.booking,
     required this.received,
     required this.currentUserVerified,
@@ -332,6 +341,8 @@ class _BookingCard extends ConsumerWidget {
     required this.onAction,
     required this.onConfirmDelivery,
     required this.onOpenDispute,
+    this.roleLabel,
+    this.showNewRequest = false,
   });
 
   final Booking booking;
@@ -341,6 +352,8 @@ class _BookingCard extends ConsumerWidget {
   final ValueChanged<String> onAction;
   final ValueChanged<String> onConfirmDelivery;
   final ValueChanged<String> onOpenDispute;
+  final String? roleLabel;
+  final bool showNewRequest;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -357,6 +370,7 @@ class _BookingCard extends ConsumerWidget {
     final status = _statusLabel(strings, booking.status);
     final canDecide = received && booking.status == 'REQUESTED';
     final canPickup = received && booking.status == 'ACCEPTED';
+    final canRefuseInspection = received && booking.status == 'ACCEPTED';
     final canCancel =
         booking.status == 'REQUESTED' || booking.status == 'ACCEPTED';
     final canOpenDispute = booking.status == 'PICKED_UP';
@@ -369,6 +383,18 @@ class _BookingCard extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (roleLabel != null || showNewRequest)
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  if (roleLabel case final label?) Chip(label: Text(label)),
+                  if (showNewRequest)
+                    Badge(label: Text(strings.newBookingRequest)),
+                ],
+              ),
+            const SizedBox(height: 8),
             Text(
               '${cityCatalog?.formatCity(booking.trip.originCityId, booking.trip.originCity, languageCode) ?? booking.trip.originCity} → '
               '${cityCatalog?.formatCity(booking.trip.destinationCityId, booking.trip.destinationCity, languageCode) ?? booking.trip.destinationCity}',
@@ -383,20 +409,74 @@ class _BookingCard extends ConsumerWidget {
               ),
             ),
             Text('${strings.bookingStatus}: $status'),
+            if (booking.totalAmountCents != null)
+              Text(
+                '${strings.bookingTotalPrice}: '
+                '${NumberFormat.currency(locale: locale, symbol: '€').format(booking.totalAmountCents! / 100)}',
+              ),
+            if (booking.inspectionRefusalReason != null)
+              Text(
+                '${strings.refusalReason}: '
+                '${booking.inspectionRefusalReason}',
+              ),
             const Divider(height: 24),
-            Text(
-              '${strings.recipient}: ${booking.recipient.name}',
-              style: Theme.of(context).textTheme.titleSmall,
-            ),
-            if (booking.recipient.email != null) Text(booking.recipient.email!),
-            if (booking.recipient.phone != null) Text(booking.recipient.phone!),
+            if (received)
+              if (booking.sender case final sender?) ...[
+              InkWell(
+                key: Key('booking-sender-profile-${booking.id}'),
+                onTap: () => context.pushNamed(
+                  'publicTraveler',
+                  pathParameters: {'travelerId': sender.id},
+                ),
+                child: Row(
+                  children: [
+                    PublicTravelerAvatar(
+                      travelerId: sender.id,
+                      firstName: sender.firstName,
+                      radius: 24,
+                      photoAvailable: sender.profilePhotoAvailable,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(sender.firstName ?? strings.senderRole),
+                          Text(
+                            sender.identityVerified
+                                ? strings.verificationVerified
+                                : strings.verificationUnverified,
+                          ),
+                          if (sender.description?.isNotEmpty == true)
+                            Text(
+                              sender.description!,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                        ],
+                      ),
+                    ),
+                    const Icon(Icons.chevron_right),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
+            if (booking.recipient case final recipient?) ...[
+              Text(
+                '${strings.recipient}: ${recipient.name}',
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
+              if (recipient.email != null) Text(recipient.email!),
+              if (recipient.phone != null) Text(recipient.phone!),
+            ],
             const SizedBox(height: 8),
             for (final item in booking.items)
               Text(
                 '${item.description} · ${_categoryLabel(strings, item.category)} '
                 '· ${NumberFormat.currency(locale: locale, symbol: '€').format(item.declaredValueCents / 100)}',
               ),
-            if (canPickup && booking.recipient.email == null) ...[
+            if (canPickup && booking.recipient?.email == null) ...[
               const SizedBox(height: 12),
               Text(strings.pickupRequiresRecipientEmail),
             ],
@@ -417,7 +497,11 @@ class _BookingCard extends ConsumerWidget {
                 message: strings.acceptRequiresBothVerified,
               ),
             ],
-            if (canDecide || canCancel || canPickup || canOpenDispute) ...[
+            if (canDecide ||
+                canCancel ||
+                canPickup ||
+                canRefuseInspection ||
+                canOpenDispute) ...[
               const SizedBox(height: 12),
               Wrap(
                 alignment: WrapAlignment.end,
@@ -445,12 +529,20 @@ class _BookingCard extends ConsumerWidget {
                     FilledButton(
                       key: Key('pickup-booking-${booking.id}'),
                       onPressed:
-                          booking.recipient.email == null || actionPending
+                          booking.recipient?.email == null || actionPending
                           ? null
                           : () => onAction('pickup'),
                       child: actionPending
                           ? const CircularProgressIndicator()
                           : Text(strings.confirmPickup),
+                    ),
+                  if (canRefuseInspection)
+                    OutlinedButton(
+                      key: Key('refuse-inspection-booking-${booking.id}'),
+                      onPressed: actionPending
+                          ? null
+                          : () => onAction('refuse-inspection'),
+                      child: Text(strings.refuseAtInspection),
                     ),
                   if (canCancel)
                     OutlinedButton(
@@ -482,6 +574,7 @@ class _BookingCard extends ConsumerWidget {
         'REQUESTED' => strings.bookingStatusRequested,
         'ACCEPTED' => strings.bookingStatusAccepted,
         'REJECTED' => strings.bookingStatusRejected,
+        'REFUSED_AT_INSPECTION' => strings.bookingStatusRefusedAtInspection,
         'EXPIRED' => strings.bookingStatusExpired,
         'CANCELLED' => strings.bookingStatusCancelled,
         'PAID' => strings.bookingStatusPaid,
