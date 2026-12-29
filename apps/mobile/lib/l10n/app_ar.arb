@@ -193,7 +193,8 @@
   "fullBagPrice": "سعر الأمتعة كاملة",
   "bookingLuggageOption": "اختر خيار الأمتعة",
   "reserveBooking": "احجز",
-  "luggageOptionUnavailable": "لم يعد هذا الخيار متاحًا للحجز.",
+  "luggageOptionUnavailable": "هذا الخيار لم يعد متاحًا.",
+  "luggageOptionReserved": "محجوزة",
   "bookingQuoteUnavailable": "تعذر حساب السعر. تحقق من اتصالك وحاول مجددًا.",
   "fromPrice": "ابتداءً من {price}",
   "@fromPrice": {
@@ -321,9 +322,13 @@
   "tripStatusPaused": "متوقفة مؤقتًا",
   "tripStatusDraft": "مسودة",
   "cancelTrip": "إلغاء الرحلة",
-  "cancelTripConfirmation": "سيتم إلغاء الطلبات المعلّقة أيضًا. لا يمكن إلغاء رحلة لديها حجز مقبول.",
+  "cancelTripConfirmation": "سيتم إلغاء الطلبات والحجوزات الجارية وإبلاغ الأشخاص المعنيين في المحادثة. لا يمكن إلغاء الرحلة بعد استلام طرد.",
   "keepTrip": "الاحتفاظ بالرحلة",
   "tripCancelled": "تم إلغاء الرحلة.",
+  "tripCancelledPeople": "تم إلغاء الرحلة وإبلاغ {count} من الأشخاص في المحادثة.",
+  "@tripCancelledPeople": {
+    "placeholders": { "count": { "type": "int" } }
+  },
   "tripHasAcceptedBooking": "تتضمن الرحلة حجزًا مقبولًا ولا يمكن إلغاؤها.",
   "sentBookings": "المرسلة",
   "receivedBookings": "المستلمة",
@@ -387,7 +392,7 @@
   "bookingRequestSent": "تم إرسال الطلب وينتظر موافقة المسافر.",
   "bookingRequestFailed": "تعذر إرسال الطلب. تحقق من البيانات وحاول مرة أخرى.",
   "bookingStatus": "الحالة",
-  "bookingSummary": "{weight} كغ · القيمة المعلنة: {amount}",
+  "bookingSummary": "{weight} · القيمة المعلنة: {amount}",
   "@bookingSummary": {
     "placeholders": {
       "weight": {
@@ -527,5 +532,65 @@
   "closeAccountFailed": "تعذر إغلاق الحساب. حاول مرة أخرى.",
   "helpBody": "للاستفسار عن حجز، استخدم المحادثة المرتبطة به. لا ترسل رمز التسليم أو معلومات الدفع في الرسائل.",
   "termsBody": "يجب اعتماد الوثيقة التعاقدية الكاملة ونشرها قبل إطلاق الخدمة. لا يجمع مسار الحجز حاليًا أي مدفوعات.",
-  "privacyPolicyBody": "تستخدم SafarBag البيانات اللازمة للملف الشخصي والرحلات والحجوزات والأمان. تُعاد معالجة صور JPEG/PNG إلى مربع 512 × 512 وتُحذف بياناتها الوصفية. عند إغلاق الحساب، تُحذف المعرّفات أو تُجهّل؛ وتُحتفظ بالرحلات والحجوزات والحالات والمبالغ مجهّلة، وتُزال النصوص الحرة التي قد تكشف الهوية وتُحذف بيانات اتصال المستلمين. لا تُحذف النزاعات المفتوحة والبلاغات التي لم تتم معالجتها. بعد إغلاق النزاع أو معالجة البلاغ، تُحذف البيانات بعد 365 يومًا (مدة قابلة للضبط من المشغّل). يجب اعتماد سياسة الخصوصية القانونية الكاملة قبل الإطلاق."
+  "privacyPolicyBody": "تستخدم SafarBag البيانات اللازمة للملف الشخصي والرحلات والحجوزات والأمان. تُعاد معالجة صور JPEG/PNG إلى مربع 512 × 512 وتُحذف بياناتها الوصفية. عند إغلاق الحساب، تُحذف المعرّفات أو تُجهّل؛ وتُحتفظ بالرحلات والحجوزات والحالات والمبالغ مجهّلة، وتُزال النصوص الحرة التي قد تكشف الهوية وتُحذف بيانات اتصال المستلمين. لا تُحذف النزاعات المفتوحة والبلاغات التي لم تتم معالجتها. بعد إغلاق النزاع أو معالجة البلاغ، تُحذف البيانات بعد 365 يومًا (مدة قابلة للضبط من المشغّل). يجب اعتماد سياسة الخصوصية القانونية الكاملة قبل الإطلاق.",
+  "searchByWeight": "حسب الوزن",
+  "searchFullBag": "حقيبة كاملة",
+  "searchWhatToSend": "ماذا تريد أن ترسل؟",
+  "luggageNothing": "لا شيء",
+  "luggagePerKilo": "بالكيلوغرام",
+  "luggageComplete": "كامل",
+  "luggageSelectionRequired": "اختر نوعًا واحدًا على الأقل من الأمتعة.",
+  "modifyLuggageSearch": "تعديل الأمتعة",
+  "confirmLuggageSelection": "متابعة",
+  "bookingPriceChanged": "تغير السعر. المبلغ الجديد هو {amount}. هل تريد المتابعة؟",
+  "@bookingPriceChanged": {
+    "placeholders": { "amount": { "type": "String" } }
+  },
+  "luggageSelectionSummary": "{selection}",
+  "@luggageSelectionSummary": {
+    "placeholders": { "selection": { "type": "String" } }
+  },
+  "searchWeightKg": "الوزن المطلوب (كغ)",
+  "chooseFullBagTypes": "اختر نوعًا واحدًا أو أكثر من الأمتعة",
+  "selectBagType": "اختر نوعًا واحدًا على الأقل من الأمتعة.",
+  "searchWeightSummary": "حسب الوزن: {weight} {unit}",
+  "@searchWeightSummary": {
+    "placeholders": {
+      "weight": { "type": "String" },
+      "unit": { "type": "String" }
+    }
+  },
+  "searchFullBagSummary": "حقيبة كاملة: {types}",
+  "@searchFullBagSummary": {
+    "placeholders": { "types": { "type": "String" } }
+  },
+  "viewMore": "عرض المزيد",
+  "editTrip": "تعديل الرحلة",
+  "saveChanges": "حفظ",
+  "tripItinerarySection": "المسار",
+  "tripDateAndTimesSection": "التاريخ والأوقات",
+  "addLuggageOption": "إضافة خيار أمتعة",
+  "activeBookingsLockOption": "هذا الخيار مرتبط بحجوزات ولا يمكن حذفه.",
+  "tripLockedFieldsExplanation": "توجد طلبات أو حجوزات: المدن والتاريخ والأوقات ورقم الرحلة مقفلة. يمكنك إضافة خيار أو زيادة السعة المتاحة. لن تتغير أسعار الحجوزات الحالية.",
+  "capacityCannotDecrease": "لا يمكن أن تقل السعة عن {minimum} كغ ما دام هذا الخيار مرتبطًا بحجز.",
+  "@capacityCannotDecrease": {
+    "placeholders": { "minimum": { "type": "String" } }
+  },
+  "unsavedTripChangesTitle": "تغييرات غير محفوظة",
+  "unsavedTripChangesMessage": "هل تريد المغادرة دون حفظ التغييرات؟",
+  "discardChanges": "المغادرة دون حفظ",
+  "tripUpdated": "تم تعديل الرحلة.",
+  "tripUpdateFailed": "تعذر حفظ تعديلات الرحلة.",
+  "tripUpdateConflict": "هناك طلب أو حجز يمنع هذا التعديل.",
+  "tripRequestsAndBookings": "الطلبات والحجوزات",
+  "completeLabel": "كاملة",
+  "luggageOptionAvailable": "متاحة",
+  "cancelMyBooking": "إلغاء حجزي",
+  "tripCannotCancelPickedUp": "لا يمكن إلغاء الرحلة: تم استلام طرد بالفعل.",
+  "tripCancellationPeople": "سيتم إبلاغ {count} من الأشخاص المتأثرين في المحادثة.",
+  "@tripCancellationPeople": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "arrivalMustFollowDeparture": "يجب أن يكون وقت الوصول بعد وقت المغادرة.",
+  "confirm": "تأكيد"
 }

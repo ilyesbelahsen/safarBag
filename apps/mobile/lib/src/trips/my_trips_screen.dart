@@ -7,12 +7,12 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/generated/app_localizations.dart';
-import '../auth/auth_controller.dart';
 import '../bookings/booking.dart';
+import '../bookings/booking_luggage_display.dart';
 import '../bookings/bookings_repository.dart';
-import '../bookings/my_bookings_screen.dart' show BookingCard;
 import '../core/api_failure.dart';
 import 'geo_city_catalog.dart';
+import 'public_traveler_summary.dart';
 import 'trip.dart';
 import 'trips_repository.dart';
 
@@ -138,7 +138,6 @@ class MyTripsScreen extends ConsumerStatefulWidget {
 class _MyTripsScreenState extends ConsumerState<MyTripsScreen> {
   TripListFilter _filter = TripListFilter.upcoming;
   final Set<String> _markedResponseIds = {};
-  String? _pendingBookingId;
 
   Future<void> _markResponsesSeen(List<Booking> bookings) async {
     final ids = bookings
@@ -161,154 +160,6 @@ class _MyTripsScreenState extends ConsumerState<MyTripsScreen> {
           SnackBar(content: Text(AppLocalizations.of(context).genericError)),
         );
       }
-    }
-  }
-
-  Future<void> _performBookingAction(Booking booking, String action) async {
-    final strings = AppLocalizations.of(context);
-    String? refusalReason;
-    if (action == 'reject' ||
-        action == 'cancel' ||
-        action == 'pickup' ||
-        action == 'resend-code' ||
-        action == 'refuse-inspection') {
-      if (action == 'refuse-inspection') {
-        refusalReason = await showDialog<String>(
-          context: context,
-          builder: (context) => _InspectionRefusalDialog(strings: strings),
-        );
-        if (refusalReason == null || !mounted) return;
-      } else {
-        final title = switch (action) {
-          'reject' => strings.rejectBooking,
-          'cancel' => strings.cancelBooking,
-          'pickup' => strings.confirmPickup,
-          _ => strings.sendNewDeliveryCode,
-        };
-        final message = switch (action) {
-          'reject' => strings.rejectBookingConfirmation,
-          'cancel' => strings.cancelBookingConfirmation,
-          'pickup' => strings.confirmPickupAfterInspection,
-          _ => strings.resendDeliveryCodeConfirmation,
-        };
-        final confirmed = await showDialog<bool>(
-          context: context,
-          builder: (context) => AlertDialog(
-            title: Text(title),
-            content: Text(message),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context, false),
-                child: Text(strings.keepBooking),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.pop(context, true),
-                child: Text(title),
-              ),
-            ],
-          ),
-        );
-        if (confirmed != true || !mounted) return;
-      }
-    }
-
-    setState(() => _pendingBookingId = booking.id);
-    try {
-      final repository = ref.read(bookingsRepositoryProvider);
-      switch (action) {
-        case 'accept':
-          await repository.accept(booking.id);
-        case 'reject':
-          await repository.reject(booking.id);
-        case 'cancel':
-          await repository.cancel(booking.id);
-        case 'pickup':
-          await repository.confirmPickup(booking.id);
-        case 'resend-code':
-          await repository.resendDeliveryCode(booking.id);
-        case 'refuse-inspection':
-          await repository.refuseAtInspection(booking.id, refusalReason!);
-      }
-      if (!mounted) return;
-      _refresh();
-      final message = switch (action) {
-        'pickup' => strings.pickupConfirmed,
-        'resend-code' => strings.deliveryCodeSent,
-        'refuse-inspection' => strings.inspectionRefusalSaved,
-        _ => strings.bookingUpdated,
-      };
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(message)));
-    } catch (error) {
-      if (mounted) {
-        if (action == 'pickup') _refresh();
-        final message =
-            action == 'accept' && error is ApiFailure && error.statusCode == 403
-            ? strings.acceptRequiresBothVerified
-            : error is ApiFailure && error.statusCode == 409
-            ? strings.bookingActionConflict
-            : error is ApiFailure && error.statusCode == 429
-            ? strings.deliveryActionLimitReached
-            : error is ApiFailure && error.statusCode == 503
-            ? strings.deliveryEmailFailed
-            : strings.genericError;
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(message)));
-      }
-    } finally {
-      if (mounted) setState(() => _pendingBookingId = null);
-    }
-  }
-
-  Future<void> _confirmDelivery(Booking booking, String code) async {
-    final strings = AppLocalizations.of(context);
-    setState(() => _pendingBookingId = booking.id);
-    try {
-      await ref
-          .read(bookingsRepositoryProvider)
-          .confirmDelivery(booking.id, code);
-      if (!mounted) return;
-      _refresh();
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(strings.deliveryConfirmed)));
-    } catch (error) {
-      if (mounted) {
-        final message = error is ApiFailure && error.statusCode == 400
-            ? strings.deliveryCodeInvalid
-            : error is ApiFailure && error.statusCode == 429
-            ? strings.deliveryActionLimitReached
-            : error is ApiFailure && error.statusCode == 409
-            ? strings.bookingActionConflict
-            : strings.genericError;
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(message)));
-      }
-    } finally {
-      if (mounted) setState(() => _pendingBookingId = null);
-    }
-  }
-
-  Future<void> _openDispute(Booking booking, String reason) async {
-    final strings = AppLocalizations.of(context);
-    setState(() => _pendingBookingId = booking.id);
-    try {
-      await ref
-          .read(bookingsRepositoryProvider)
-          .openDispute(booking.id, reason);
-      if (!mounted) return;
-      _refresh();
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(strings.disputeOpened)));
-    } catch (error) {
-      if (mounted) {
-        final message = error is ApiFailure && error.statusCode == 409
-            ? strings.bookingActionConflict
-            : strings.genericError;
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(message)));
-      }
-    } finally {
-      if (mounted) setState(() => _pendingBookingId = null);
     }
   }
 
@@ -431,41 +282,10 @@ class _MyTripsScreenState extends ConsumerState<MyTripsScreen> {
                       ),
                       const SizedBox(height: 12),
                     ],
-                    for (final booking in page.receivedBookings) ...[
-                      BookingCard(
-                        booking: booking,
-                        received: true,
-                        roleLabel: strings.travelerRole,
-                        showNewRequest: booking.status == 'REQUESTED',
-                        currentUserVerified:
-                            ref
-                                .watch(authControllerProvider)
-                                .value
-                                ?.identityStatus ==
-                            'VERIFIED',
-                        actionPending: _pendingBookingId == booking.id,
-                        onAction: (action) =>
-                            _performBookingAction(booking, action),
-                        onConfirmDelivery: (code) =>
-                            _confirmDelivery(booking, code),
-                        onOpenDispute: (reason) =>
-                            _openDispute(booking, reason),
-                      ),
-                      const SizedBox(height: 12),
-                    ],
                     for (final booking in page.sentBookings) ...[
-                      BookingCard(
+                      _BookingJourneyCard(
                         booking: booking,
-                        received: false,
-                        roleLabel: strings.senderRole,
-                        currentUserVerified: true,
-                        actionPending: _pendingBookingId == booking.id,
-                        onAction: (action) =>
-                            _performBookingAction(booking, action),
-                        onConfirmDelivery: (code) =>
-                            _confirmDelivery(booking, code),
-                        onOpenDispute: (reason) =>
-                            _openDispute(booking, reason),
+                        onChanged: _refresh,
                       ),
                       const SizedBox(height: 12),
                     ],
@@ -541,7 +361,7 @@ class _SummaryCard extends StatelessWidget {
   );
 }
 
-class _MyTripCard extends ConsumerStatefulWidget {
+class _MyTripCard extends ConsumerWidget {
   const _MyTripCard({
     required this.trip,
     required this.pendingRequestsCount,
@@ -553,57 +373,9 @@ class _MyTripCard extends ConsumerStatefulWidget {
   final VoidCallback onChanged;
 
   @override
-  ConsumerState<_MyTripCard> createState() => _MyTripCardState();
-}
-
-class _MyTripCardState extends ConsumerState<_MyTripCard> {
-  bool _cancelling = false;
-
-  Future<void> _cancel() async {
+  Widget build(BuildContext context, WidgetRef ref) {
     final strings = AppLocalizations.of(context);
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(strings.cancelTrip),
-        content: Text(strings.cancelTripConfirmation),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(strings.keepTrip),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(strings.cancelTrip),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true || !mounted) return;
-
-    setState(() => _cancelling = true);
-    try {
-      await ref.read(tripsRepositoryProvider).cancel(widget.trip.id);
-      if (!mounted) return;
-      widget.onChanged();
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(strings.tripCancelled)));
-    } catch (error) {
-      if (mounted) {
-        final message = error is ApiFailure && error.statusCode == 409
-            ? strings.tripHasAcceptedBooking
-            : strings.genericError;
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(message)));
-      }
-    } finally {
-      if (mounted) setState(() => _cancelling = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final strings = AppLocalizations.of(context);
-    final trip = widget.trip;
+    final trip = this.trip;
     final cityCatalog = ref.watch(geoCityCatalogProvider).value;
     final languageCode = Localizations.localeOf(context).languageCode;
     final locale = Localizations.localeOf(context).toLanguageTag();
@@ -631,7 +403,7 @@ class _MyTripCardState extends ConsumerState<_MyTripCard> {
               .map((option) {
                 final capacity = option.pricingMode == 'FULL'
                     ? option.isBooked
-                          ? strings.luggageOptionUnavailable
+                          ? strings.luggageOptionReserved
                           : strings.maxWeightSummary(weight(option.maxGrams))
                     : strings.remainingWeightSummary(
                         weight(option.remainingGrams),
@@ -653,12 +425,12 @@ class _MyTripCardState extends ConsumerState<_MyTripCard> {
               runSpacing: 8,
               children: [
                 Chip(label: Text(strings.travelerRole)),
-                if (widget.pendingRequestsCount > 0)
+                if (pendingRequestsCount > 0)
                   Badge(
                     label: Text(
-                      widget.pendingRequestsCount == 1
+                      pendingRequestsCount == 1
                           ? strings.newBookingRequest
-                          : '${strings.newBookingRequest} (${widget.pendingRequestsCount})',
+                          : '${strings.newBookingRequest} ($pendingRequestsCount)',
                     ),
                   ),
               ],
@@ -674,26 +446,115 @@ class _MyTripCardState extends ConsumerState<_MyTripCard> {
             Text('${strings.tripStatus}: $status'),
             if (trip.instantBooking) Text(strings.instantBooking),
             const SizedBox(height: 8),
-            Wrap(
-              alignment: WrapAlignment.end,
-              spacing: 8,
-              children: [
-                TextButton(
-                  onPressed: () => context.pushNamed(
-                    'tripDetail',
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: FilledButton(
+                key: Key('journey-more-${trip.id}'),
+                onPressed: () async {
+                  await context.pushNamed<void>(
+                    'journeyDetail',
                     pathParameters: {'tripId': trip.id},
-                  ),
-                  child: Text(strings.tripDetails),
-                ),
-                if (trip.status == 'PUBLISHED')
-                  OutlinedButton(
-                    key: Key('cancel-trip-${trip.id}'),
-                    onPressed: _cancelling ? null : _cancel,
-                    child: _cancelling
-                        ? const CircularProgressIndicator()
-                        : Text(strings.cancelTrip),
-                  ),
-              ],
+                  );
+                  onChanged();
+                },
+                child: Text(strings.viewMore),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _BookingJourneyCard extends ConsumerWidget {
+  const _BookingJourneyCard({required this.booking, required this.onChanged});
+
+  final Booking booking;
+  final VoidCallback onChanged;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final strings = AppLocalizations.of(context);
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    final catalog = ref.watch(geoCityCatalogProvider).value;
+    final languageCode = Localizations.localeOf(context).languageCode;
+    final date = DateFormat.yMMMd(locale)
+        .format(booking.trip.departureAt.toLocal());
+    final currency = NumberFormat.currency(locale: locale, symbol: '€');
+    final declaredValue = currency.format(booking.declaredValueCents / 100);
+    final price = currency.format((booking.totalAmountCents ?? 0) / 100);
+    final status = switch (booking.status) {
+      'REQUESTED' => strings.bookingStatusRequested,
+      'ACCEPTED' => strings.bookingStatusAccepted,
+      'REFUSED_AT_INSPECTION' => strings.bookingStatusRefusedAtInspection,
+      'PAID' => strings.bookingStatusPaid,
+      'PICKED_UP' => strings.bookingStatusPickedUp,
+      'DELIVERED' => strings.bookingStatusDelivered,
+      'TRANSFERRED' => strings.bookingStatusTransferred,
+      'CLOSED' => strings.bookingStatusClosed,
+      'REJECTED' => strings.bookingStatusRejected,
+      'EXPIRED' => strings.bookingStatusExpired,
+      'CANCELLED' => strings.bookingStatusCancelled,
+      'DISPUTED' => strings.bookingStatusDisputed,
+      'REFUNDED' => strings.bookingStatusRefunded,
+      _ => booking.status,
+    };
+    final origin =
+        catalog?.formatCity(
+          booking.trip.originCityId,
+          booking.trip.originCity,
+          languageCode,
+        ) ??
+        booking.trip.originCity;
+    final destination =
+        catalog?.formatCity(
+          booking.trip.destinationCityId,
+          booking.trip.destinationCity,
+          languageCode,
+        ) ??
+        booking.trip.destinationCity;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Chip(label: Text(strings.senderRole)),
+            if (booking.trip.traveler case final traveler?) ...[
+              PublicTravelerSummary(traveler: traveler),
+              const SizedBox(height: 8),
+            ],
+            Text(
+              '$origin → $destination',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 6),
+            Text(strings.tripDate(date)),
+            Text(
+              strings.bookingSummary(
+                bookingLuggageSummary(booking, strings, locale),
+                declaredValue,
+              ),
+            ),
+            if (booking.totalAmountCents != null)
+              Text('${strings.bookingTotalPrice}: $price'),
+            Text('${strings.bookingStatus}: $status'),
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: FilledButton(
+                key: Key('booking-journey-more-${booking.id}'),
+                onPressed: () async {
+                  await context.pushNamed<void>(
+                    'journeyDetail',
+                    pathParameters: {'tripId': booking.tripId},
+                    queryParameters: {'bookingId': booking.id},
+                  );
+                  onChanged();
+                },
+                child: Text(strings.viewMore),
+              ),
             ),
           ],
         ),
@@ -730,64 +591,4 @@ class _TripsMessage extends StatelessWidget {
       ),
     ),
   );
-}
-
-class _InspectionRefusalDialog extends StatefulWidget {
-  const _InspectionRefusalDialog({required this.strings});
-
-  final AppLocalizations strings;
-
-  @override
-  State<_InspectionRefusalDialog> createState() =>
-      _InspectionRefusalDialogState();
-}
-
-class _InspectionRefusalDialogState extends State<_InspectionRefusalDialog> {
-  final _controller = TextEditingController();
-  final _formKey = GlobalKey<FormState>();
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final strings = widget.strings;
-    return AlertDialog(
-      title: Text(strings.refuseAtInspection),
-      content: Form(
-        key: _formKey,
-        child: TextFormField(
-          key: const Key('inspection-refusal-reason'),
-          controller: _controller,
-          maxLength: 1_000,
-          maxLines: 4,
-          decoration: InputDecoration(
-            labelText: strings.refusalReason,
-            alignLabelWithHint: true,
-          ),
-          validator: (value) => value == null || value.trim().isEmpty
-              ? strings.requiredField
-              : null,
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(strings.keepBooking),
-        ),
-        FilledButton(
-          key: const Key('submit-inspection-refusal'),
-          onPressed: () {
-            if (_formKey.currentState?.validate() ?? false) {
-              Navigator.pop(context, _controller.text.trim());
-            }
-          },
-          child: Text(strings.refuseAtInspection),
-        ),
-      ],
-    );
-  }
 }

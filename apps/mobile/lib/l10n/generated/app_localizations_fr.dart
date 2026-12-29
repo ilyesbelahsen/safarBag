@@ -356,8 +356,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get reserveBooking => 'Réserver';
 
   @override
-  String get luggageOptionUnavailable =>
-      'Cette option ne peut plus être réservée.';
+  String get luggageOptionUnavailable => 'Cette option n’est plus disponible.';
+
+  @override
+  String get luggageOptionReserved => 'Réservée';
 
   @override
   String get bookingQuoteUnavailable =>
@@ -669,13 +671,26 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get cancelTripConfirmation =>
-      'Les demandes en attente seront également annulées. Un trajet avec une réservation acceptée ne peut pas être annulé.';
+      'Les demandes et réservations en cours seront annulées et les personnes concernées prévenues dans la conversation. Un trajet ne peut plus être annulé après la prise en charge d’un colis.';
 
   @override
   String get keepTrip => 'Garder le trajet';
 
   @override
   String get tripCancelled => 'Trajet annulé.';
+
+  @override
+  String tripCancelledPeople(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Trajet annulé. $count personnes ont été prévenues dans la conversation.',
+      one: 'Trajet annulé. 1 personne a été prévenue dans la conversation.',
+      zero: 'Trajet annulé. Personne n’a été prévenu.',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get tripHasAcceptedBooking =>
@@ -830,7 +845,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String bookingSummary(String weight, String amount) {
-    return '$weight kg · valeur déclarée : $amount';
+    return '$weight · valeur déclarée : $amount';
   }
 
   @override
@@ -1231,4 +1246,148 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get privacyPolicyBody =>
       'SafarBag utilise les données nécessaires au profil, aux trajets, aux réservations et à la sécurité. Les photos JPEG/PNG sont réencodées en carré 512 × 512 et leurs métadonnées sont supprimées. À la fermeture du compte, les identifiants sont effacés ou anonymisés ; les trajets, réservations, statuts et montants sont conservés sous forme anonymisée, les textes libres identifiants sont neutralisés et les contacts des récepteurs sont supprimés. Les litiges ouverts et les signalements non traités ne sont pas purgés. Après clôture du litige ou traitement du signalement, ils sont purgés après 365 jours (durée configurable par l’exploitant). La politique juridique complète doit être validée avant lancement.';
+
+  @override
+  String get searchByWeight => 'Au poids';
+
+  @override
+  String get searchFullBag => 'Bagage complet';
+
+  @override
+  String get searchWhatToSend => 'Que voulez-vous envoyer ?';
+
+  @override
+  String get luggageNothing => 'Rien';
+
+  @override
+  String get luggagePerKilo => 'Au kilo';
+
+  @override
+  String get luggageComplete => 'Complet';
+
+  @override
+  String get luggageSelectionRequired =>
+      'Choisissez au moins un bagage à envoyer.';
+
+  @override
+  String get modifyLuggageSearch => 'Modifier les bagages';
+
+  @override
+  String get confirmLuggageSelection => 'Continuer';
+
+  @override
+  String bookingPriceChanged(String amount) {
+    return 'Le prix a changé. Le nouveau montant est de $amount. Voulez-vous continuer ?';
+  }
+
+  @override
+  String luggageSelectionSummary(String selection) {
+    return '$selection';
+  }
+
+  @override
+  String get searchWeightKg => 'Poids souhaité (kg)';
+
+  @override
+  String get chooseFullBagTypes => 'Choisissez un ou plusieurs types de bagage';
+
+  @override
+  String get selectBagType => 'Sélectionnez au moins un type de bagage.';
+
+  @override
+  String searchWeightSummary(String weight, String unit) {
+    return 'Au poids : $weight $unit';
+  }
+
+  @override
+  String searchFullBagSummary(String types) {
+    return 'Bagage complet : $types';
+  }
+
+  @override
+  String get viewMore => 'Voir plus';
+
+  @override
+  String get editTrip => 'Modifier le trajet';
+
+  @override
+  String get saveChanges => 'Enregistrer';
+
+  @override
+  String get tripItinerarySection => 'Itinéraire';
+
+  @override
+  String get tripDateAndTimesSection => 'Date et heures';
+
+  @override
+  String get addLuggageOption => 'Ajouter une option de bagage';
+
+  @override
+  String get activeBookingsLockOption =>
+      'Cette option est engagée et ne peut pas être retirée.';
+
+  @override
+  String get tripLockedFieldsExplanation =>
+      'Des demandes ou réservations existent : les villes, la date, les heures et le vol sont verrouillés. Vous pouvez ajouter une option ou augmenter la capacité disponible. Les prix des réservations existantes ne changent pas.';
+
+  @override
+  String capacityCannotDecrease(String minimum) {
+    return 'La capacité ne peut pas être inférieure à $minimum kg tant que cette option est engagée.';
+  }
+
+  @override
+  String get unsavedTripChangesTitle => 'Modifications non enregistrées';
+
+  @override
+  String get unsavedTripChangesMessage =>
+      'Quitter sans enregistrer vos modifications ?';
+
+  @override
+  String get discardChanges => 'Quitter sans enregistrer';
+
+  @override
+  String get tripUpdated => 'Trajet modifié.';
+
+  @override
+  String get tripUpdateFailed =>
+      'Impossible d’enregistrer les modifications du trajet.';
+
+  @override
+  String get tripUpdateConflict =>
+      'Une demande ou une réservation empêche cette modification.';
+
+  @override
+  String get tripRequestsAndBookings => 'Demandes et réservations';
+
+  @override
+  String get completeLabel => 'Complet';
+
+  @override
+  String get luggageOptionAvailable => 'Disponible';
+
+  @override
+  String get cancelMyBooking => 'Annuler ma réservation';
+
+  @override
+  String get tripCannotCancelPickedUp =>
+      'Impossible d’annuler ce trajet : un colis a déjà été pris en charge.';
+
+  @override
+  String tripCancellationPeople(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count personnes seront prévenues dans la conversation.',
+      one: '1 personne sera prévenue dans la conversation.',
+      zero: 'Aucune personne ne sera concernée.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get arrivalMustFollowDeparture =>
+      'L’heure d’arrivée doit suivre l’heure de départ.';
+
+  @override
+  String get confirm => 'Confirmer';
 }

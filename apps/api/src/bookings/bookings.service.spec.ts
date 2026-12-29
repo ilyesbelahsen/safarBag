@@ -20,7 +20,18 @@ describe('BookingsService request validation', () => {
       const booking = {
         id: 'booking-1',
         tripId: 'trip-1',
-        trip: { travelerId: 'traveler-1' },
+        trip: {
+          travelerId: 'traveler-1',
+          traveler: {
+            id: 'traveler-1',
+            firstName: 'Traveler',
+            name: null,
+            description: null,
+            identityStatus: UserIdentityStatus.VERIFIED,
+            photoContentType: null,
+            deletedAt: null,
+          },
+        },
         sender: {
           id: 'sender-1',
           firstName: 'Sender',
@@ -56,6 +67,15 @@ describe('BookingsService request validation', () => {
         rating: null,
         reviewCount: 0,
       });
+      expect(result.data[0].trip.traveler).toMatchObject({
+        id: 'traveler-1',
+        firstName: 'Traveler',
+        identityVerified: true,
+        profilePhotoAvailable: false,
+        rating: null,
+        reviewCount: 0,
+      });
+      expect(result.data[0].trip.traveler).not.toHaveProperty('email');
     });
   });
   const service = new BookingsService(prisma, expiration, messages, config);

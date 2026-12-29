@@ -5,6 +5,7 @@ import {
   HttpCode,
   HttpStatus,
   Param,
+  Patch,
   ParseUUIDPipe,
   Post,
   Query,
@@ -22,6 +23,7 @@ import {
   TripOptionQuoteDto,
   TripPriceQueryDto,
 } from './dto/trip-price-query.dto.js';
+import { QuoteLuggageDto } from './dto/quote-luggage.dto.js';
 import { TripsService } from './trips.service.js';
 
 @Controller('trips')
@@ -41,6 +43,15 @@ export class TripsController {
     return this.trips.quoteOption(id, query);
   }
 
+  @Post(':id/quote')
+  @HttpCode(HttpStatus.OK)
+  quoteLuggageBundle(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() body: QuoteLuggageDto,
+  ) {
+    return this.trips.quoteLuggageBundle(id, body);
+  }
+
   @Post()
   @UseGuards(JwtAuthGuard)
   create(@Req() request: AuthenticatedRequest, @Body() body: CreateTripDto) {
@@ -57,12 +68,27 @@ export class TripsController {
     return this.trips.cancel(id, request.user.id);
   }
 
+  @Patch(':id')
+  @UseGuards(JwtAuthGuard)
+  update(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Req() request: AuthenticatedRequest,
+    @Body() body: CreateTripDto,
+  ) {
+    return this.trips.update(id, request.user.id, body);
+  }
+
   @Get(':id')
   getById(
     @Param('id', new ParseUUIDPipe()) id: string,
     @Query() query: TripPriceQueryDto,
   ) {
-    return this.trips.getPublicById(id, query.grams);
+    return this.trips.getPublicById(
+      id,
+      query.grams,
+      query.luggageTypes,
+      query.luggage,
+    );
   }
 }
 
@@ -77,6 +103,15 @@ export class MyTripsController {
     @Query() query: MyTripsQueryDto,
   ) {
     return this.trips.findMyTrips(request.user.id, query);
+  }
+
+  @Get(':id')
+  @UseGuards(JwtAuthGuard)
+  findMyTrip(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.trips.findMyTrip(id, request.user.id);
   }
 }
 

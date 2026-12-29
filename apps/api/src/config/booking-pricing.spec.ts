@@ -2,7 +2,9 @@ import { BadRequestException } from '@nestjs/common';
 import {
   calculateBookingAmounts,
   calculateFixedBookingAmounts,
+  calculateLuggageBundleAmounts,
 } from './booking-pricing.js';
+import { LuggagePricingMode, LuggageType } from '@prisma/client';
 
 describe('calculateBookingAmounts', () => {
   it('calculates transport, configurable fee, and total in cents', () => {
@@ -43,5 +45,112 @@ describe('calculateBookingAmounts', () => {
     expect(() =>
       calculateBookingAmounts(2_147_483_647, 2_147_483_647, 1_500),
     ).toThrow(BadRequestException);
+  });
+
+  it('quotes all selected baggage lines and allocates rounded fees consistently', () => {
+    const quote = calculateLuggageBundleAmounts(
+      [
+        {
+          id: 'hold-kilo',
+          luggageType: LuggageType.HOLD,
+          pricingMode: LuggagePricingMode.PER_KILO,
+          maxGrams: null,
+          remainingGrams: 5_000,
+          pricePerBagCents: null,
+          pricePerKgCents: 1,
+          isBooked: false,
+        },
+        {
+          id: 'cabin-full',
+          luggageType: LuggageType.CABIN,
+          pricingMode: LuggagePricingMode.FULL,
+          maxGrams: 5_000,
+          remainingGrams: null,
+          pricePerBagCents: 1,
+          pricePerKgCents: null,
+          isBooked: false,
+        },
+      ],
+      [
+        {
+          luggageType: LuggageType.HOLD,
+          pricingMode: LuggagePricingMode.PER_KILO,
+          grams: 500,
+        },
+        {
+          luggageType: LuggageType.CABIN,
+          pricingMode: LuggagePricingMode.FULL,
+        },
+      ],
+      5_000,
+    );
+
+    expect(quote).toMatchObject({
+      transportAmountCents: 2,
+      serviceFeeCents: 1,
+      totalAmountCents: 3,
+      lines: [
+        {
+          luggageOptionId: 'hold-kilo',
+          transportAmountCents: 1,
+          serviceFeeCents: 1,
+          totalAmountCents: 2,
+        },
+        {
+          luggageOptionId: 'cabin-full',
+          transportAmountCents: 1,
+          serviceFeeCents: 0,
+          totalAmountCents: 1,
+        },
+      ],
+    });
+    expect(
+      quote?.lines.reduce((sum, line) => sum + line.totalAmountCents, 0),
+    ).toBe(quote?.totalAmountCents);
+  });
+
+  it('requires every requested type and enough per-kilo capacity', () => {
+    const options = [
+      {
+        id: 'hold-kilo',
+        luggageType: LuggageType.HOLD,
+        pricingMode: LuggagePricingMode.PER_KILO,
+        maxGrams: null,
+        remainingGrams: 4_000,
+        pricePerBagCents: null,
+        pricePerKgCents: 1_000,
+        isBooked: false,
+      },
+    ];
+    expect(
+      calculateLuggageBundleAmounts(
+        options,
+        [
+          {
+            luggageType: LuggageType.HOLD,
+            pricingMode: LuggagePricingMode.PER_KILO,
+            grams: 3_000,
+          },
+          {
+            luggageType: LuggageType.CABIN,
+            pricingMode: LuggagePricingMode.FULL,
+          },
+        ],
+        1_500,
+      ),
+    ).toBeNull();
+    expect(
+      calculateLuggageBundleAmounts(
+        options,
+        [
+          {
+            luggageType: LuggageType.HOLD,
+            pricingMode: LuggagePricingMode.PER_KILO,
+            grams: 5_000,
+          },
+        ],
+        1_500,
+      ),
+    ).toBeNull();
   });
 });

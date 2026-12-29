@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -79,13 +81,31 @@ class MyTripsPage {
   }
 }
 
+class TripCancellation {
+  const TripCancellation({required this.trip, required this.affectedPeople});
+
+  final Trip trip;
+  final int affectedPeople;
+}
+
 abstract interface class TripsRepository {
   Future<TripSearchPage> search(TripSearchQuery query);
-  Future<Trip> getById(String id, {int? grams});
+  Future<Trip> getById(
+    String id, {
+    int? grams,
+    List<String>? luggageTypes,
+    List<TripLuggageSelection>? luggageSelections,
+  });
+  Future<Trip> getMineById(String id);
   Future<int> quoteOption(String tripId, String optionId, int grams);
+  Future<int> quoteLuggageBundle(
+    String tripId,
+    List<TripLuggageSelection> selections,
+  );
   Future<void> create(TripDraft draft);
+  Future<Trip> update(String id, TripDraft draft);
   Future<MyTripsPage> findMine(TripListFilter filter);
-  Future<Trip> cancel(String id);
+  Future<TripCancellation> cancel(String id);
 }
 
 class ApiTripsRepository implements TripsRepository {
@@ -129,12 +149,38 @@ class ApiTripsRepository implements TripsRepository {
   }
 
   @override
-  Future<Trip> getById(String id, {int? grams}) async {
+  Future<Trip> getById(
+    String id, {
+    int? grams,
+    List<String>? luggageTypes,
+    List<TripLuggageSelection>? luggageSelections,
+  }) async {
     try {
       final response = await _client.dio.get<dynamic>(
         'trips/$id',
-        queryParameters: {'grams': ?grams},
+        queryParameters: {
+          'grams': ?grams,
+          if (luggageTypes != null) 'luggageTypes': luggageTypes.join(','),
+          if (luggageSelections != null)
+            'luggage': jsonEncode(
+              luggageSelections.map((selection) => selection.toJson()).toList(),
+            ),
+        },
       );
+      final body = response.data;
+      if (body is! Map<String, dynamic>) {
+        throw const FormatException('The server returned an invalid trip.');
+      }
+      return Trip.fromJson(body);
+    } on DioException catch (error) {
+      throw ApiFailure.fromDio(error);
+    }
+  }
+
+  @override
+  Future<Trip> getMineById(String id) async {
+    try {
+      final response = await _client.dio.get<dynamic>('me/trips/$id');
       final body = response.data;
       if (body is! Map<String, dynamic>) {
         throw const FormatException('The server returned an invalid trip.');
@@ -165,6 +211,32 @@ class ApiTripsRepository implements TripsRepository {
   }
 
   @override
+  Future<int> quoteLuggageBundle(
+    String tripId,
+    List<TripLuggageSelection> selections,
+  ) async {
+    try {
+      final response = await _client.dio.post<dynamic>(
+        'trips/$tripId/quote',
+        data: {
+          'lines': selections
+              .map((selection) => selection.toJson())
+              .toList(growable: false),
+        },
+      );
+      final body = response.data;
+      if (body is! Map<String, dynamic> || body['totalAmountCents'] is! int) {
+        throw const FormatException(
+          'The server returned an invalid luggage bundle quote.',
+        );
+      }
+      return body['totalAmountCents'] as int;
+    } on DioException catch (error) {
+      throw ApiFailure.fromDio(error);
+    }
+  }
+
+  @override
   Future<void> create(TripDraft draft) async {
     try {
       await _client.dio.post<dynamic>('trips', data: draft.toJson());
@@ -178,6 +250,23 @@ class ApiTripsRepository implements TripsRepository {
       );
       debugPrintStack(stackTrace: stackTrace);
       throw failure;
+    }
+  }
+
+  @override
+  Future<Trip> update(String id, TripDraft draft) async {
+    try {
+      final response = await _client.dio.patch<dynamic>(
+        'trips/$id',
+        data: draft.toJson(),
+      );
+      final body = response.data;
+      if (body is! Map<String, dynamic>) {
+        throw const FormatException('The server returned an invalid trip.');
+      }
+      return Trip.fromJson(body);
+    } on DioException catch (error) {
+      throw ApiFailure.fromDio(error);
     }
   }
 
@@ -198,14 +287,20 @@ class ApiTripsRepository implements TripsRepository {
   }
 
   @override
-  Future<Trip> cancel(String id) async {
+  Future<TripCancellation> cancel(String id) async {
     try {
       final response = await _client.dio.post<dynamic>('trips/$id/cancel');
       final body = response.data;
-      if (body is! Map<String, dynamic>) {
+      if (body is! Map<String, dynamic> ||
+          body['trip'] is! Map<String, dynamic> ||
+          body['affectedPeople'] is! int ||
+          (body['affectedPeople'] as int) < 0) {
         throw const FormatException('The server returned an invalid trip.');
       }
-      return Trip.fromJson(body);
+      return TripCancellation(
+        trip: Trip.fromJson(body['trip'] as Map<String, dynamic>),
+        affectedPeople: body['affectedPeople'] as int,
+      );
     } on DioException catch (error) {
       throw ApiFailure.fromDio(error);
     }
@@ -226,6 +321,25 @@ final tripDetailForWeightProvider = FutureProvider.autoDispose
       (ref, key) =>
           ref.watch(tripsRepositoryProvider).getById(key.$1, grams: key.$2),
     );
+
+final tripDetailForLuggageTypesProvider = FutureProvider.autoDispose
+    .family<Trip, (String, String)>(
+      (ref, key) => ref
+          .watch(tripsRepositoryProvider)
+          .getById(key.$1, luggageTypes: key.$2.split(',')),
+    );
+
+final tripDetailForSelectionsProvider = FutureProvider.autoDispose
+    .family<Trip, (String, String)>((ref, key) {
+      final selections = decodeLuggageSelections(key.$2);
+      return ref
+          .watch(tripsRepositoryProvider)
+          .getById(key.$1, luggageSelections: selections);
+    });
+
+final myTripDetailProvider = FutureProvider.autoDispose.family<Trip, String>(
+  (ref, id) => ref.watch(tripsRepositoryProvider).getMineById(id),
+);
 
 final myTripsProvider = FutureProvider.autoDispose
     .family<MyTripsPage, TripListFilter>(

@@ -193,7 +193,8 @@
   "fullBagPrice": "Prix du bagage entier",
   "bookingLuggageOption": "Choisissez une option de bagage",
   "reserveBooking": "Réserver",
-  "luggageOptionUnavailable": "Cette option ne peut plus être réservée.",
+  "luggageOptionUnavailable": "Cette option n’est plus disponible.",
+  "luggageOptionReserved": "Réservée",
   "bookingQuoteUnavailable": "Impossible de calculer le prix. Vérifiez votre connexion et réessayez.",
   "fromPrice": "Dès {price}",
   "@fromPrice": {
@@ -321,9 +322,13 @@
   "tripStatusPaused": "En pause",
   "tripStatusDraft": "Brouillon",
   "cancelTrip": "Annuler le trajet",
-  "cancelTripConfirmation": "Les demandes en attente seront également annulées. Un trajet avec une réservation acceptée ne peut pas être annulé.",
+  "cancelTripConfirmation": "Les demandes et réservations en cours seront annulées et les personnes concernées prévenues dans la conversation. Un trajet ne peut plus être annulé après la prise en charge d’un colis.",
   "keepTrip": "Garder le trajet",
   "tripCancelled": "Trajet annulé.",
+  "tripCancelledPeople": "{count, plural, =0{Trajet annulé. Personne n’a été prévenu.} one{Trajet annulé. 1 personne a été prévenue dans la conversation.} other{Trajet annulé. {count} personnes ont été prévenues dans la conversation.}}",
+  "@tripCancelledPeople": {
+    "placeholders": { "count": { "type": "int" } }
+  },
   "tripHasAcceptedBooking": "Ce trajet comporte une réservation acceptée et ne peut pas être annulé.",
   "sentBookings": "Envoyées",
   "receivedBookings": "Reçues",
@@ -387,7 +392,7 @@
   "bookingRequestSent": "Demande envoyée, en attente d’acceptation.",
   "bookingRequestFailed": "Impossible d’envoyer la demande. Vérifiez les informations et réessayez.",
   "bookingStatus": "Statut",
-  "bookingSummary": "{weight} kg · valeur déclarée : {amount}",
+  "bookingSummary": "{weight} · valeur déclarée : {amount}",
   "@bookingSummary": {
     "placeholders": {
       "weight": {
@@ -527,5 +532,65 @@
   "closeAccountFailed": "Impossible de fermer le compte. Réessayez.",
   "helpBody": "Pour toute question sur une réservation, utilisez la conversation liée à celle-ci. N’envoyez jamais de code de livraison ou d’informations de paiement dans un message.",
   "termsBody": "Le document contractuel complet doit être validé et publié avant le lancement du service. Le parcours de réservation ne collecte actuellement aucun paiement.",
-  "privacyPolicyBody": "SafarBag utilise les données nécessaires au profil, aux trajets, aux réservations et à la sécurité. Les photos JPEG/PNG sont réencodées en carré 512 × 512 et leurs métadonnées sont supprimées. À la fermeture du compte, les identifiants sont effacés ou anonymisés ; les trajets, réservations, statuts et montants sont conservés sous forme anonymisée, les textes libres identifiants sont neutralisés et les contacts des récepteurs sont supprimés. Les litiges ouverts et les signalements non traités ne sont pas purgés. Après clôture du litige ou traitement du signalement, ils sont purgés après 365 jours (durée configurable par l’exploitant). La politique juridique complète doit être validée avant lancement."
+  "privacyPolicyBody": "SafarBag utilise les données nécessaires au profil, aux trajets, aux réservations et à la sécurité. Les photos JPEG/PNG sont réencodées en carré 512 × 512 et leurs métadonnées sont supprimées. À la fermeture du compte, les identifiants sont effacés ou anonymisés ; les trajets, réservations, statuts et montants sont conservés sous forme anonymisée, les textes libres identifiants sont neutralisés et les contacts des récepteurs sont supprimés. Les litiges ouverts et les signalements non traités ne sont pas purgés. Après clôture du litige ou traitement du signalement, ils sont purgés après 365 jours (durée configurable par l’exploitant). La politique juridique complète doit être validée avant lancement.",
+  "searchByWeight": "Au poids",
+  "searchFullBag": "Bagage complet",
+  "searchWhatToSend": "Que voulez-vous envoyer ?",
+  "luggageNothing": "Rien",
+  "luggagePerKilo": "Au kilo",
+  "luggageComplete": "Complet",
+  "luggageSelectionRequired": "Choisissez au moins un bagage à envoyer.",
+  "modifyLuggageSearch": "Modifier les bagages",
+  "confirmLuggageSelection": "Continuer",
+  "bookingPriceChanged": "Le prix a changé. Le nouveau montant est de {amount}. Voulez-vous continuer ?",
+  "@bookingPriceChanged": {
+    "placeholders": { "amount": { "type": "String" } }
+  },
+  "luggageSelectionSummary": "{selection}",
+  "@luggageSelectionSummary": {
+    "placeholders": { "selection": { "type": "String" } }
+  },
+  "searchWeightKg": "Poids souhaité (kg)",
+  "chooseFullBagTypes": "Choisissez un ou plusieurs types de bagage",
+  "selectBagType": "Sélectionnez au moins un type de bagage.",
+  "searchWeightSummary": "Au poids : {weight} {unit}",
+  "@searchWeightSummary": {
+    "placeholders": {
+      "weight": { "type": "String" },
+      "unit": { "type": "String" }
+    }
+  },
+  "searchFullBagSummary": "Bagage complet : {types}",
+  "@searchFullBagSummary": {
+    "placeholders": { "types": { "type": "String" } }
+  },
+  "viewMore": "Voir plus",
+  "editTrip": "Modifier le trajet",
+  "saveChanges": "Enregistrer",
+  "tripItinerarySection": "Itinéraire",
+  "tripDateAndTimesSection": "Date et heures",
+  "addLuggageOption": "Ajouter une option de bagage",
+  "activeBookingsLockOption": "Cette option est engagée et ne peut pas être retirée.",
+  "tripLockedFieldsExplanation": "Des demandes ou réservations existent : les villes, la date, les heures et le vol sont verrouillés. Vous pouvez ajouter une option ou augmenter la capacité disponible. Les prix des réservations existantes ne changent pas.",
+  "capacityCannotDecrease": "La capacité ne peut pas être inférieure à {minimum} kg tant que cette option est engagée.",
+  "@capacityCannotDecrease": {
+    "placeholders": { "minimum": { "type": "String" } }
+  },
+  "unsavedTripChangesTitle": "Modifications non enregistrées",
+  "unsavedTripChangesMessage": "Quitter sans enregistrer vos modifications ?",
+  "discardChanges": "Quitter sans enregistrer",
+  "tripUpdated": "Trajet modifié.",
+  "tripUpdateFailed": "Impossible d’enregistrer les modifications du trajet.",
+  "tripUpdateConflict": "Une demande ou une réservation empêche cette modification.",
+  "tripRequestsAndBookings": "Demandes et réservations",
+  "completeLabel": "Complet",
+  "luggageOptionAvailable": "Disponible",
+  "cancelMyBooking": "Annuler ma réservation",
+  "tripCannotCancelPickedUp": "Impossible d’annuler ce trajet : un colis a déjà été pris en charge.",
+  "tripCancellationPeople": "{count, plural, =0{Aucune personne ne sera concernée.} one{1 personne sera prévenue dans la conversation.} other{{count} personnes seront prévenues dans la conversation.}}",
+  "@tripCancellationPeople": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "arrivalMustFollowDeparture": "L’heure d’arrivée doit suivre l’heure de départ.",
+  "confirm": "Confirmer"
 }

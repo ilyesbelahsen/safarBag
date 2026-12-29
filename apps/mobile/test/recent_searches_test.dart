@@ -10,11 +10,41 @@ import 'package:safarbag_mobile/src/auth/user_profile.dart';
 import 'package:safarbag_mobile/src/trips/city_picker_screen.dart';
 import 'package:safarbag_mobile/src/trips/geo_city_catalog.dart';
 import 'package:safarbag_mobile/src/trips/home_screen.dart';
+import 'package:safarbag_mobile/src/trips/luggage_search_screen.dart';
 import 'package:safarbag_mobile/src/trips/recent_searches.dart';
 import 'package:safarbag_mobile/src/trips/trip_date_picker_screen.dart';
 import 'package:safarbag_mobile/src/trips/trip_search_query.dart';
 
 void main() {
+  test(
+    'combined luggage criteria survive route and recent-search encoding',
+    () {
+      final query = TripSearchQuery(
+        originCityId: 2_988_507,
+        destinationCityId: 2_996_944,
+        mode: TripSearchMode.fullBag,
+        luggageSelections: const [
+          TripLuggageSelection(
+            luggageType: 'HOLD',
+            mode: LuggageSelectionMode.full,
+          ),
+          TripLuggageSelection(
+            luggageType: 'CABIN',
+            mode: LuggageSelectionMode.perKilo,
+            grams: 5_000,
+          ),
+        ],
+      );
+      final routeQuery = TripSearchQuery.fromRoute(query.toQueryParameters());
+      expect(routeQuery.luggageSelections, query.luggageSelections);
+
+      final recent = RecentTripSearch.fromQuery(query);
+      final restored = RecentTripSearch.fromJson(recent.toJson());
+      expect(restored.hasSameCriteria(recent), isTrue);
+      expect(restored.toQuery().luggageSelections, query.luggageSelections);
+    },
+  );
+
   test(
     'recent searches deduplicate, keep five entries, and drop past dates',
     () async {
@@ -22,6 +52,8 @@ void main() {
         TripSearchQuery(
           originCityId: 2_988_507,
           destinationCityId: 2_996_944,
+          mode: TripSearchMode.fullBag,
+          luggageTypes: ['HOLD'],
           date: DateTime.now().subtract(const Duration(days: 1)),
         ),
       );
@@ -123,7 +155,8 @@ void main() {
     );
     expect(
       find.text(
-        'origin=2988507;destination=2996944;date=2030-01-01;grams=12500',
+        'origin=2988507;destination=2996944;date=2030-01-01;'
+        'grams=12500;luggage=null',
       ),
       findsOneWidget,
     );
@@ -178,13 +211,33 @@ void main() {
 
     await _selectCity(tester, 'departure-city', 'Paris', 2_988_507);
     await _selectCity(tester, 'arrival-city', 'Lyon', 2_996_944);
-    await tester.enterText(find.byKey(const Key('weight-grams')), '12500');
+    await tester.tap(find.byKey(const Key('choose-search-luggage')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('luggage-mode-HOLD')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Au kilo').last);
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('luggage-weight-HOLD')),
+      '12.5',
+    );
+    await tester.tap(find.byKey(const Key('luggage-mode-CABIN')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Complet').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('confirm-luggage-selection')));
+    await tester.pumpAndSettle();
     await tester.ensureVisible(find.byKey(const Key('search-trips')));
     await tester.tap(find.byKey(const Key('search-trips')));
     await tester.pumpAndSettle();
 
     expect(
-      find.text('origin=2988507;destination=2996944;date=null;grams=12500'),
+      find.text(
+        'origin=2988507;destination=2996944;date=null;'
+        'grams=null;'
+        'luggage=[{"luggageType":"HOLD","pricingMode":"PER_KILO","grams":12500},'
+        '{"luggageType":"CABIN","pricingMode":"FULL"}]',
+      ),
       findsOneWidget,
     );
     final encoded = jsonDecode(storage.value!) as List<dynamic>;
@@ -193,7 +246,13 @@ void main() {
       'originCityId': 2_988_507,
       'destinationCityId': 2_996_944,
       'date': null,
-      'grams': 12_500,
+      'mode': 'FULL_BAG',
+      'grams': null,
+      'luggageTypes': <String>[],
+      'luggage': [
+        {'luggageType': 'HOLD', 'pricingMode': 'PER_KILO', 'grams': 12_500},
+        {'luggageType': 'CABIN', 'pricingMode': 'FULL'},
+      ],
     });
 
     router.go('/home');
@@ -250,6 +309,13 @@ GoRouter _recentSearchRouter() => GoRouter(
   routes: [
     GoRoute(path: '/home', builder: (context, state) => const HomeScreen()),
     GoRoute(
+      path: '/luggage-search',
+      builder: (context, state) => LuggageSearchScreen(
+        initialSelections:
+            state.extra as List<TripLuggageSelection>? ?? const [],
+      ),
+    ),
+    GoRoute(
       path: '/city-picker',
       builder: (context, state) => const CityPickerScreen(),
     ),
@@ -271,7 +337,8 @@ GoRouter _recentSearchRouter() => GoRouter(
             'origin=${query['originCityId']};'
             'destination=${query['destinationCityId']};'
             'date=${query['date']};'
-            'grams=${query['grams']}',
+            'grams=${query['grams']};'
+            'luggage=${query['luggage']}',
           ),
         );
       },

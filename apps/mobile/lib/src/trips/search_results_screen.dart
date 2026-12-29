@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'dart:convert';
+
 import '../../l10n/generated/app_localizations.dart';
 import 'geo_city_catalog.dart';
 import 'trip.dart';
@@ -37,7 +39,10 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
         originCityId: widget.query.originCityId,
         destinationCityId: widget.query.destinationCityId,
         date: widget.query.date,
+        mode: widget.query.mode,
         grams: widget.query.grams,
+        luggageTypes: widget.query.luggageTypes,
+        luggageSelections: widget.query.luggageSelections,
         page: _nextPage,
       );
       final page = await ref.read(tripSearchProvider(pageQuery).future);
@@ -70,7 +75,10 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
                 originCityId: widget.query.originCityId,
                 destinationCityId: widget.query.destinationCityId,
                 date: widget.query.date,
+                mode: widget.query.mode,
                 grams: widget.query.grams,
+                luggageTypes: widget.query.luggageTypes,
+                luggageSelections: widget.query.luggageSelections,
               );
               context.goNamed(
                 'home',
@@ -107,6 +115,10 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
                       _EmptyResults(
                         title: strings.noTrips,
                         description: strings.noTripsDescription,
+                        onModify: () => context.goNamed(
+                          'home',
+                          queryParameters: widget.query.toQueryParameters(),
+                        ),
                       ),
                     ],
                   );
@@ -132,6 +144,11 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
                       return TripCard(
                         trip: trips[tripIndex],
                         grams: widget.query.grams,
+                        luggageTypes:
+                            widget.query.mode == TripSearchMode.fullBag
+                            ? widget.query.luggageTypes
+                            : null,
+                        luggageSelections: widget.query.luggageSelections,
                       );
                     }
                     if (_loadMoreError != null) {
@@ -190,9 +207,28 @@ class _SearchSummaryBanner extends ConsumerWidget {
         : DateUtils.isSameDay(selectedDate, today)
         ? strings.today
         : DateFormat.yMMMd(locale).format(selectedDate);
-    final weight = query.grams == null
-        ? strings.anyWeight
-        : '${(query.grams! / 1_000).toStringAsFixed(1)} kg';
+    final criteria = query.luggageSelections != null
+        ? query.luggageSelections!
+              .map((selection) {
+                final type = _luggageTypeLabel(strings, selection.luggageType);
+                if (selection.mode == LuggageSelectionMode.full) {
+                  return '$type ${strings.luggageComplete.toLowerCase()}';
+                }
+                final weight = NumberFormat.decimalPattern(locale)
+                    .format(selection.grams! / 1_000);
+                return '$type $weight ${strings.kilogramsUnit}';
+              })
+              .join(' · ')
+        : query.mode == TripSearchMode.weight
+        ? strings.searchWeightSummary(
+            (query.grams! / 1_000).toStringAsFixed(1),
+            strings.kilogramsUnit,
+          )
+        : strings.searchFullBagSummary(
+            query.luggageTypes
+                .map((type) => _luggageTypeLabel(strings, type))
+                .join(', '),
+          );
 
     return Padding(
       padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 16, 0),
@@ -213,7 +249,7 @@ class _SearchSummaryBanner extends ConsumerWidget {
                       origin,
                       destination,
                       dateLabel,
-                      weight,
+                      criteria,
                     ),
                     style: Theme.of(context).textTheme.titleSmall,
                   ),
@@ -229,10 +265,18 @@ class _SearchSummaryBanner extends ConsumerWidget {
 }
 
 class TripCard extends ConsumerWidget {
-  const TripCard({required this.trip, this.grams, super.key});
+  const TripCard({
+    required this.trip,
+    this.grams,
+    this.luggageTypes,
+    this.luggageSelections,
+    super.key,
+  });
 
   final Trip trip;
   final int? grams;
+  final List<String>? luggageTypes;
+  final List<TripLuggageSelection>? luggageSelections;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -241,13 +285,15 @@ class TripCard extends ConsumerWidget {
     final cityCatalog = ref.watch(geoCityCatalogProvider).value;
     final languageCode = Localizations.localeOf(context).languageCode;
     final currency = NumberFormat.currency(locale: locale, symbol: '€');
-    final priceCents = grams == null
+    final priceCents =
+        grams == null && luggageTypes == null && luggageSelections == null
         ? trip.startingPriceCents
         : trip.searchPriceCents;
     final formattedPrice = priceCents == null
         ? '—'
         : currency.format(priceCents / 100);
-    final price = grams == null
+    final price =
+        grams == null && luggageTypes == null && luggageSelections == null
         ? strings.fromPrice(formattedPrice)
         : formattedPrice;
     final luggageOptions = trip.luggageOptions
@@ -274,7 +320,19 @@ class TripCard extends ConsumerWidget {
         onTap: () => context.pushNamed(
           'tripDetail',
           pathParameters: {'tripId': trip.id},
-          queryParameters: {if (grams != null) 'grams': '$grams'},
+          queryParameters: luggageSelections != null
+              ? {
+                  'luggage': jsonEncode(
+                    luggageSelections!
+                        .map((selection) => selection.toJson())
+                        .toList(),
+                  ),
+                }
+              : {
+                  if (grams != null) 'grams': '$grams',
+                  if (luggageTypes != null)
+                    'luggageTypes': luggageTypes!.join(','),
+                },
         ),
         child: Padding(
           padding: const EdgeInsets.all(16),
@@ -358,10 +416,15 @@ String _luggageTypeLabel(AppLocalizations strings, String type) =>
     };
 
 class _EmptyResults extends StatelessWidget {
-  const _EmptyResults({required this.title, required this.description});
+  const _EmptyResults({
+    required this.title,
+    required this.description,
+    required this.onModify,
+  });
 
   final String title;
   final String description;
+  final VoidCallback onModify;
 
   @override
   Widget build(BuildContext context) => Center(
@@ -379,6 +442,11 @@ class _EmptyResults extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(description, textAlign: TextAlign.center),
+          const SizedBox(height: 16),
+          OutlinedButton(
+            onPressed: onModify,
+            child: Text(AppLocalizations.of(context).modifyLuggageSearch),
+          ),
         ],
       ),
     ),

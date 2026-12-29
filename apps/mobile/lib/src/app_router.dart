@@ -18,11 +18,14 @@ import 'profile/profile_photo_screen.dart';
 import 'profile/communication_preferences_screen.dart';
 import 'trips/city_picker_screen.dart';
 import 'trips/home_screen.dart';
+import 'trips/luggage_search_screen.dart';
 import 'trips/my_trips_screen.dart';
 import 'trips/publish_trip_screen.dart';
 import 'trips/public_traveler_screen.dart';
 import 'trips/search_results_screen.dart';
 import 'trips/trip_detail_screen.dart';
+import 'trips/trip_management_screen.dart';
+import 'trips/edit_trip_screen.dart';
 import 'trips/trip_date_picker_screen.dart';
 import 'trips/trip_search_query.dart';
 
@@ -43,7 +46,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       const privateRoutes = {'/my-trips', '/messages', '/profile'};
       if (privateRoutes.contains(path) ||
           path.startsWith('/messages/') ||
-          path.startsWith('/profile/')) {
+          path.startsWith('/profile/') ||
+          path.startsWith('/journeys/')) {
         final auth = ref.read(authControllerProvider);
         if (auth.isLoading || auth.value == null) return '/home';
       }
@@ -72,6 +76,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => BookingRequestScreen(
           tripId: state.pathParameters['tripId']!,
           initialGrams: _positiveInt(state.uri.queryParameters['grams']),
+          initialLuggageSelections: state.uri.queryParameters['luggage'] == null
+              ? null
+              : decodeLuggageSelections(state.uri.queryParameters['luggage']!),
         ),
       ),
       ShellRoute(
@@ -88,6 +95,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             ),
           ),
           GoRoute(
+            path: '/luggage-search',
+            name: 'luggageSearch',
+            builder: (context, state) => LuggageSearchScreen(
+              initialSelections:
+                  state.extra as List<TripLuggageSelection>? ?? const [],
+            ),
+          ),
+          GoRoute(
             path: '/search-results',
             name: 'searchResults',
             builder: (context, state) => SearchResultsScreen(
@@ -99,10 +114,30 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             name: 'tripDetail',
             builder: (context, state) => TripDetailScreen(
               tripId: state.pathParameters['tripId']!,
-              initialGrams: _positiveInt(
-                state.uri.queryParameters['grams'],
-              ),
+              initialGrams: _positiveInt(state.uri.queryParameters['grams']),
+              initialLuggageTypes: state.uri.queryParameters['luggageTypes']
+                  ?.split(','),
+              initialLuggageSelections:
+                  state.uri.queryParameters['luggage'] == null
+                  ? null
+                  : decodeLuggageSelections(
+                      state.uri.queryParameters['luggage']!,
+                    ),
             ),
+          ),
+          GoRoute(
+            path: '/journeys/:tripId',
+            name: 'journeyDetail',
+            builder: (context, state) => TripManagementScreen(
+              tripId: state.pathParameters['tripId']!,
+              bookingId: state.uri.queryParameters['bookingId'],
+            ),
+          ),
+          GoRoute(
+            path: '/journeys/:tripId/edit',
+            name: 'editTrip',
+            builder: (context, state) =>
+                EditTripScreen(tripId: state.pathParameters['tripId']!),
           ),
           GoRoute(
             path: '/publish-trip',

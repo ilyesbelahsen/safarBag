@@ -223,20 +223,21 @@ model Trip {
 }
 
 model TripLuggageOption {
-  id               String             @id @default(uuid()) @db.Uuid
-  tripId           String             @map("trip_id") @db.Uuid
-  luggageType      LuggageType        @map("luggage_type")
-  pricingMode      LuggagePricingMode @map("pricing_mode")
-  maxGrams         Int?               @map("max_grams")
-  totalGrams       Int?               @map("total_grams")
-  remainingGrams   Int?               @map("remaining_grams")
-  pricePerBagCents Int?               @map("price_per_bag_cents")
-  pricePerKgCents  Int?               @map("price_per_kg_cents")
-  isBooked         Boolean            @default(false) @map("is_booked")
-  createdAt        DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt        DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
-  trip             Trip               @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  id               String               @id @default(uuid()) @db.Uuid
+  tripId           String               @map("trip_id") @db.Uuid
+  luggageType      LuggageType          @map("luggage_type")
+  pricingMode      LuggagePricingMode   @map("pricing_mode")
+  maxGrams         Int?                 @map("max_grams")
+  totalGrams       Int?                 @map("total_grams")
+  remainingGrams   Int?                 @map("remaining_grams")
+  pricePerBagCents Int?                 @map("price_per_bag_cents")
+  pricePerKgCents  Int?                 @map("price_per_kg_cents")
+  isBooked         Boolean              @default(false) @map("is_booked")
+  createdAt        DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+  trip             Trip                 @relation(fields: [tripId], references: [id], onDelete: Cascade)
   bookings         Booking[]
+  bookingLines     BookingLuggageLine[]
 
   @@unique([tripId, luggageType])
   @@index([tripId, pricingMode])
@@ -279,6 +280,7 @@ model Booking {
   conversation            Conversation         @relation(fields: [conversationId], references: [id], onDelete: Restrict)
   recipient               Recipient?
   parcelItems             ParcelItem[]
+  luggageLines            BookingLuggageLine[]
   deliveryCode            BookingDeliveryCode?
   dispute                 BookingDispute?
 
@@ -289,6 +291,26 @@ model Booking {
   @@index([status, expiresAt])
   @@index([senderId, senderViewedAt, status])
   @@map("bookings")
+}
+
+model BookingLuggageLine {
+  id                   String             @id @default(uuid()) @db.Uuid
+  bookingId            String             @map("booking_id") @db.Uuid
+  luggageOptionId      String?            @map("luggage_option_id") @db.Uuid
+  luggageType          LuggageType        @map("luggage_type")
+  pricingMode          LuggagePricingMode @map("pricing_mode")
+  grams                Int?
+  transportAmountCents Int                @map("transport_amount_cents")
+  serviceFeeCents      Int                @map("service_fee_cents")
+  totalAmountCents     Int                @map("total_amount_cents")
+  createdAt            DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  booking              Booking            @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  luggageOption        TripLuggageOption? @relation(fields: [luggageOptionId], references: [id], onDelete: SetNull)
+  parcelItems          ParcelItem[]
+
+  @@unique([bookingId, luggageType])
+  @@index([luggageOptionId])
+  @@map("booking_luggage_lines")
 }
 
 model BookingDeliveryCode {
@@ -344,15 +366,18 @@ model Recipient {
 }
 
 model ParcelItem {
-  id                 String         @id @default(uuid()) @db.Uuid
-  bookingId          String         @map("booking_id") @db.Uuid
-  description        String         @db.VarChar(500)
+  id                 String              @id @default(uuid()) @db.Uuid
+  bookingId          String              @map("booking_id") @db.Uuid
+  description        String              @db.VarChar(500)
   category           ParcelCategory
-  declaredValueCents Int            @map("declared_value_cents")
-  createdAt          DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
-  booking            Booking        @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  declaredValueCents Int                 @map("declared_value_cents")
+  luggageLineId      String?             @map("luggage_line_id") @db.Uuid
+  createdAt          DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  booking            Booking             @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  luggageLine        BookingLuggageLine? @relation(fields: [luggageLineId], references: [id], onDelete: SetNull)
 
   @@index([bookingId])
+  @@index([luggageLineId])
   @@map("parcel_items")
 }
 

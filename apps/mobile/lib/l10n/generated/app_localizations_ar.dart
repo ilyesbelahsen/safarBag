@@ -352,7 +352,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get reserveBooking => 'احجز';
 
   @override
-  String get luggageOptionUnavailable => 'لم يعد هذا الخيار متاحًا للحجز.';
+  String get luggageOptionUnavailable => 'هذا الخيار لم يعد متاحًا.';
+
+  @override
+  String get luggageOptionReserved => 'محجوزة';
 
   @override
   String get bookingQuoteUnavailable =>
@@ -658,13 +661,18 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get cancelTripConfirmation =>
-      'سيتم إلغاء الطلبات المعلّقة أيضًا. لا يمكن إلغاء رحلة لديها حجز مقبول.';
+      'سيتم إلغاء الطلبات والحجوزات الجارية وإبلاغ الأشخاص المعنيين في المحادثة. لا يمكن إلغاء الرحلة بعد استلام طرد.';
 
   @override
   String get keepTrip => 'الاحتفاظ بالرحلة';
 
   @override
   String get tripCancelled => 'تم إلغاء الرحلة.';
+
+  @override
+  String tripCancelledPeople(int count) {
+    return 'تم إلغاء الرحلة وإبلاغ $count من الأشخاص في المحادثة.';
+  }
 
   @override
   String get tripHasAcceptedBooking =>
@@ -815,7 +823,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String bookingSummary(String weight, String amount) {
-    return '$weight كغ · القيمة المعلنة: $amount';
+    return '$weight · القيمة المعلنة: $amount';
   }
 
   @override
@@ -1211,4 +1219,138 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get privacyPolicyBody =>
       'تستخدم SafarBag البيانات اللازمة للملف الشخصي والرحلات والحجوزات والأمان. تُعاد معالجة صور JPEG/PNG إلى مربع 512 × 512 وتُحذف بياناتها الوصفية. عند إغلاق الحساب، تُحذف المعرّفات أو تُجهّل؛ وتُحتفظ بالرحلات والحجوزات والحالات والمبالغ مجهّلة، وتُزال النصوص الحرة التي قد تكشف الهوية وتُحذف بيانات اتصال المستلمين. لا تُحذف النزاعات المفتوحة والبلاغات التي لم تتم معالجتها. بعد إغلاق النزاع أو معالجة البلاغ، تُحذف البيانات بعد 365 يومًا (مدة قابلة للضبط من المشغّل). يجب اعتماد سياسة الخصوصية القانونية الكاملة قبل الإطلاق.';
+
+  @override
+  String get searchByWeight => 'حسب الوزن';
+
+  @override
+  String get searchFullBag => 'حقيبة كاملة';
+
+  @override
+  String get searchWhatToSend => 'ماذا تريد أن ترسل؟';
+
+  @override
+  String get luggageNothing => 'لا شيء';
+
+  @override
+  String get luggagePerKilo => 'بالكيلوغرام';
+
+  @override
+  String get luggageComplete => 'كامل';
+
+  @override
+  String get luggageSelectionRequired =>
+      'اختر نوعًا واحدًا على الأقل من الأمتعة.';
+
+  @override
+  String get modifyLuggageSearch => 'تعديل الأمتعة';
+
+  @override
+  String get confirmLuggageSelection => 'متابعة';
+
+  @override
+  String bookingPriceChanged(String amount) {
+    return 'تغير السعر. المبلغ الجديد هو $amount. هل تريد المتابعة؟';
+  }
+
+  @override
+  String luggageSelectionSummary(String selection) {
+    return '$selection';
+  }
+
+  @override
+  String get searchWeightKg => 'الوزن المطلوب (كغ)';
+
+  @override
+  String get chooseFullBagTypes => 'اختر نوعًا واحدًا أو أكثر من الأمتعة';
+
+  @override
+  String get selectBagType => 'اختر نوعًا واحدًا على الأقل من الأمتعة.';
+
+  @override
+  String searchWeightSummary(String weight, String unit) {
+    return 'حسب الوزن: $weight $unit';
+  }
+
+  @override
+  String searchFullBagSummary(String types) {
+    return 'حقيبة كاملة: $types';
+  }
+
+  @override
+  String get viewMore => 'عرض المزيد';
+
+  @override
+  String get editTrip => 'تعديل الرحلة';
+
+  @override
+  String get saveChanges => 'حفظ';
+
+  @override
+  String get tripItinerarySection => 'المسار';
+
+  @override
+  String get tripDateAndTimesSection => 'التاريخ والأوقات';
+
+  @override
+  String get addLuggageOption => 'إضافة خيار أمتعة';
+
+  @override
+  String get activeBookingsLockOption =>
+      'هذا الخيار مرتبط بحجوزات ولا يمكن حذفه.';
+
+  @override
+  String get tripLockedFieldsExplanation =>
+      'توجد طلبات أو حجوزات: المدن والتاريخ والأوقات ورقم الرحلة مقفلة. يمكنك إضافة خيار أو زيادة السعة المتاحة. لن تتغير أسعار الحجوزات الحالية.';
+
+  @override
+  String capacityCannotDecrease(String minimum) {
+    return 'لا يمكن أن تقل السعة عن $minimum كغ ما دام هذا الخيار مرتبطًا بحجز.';
+  }
+
+  @override
+  String get unsavedTripChangesTitle => 'تغييرات غير محفوظة';
+
+  @override
+  String get unsavedTripChangesMessage => 'هل تريد المغادرة دون حفظ التغييرات؟';
+
+  @override
+  String get discardChanges => 'المغادرة دون حفظ';
+
+  @override
+  String get tripUpdated => 'تم تعديل الرحلة.';
+
+  @override
+  String get tripUpdateFailed => 'تعذر حفظ تعديلات الرحلة.';
+
+  @override
+  String get tripUpdateConflict => 'هناك طلب أو حجز يمنع هذا التعديل.';
+
+  @override
+  String get tripRequestsAndBookings => 'الطلبات والحجوزات';
+
+  @override
+  String get completeLabel => 'كاملة';
+
+  @override
+  String get luggageOptionAvailable => 'متاحة';
+
+  @override
+  String get cancelMyBooking => 'إلغاء حجزي';
+
+  @override
+  String get tripCannotCancelPickedUp =>
+      'لا يمكن إلغاء الرحلة: تم استلام طرد بالفعل.';
+
+  @override
+  String tripCancellationPeople(int count) {
+    return 'سيتم إبلاغ $count من الأشخاص المتأثرين في المحادثة.';
+  }
+
+  @override
+  String get arrivalMustFollowDeparture =>
+      'يجب أن يكون وقت الوصول بعد وقت المغادرة.';
+
+  @override
+  String get confirm => 'تأكيد';
 }
