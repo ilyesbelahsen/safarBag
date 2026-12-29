@@ -42,6 +42,7 @@ class BookingActivitySummary {
 }
 
 abstract interface class BookingsRepository {
+  Future<Booking> getById(String id);
   Future<BookingPage> list({
     required bool received,
     required int page,
@@ -65,6 +66,19 @@ class ApiBookingsRepository implements BookingsRepository {
   ApiBookingsRepository(this._client);
 
   final ApiClient _client;
+
+  @override
+  Future<Booking> getById(String id) async {
+    try {
+      final response = await _client.dio.get<dynamic>('bookings/$id');
+      if (response.data is! Map<String, dynamic>) {
+        throw const FormatException('The server returned an invalid booking.');
+      }
+      return Booking.fromJson(response.data as Map<String, dynamic>);
+    } on DioException catch (error) {
+      throw ApiFailure.fromDio(error);
+    }
+  }
 
   @override
   Future<BookingPage> list({
@@ -208,17 +222,19 @@ class MyBookings {
   final List<Booking> received;
 }
 
-final myBookingsProvider = FutureProvider.autoDispose<MyBookings>(
-  (ref) async {
-    final repository = ref.watch(bookingsRepositoryProvider);
-    final bookings = await Future.wait([
-      repository.listAll(received: false),
-      repository.listAll(received: true),
-    ]);
-    return MyBookings(sent: bookings[0], received: bookings[1]);
-  },
-  retry: noAutomaticApiRetry,
-);
+final myBookingsProvider = FutureProvider.autoDispose<MyBookings>((ref) async {
+  final repository = ref.watch(bookingsRepositoryProvider);
+  final bookings = await Future.wait([
+    repository.listAll(received: false),
+    repository.listAll(received: true),
+  ]);
+  return MyBookings(sent: bookings[0], received: bookings[1]);
+}, retry: noAutomaticApiRetry);
+
+final bookingDetailProvider = FutureProvider.autoDispose
+    .family<Booking, String>(
+      (ref, id) => ref.watch(bookingsRepositoryProvider).getById(id),
+    );
 
 final activitySummaryProvider =
     FutureProvider.autoDispose<BookingActivitySummary>(

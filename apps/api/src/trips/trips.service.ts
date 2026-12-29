@@ -10,6 +10,7 @@ import { ConfigService } from '@nestjs/config';
 import {
   BookingStatus,
   LuggagePricingMode,
+  LuggageType,
   Prisma,
   TripStatus,
   UserIdentityStatus,
@@ -68,7 +69,8 @@ const PUBLIC_TRIP_SELECT = {
   },
 } satisfies Prisma.TripSelect;
 
-const ACCEPTED_BOOKING_STATUSES: BookingStatus[] = [
+const ACTIVE_BOOKING_STATUSES: BookingStatus[] = [
+  BookingStatus.REQUESTED,
   BookingStatus.ACCEPTED,
   BookingStatus.PAID,
   BookingStatus.PICKED_UP,
@@ -76,6 +78,20 @@ const ACCEPTED_BOOKING_STATUSES: BookingStatus[] = [
   BookingStatus.TRANSFERRED,
   BookingStatus.CLOSED,
   BookingStatus.DISPUTED,
+];
+
+const CARRIED_BOOKING_STATUSES: BookingStatus[] = [
+  BookingStatus.PICKED_UP,
+  BookingStatus.DELIVERED,
+  BookingStatus.TRANSFERRED,
+  BookingStatus.CLOSED,
+  BookingStatus.DISPUTED,
+];
+
+const CANCELLABLE_BOOKING_STATUSES: BookingStatus[] = [
+  BookingStatus.REQUESTED,
+  BookingStatus.ACCEPTED,
+  BookingStatus.PAID,
 ];
 
 @Injectable()
@@ -210,6 +226,14 @@ export class TripsService {
   }
 
   async search(input: SearchTripsDto) {
+    if (
+      (input.grams === undefined) ===
+      (input.luggageTypes === undefined)
+    ) {
+      throw new BadRequestException(
+        'Provide either a parcel weight or full-bag types.',
+      );
+    }
     const cityIds = new Set([input.originCityId, input.destinationCityId]);
     const cityCount = await this.prisma.city.count({
       where: { id: { in: [...cityIds] } },
@@ -224,27 +248,26 @@ export class TripsService {
       originCityId: input.originCityId,
       destinationCityId: input.destinationCityId,
       luggageOptions: {
-        some: {
-          OR: input.grams
-            ? [
-                {
-                  pricingMode: LuggagePricingMode.FULL,
-                  isBooked: false,
-                  maxGrams: { gte: input.grams },
-                },
-                {
-                  pricingMode: LuggagePricingMode.PER_KILO,
-                  remainingGrams: { gte: input.grams },
-                },
-              ]
-            : [
-                { pricingMode: LuggagePricingMode.FULL, isBooked: false },
-                {
-                  pricingMode: LuggagePricingMode.PER_KILO,
-                  remainingGrams: { gt: 0 },
-                },
-              ],
-        },
+        some:
+          input.grams !== undefined
+            ? {
+                OR: [
+                  {
+                    pricingMode: LuggagePricingMode.FULL,
+                    isBooked: false,
+                    maxGrams: { gte: input.grams },
+                  },
+                  {
+                    pricingMode: LuggagePricingMode.PER_KILO,
+                    remainingGrams: { gte: input.grams },
+                  },
+                ],
+              }
+            : {
+                pricingMode: LuggagePricingMode.FULL,
+                luggageType: { in: input.luggageTypes },
+                isBooked: false,
+              },
       },
       AND: input.date
         ? [
@@ -269,7 +292,9 @@ export class TripsService {
     ]);
 
     return {
-      data: data.map((trip) => this.toPublicTrip(trip, input.grams)),
+      data: data.map((trip) =>
+        this.toPublicTrip(trip, input.grams, input.luggageTypes),
+      ),
       pagination: {
         page: input.page,
         limit: input.limit,
@@ -279,7 +304,16 @@ export class TripsService {
     };
   }
 
-  async getPublicById(id: string, grams?: number) {
+  async getPublicById(
+    id: string,
+    grams?: number,
+    luggageTypes?: LuggageType[],
+  ) {
+    if (grams !== undefined && luggageTypes !== undefined) {
+      throw new BadRequestException(
+        'A trip detail query cannot combine weight and full-bag types.',
+      );
+    }
     const trip = await this.prisma.trip.findFirst({
       where: { id, status: TripStatus.PUBLISHED },
       select: PUBLIC_TRIP_SELECT,
@@ -289,7 +323,7 @@ export class TripsService {
       throw new NotFoundException('Trip not found.');
     }
 
-    return this.toPublicTrip(trip, grams);
+    return this.toPublicTrip(trip, grams, luggageTypes);
   }
 
   async quoteOption(id: string, input: TripOptionQuoteDto) {
@@ -322,6 +356,274 @@ export class TripsService {
         bookingFeeRateBasisPoints(this.config),
       ),
     };
+  }
+
+  async findMyTrip(id: string, travelerId: string) {
+    const trip = await this.prisma.trip.findFirst({
+      where: { id, travelerId },
+      include: { luggageOptions: { orderBy: { luggageType: 'asc' } } },
+    });
+    if (!trip) {
+      throw new NotFoundException('Trip not found.');
+    }
+    return trip;
+  }
+
+  async update(id: string, travelerId: string, input: CreateTripDto) {
+    if (input.originCityId === input.destinationCityId) {
+      throw new BadRequestException(
+        'Origin and destination cities must be different.',
+      );
+    }
+    this.validateLuggageOptions(input.luggageOptions);
+
+    return this.prisma.$transaction(
+      async (transaction) => {
+        const initial = await transaction.trip.findUnique({
+          where: { id },
+          select: { travelerId: true },
+        });
+        if (!initial) {
+          throw new NotFoundException('Trip not found.');
+        }
+        if (initial.travelerId !== travelerId) {
+          throw new ForbiddenException(
+            'Only the trip owner can update this trip.',
+          );
+        }
+
+        await transaction.$queryRaw<Array<{ id: string }>>`
+          SELECT id FROM trips WHERE id = ${id}::uuid FOR UPDATE
+        `;
+        const current = await transaction.trip.findUnique({
+          where: { id },
+          include: { luggageOptions: true },
+        });
+        if (
+          !current ||
+          (current.status !== TripStatus.PUBLISHED &&
+            current.status !== TripStatus.PAUSED)
+        ) {
+          throw new ConflictException('This trip can no longer be updated.');
+        }
+
+        const activeBookings = await transaction.booking.findMany({
+          where: {
+            tripId: id,
+            status: { in: ACTIVE_BOOKING_STATUSES },
+          },
+          select: { luggageOptionId: true, grams: true },
+        });
+        const routeChanged =
+          input.originCityId !== current.originCityId ||
+          input.destinationCityId !== current.destinationCityId ||
+          input.departureLocalAt !== current.departureLocalAt ||
+          input.arrivalLocalAt !== current.arrivalLocalAt ||
+          input.flightNumber !== current.flightNumber;
+        if (activeBookings.length > 0 && routeChanged) {
+          throw new ConflictException(
+            'Route details cannot change while bookings are active.',
+          );
+        }
+
+        const cityIds = new Set([
+          input.originCityId,
+          input.destinationCityId,
+        ]);
+        const cities = await transaction.city.findMany({
+          where: { id: { in: [...cityIds] } },
+          select: { id: true, name: true, timeZoneId: true },
+        });
+        const citiesById = new Map(cities.map((city) => [city.id, city]));
+        const originCity = citiesById.get(input.originCityId);
+        const destinationCity = citiesById.get(input.destinationCityId);
+        if (!originCity || !destinationCity) {
+          throw new BadRequestException('The selected city does not exist.');
+        }
+
+        let departureAt = current.departureAt;
+        if (routeChanged) {
+          try {
+            departureAt = localDateTimeInTimeZoneToUtc(
+              input.departureLocalAt,
+              originCity.timeZoneId,
+            );
+            const arrivalAt = localDateTimeInTimeZoneToUtc(
+              input.arrivalLocalAt,
+              destinationCity.timeZoneId,
+            );
+            if (arrivalAt.getTime() <= departureAt.getTime()) {
+              throw new BadRequestException(
+                'The arrival local time must follow the departure.',
+              );
+            }
+          } catch (error) {
+            if (error instanceof BadRequestException) throw error;
+            if (!(error instanceof RangeError)) throw error;
+            throw new BadRequestException(
+              'The trip local time is invalid for its city.',
+            );
+          }
+          if (departureAt.getTime() <= Date.now()) {
+            throw new BadRequestException(
+              'departureAt must be in the future.',
+            );
+          }
+        }
+
+        const activeBookingsByOption = new Map<string, number[]>();
+        for (const booking of activeBookings) {
+          if (!booking.luggageOptionId) continue;
+          const grams =
+            activeBookingsByOption.get(booking.luggageOptionId) ?? [];
+          grams.push(booking.grams);
+          activeBookingsByOption.set(booking.luggageOptionId, grams);
+        }
+        const requestedByType = new Map(
+          input.luggageOptions.map((option) => [option.luggageType, option]),
+        );
+        for (const option of current.luggageOptions) {
+          const requested = requestedByType.get(option.luggageType);
+          const engagedGrams = activeBookingsByOption.get(option.id) ?? [];
+          if (!requested && engagedGrams.length > 0) {
+            throw new ConflictException(
+              'A luggage option with active bookings cannot be removed.',
+            );
+          }
+          if (!requested) {
+            await transaction.booking.updateMany({
+              where: { luggageOptionId: option.id },
+              data: { luggageOptionId: null },
+            });
+            await transaction.tripLuggageOption.delete({
+              where: { id: option.id },
+            });
+            continue;
+          }
+
+          if (
+            engagedGrams.length > 0 &&
+            requested.pricingMode !== option.pricingMode
+          ) {
+            throw new ConflictException(
+              'The pricing mode of a luggage option with active bookings cannot change.',
+            );
+          }
+          if (
+            engagedGrams.length > 0 &&
+            requested.pricingMode === LuggagePricingMode.PER_KILO &&
+            requested.totalGrams! <
+              engagedGrams.reduce((total, grams) => total + grams, 0)
+          ) {
+            throw new ConflictException(
+              'Available capacity cannot be lower than active bookings.',
+            );
+          }
+          if (
+            engagedGrams.length > 0 &&
+            requested.pricingMode === LuggagePricingMode.FULL &&
+            requested.maxGrams! < Math.max(...engagedGrams)
+          ) {
+            throw new ConflictException(
+              'The maximum weight cannot be lower than an active booking.',
+            );
+          }
+
+          const increasedGrams =
+            requested.pricingMode === LuggagePricingMode.PER_KILO
+              ? requested.totalGrams! - (option.totalGrams ?? 0)
+              : 0;
+          await transaction.tripLuggageOption.update({
+            where: { id: option.id },
+            data:
+              requested.pricingMode === LuggagePricingMode.FULL
+                ? {
+                    pricingMode: requested.pricingMode,
+                    maxGrams: requested.maxGrams,
+                    totalGrams: null,
+                    remainingGrams: null,
+                    pricePerBagCents: requested.pricePerBagCents,
+                    pricePerKgCents: null,
+                    isBooked: engagedGrams.length > 0,
+                  }
+                : {
+                    pricingMode: requested.pricingMode,
+                    maxGrams: null,
+                    totalGrams: requested.totalGrams,
+                    remainingGrams:
+                      engagedGrams.length > 0
+                        ? (option.remainingGrams ?? 0) + increasedGrams
+                        : requested.totalGrams,
+                    pricePerBagCents: null,
+                    pricePerKgCents: requested.pricePerKgCents,
+                    isBooked: false,
+                  },
+          });
+          requestedByType.delete(option.luggageType);
+        }
+
+        for (const option of requestedByType.values()) {
+          await transaction.tripLuggageOption.create({
+            data:
+              option.pricingMode === LuggagePricingMode.FULL
+                ? {
+                    tripId: id,
+                    luggageType: option.luggageType,
+                    pricingMode: option.pricingMode,
+                    maxGrams: option.maxGrams,
+                    pricePerBagCents: option.pricePerBagCents,
+                  }
+                : {
+                    tripId: id,
+                    luggageType: option.luggageType,
+                    pricingMode: option.pricingMode,
+                    totalGrams: option.totalGrams,
+                    remainingGrams: option.totalGrams,
+                    pricePerKgCents: option.pricePerKgCents,
+                  },
+          });
+        }
+
+        const firstOption = input.luggageOptions[0];
+        const legacyCapacity =
+          firstOption.pricingMode === LuggagePricingMode.FULL
+            ? firstOption.maxGrams!
+            : firstOption.totalGrams!;
+        const legacyRemaining =
+          firstOption.pricingMode === LuggagePricingMode.FULL
+            ? legacyCapacity
+            : (await transaction.tripLuggageOption.findUniqueOrThrow({
+                where: {
+                  tripId_luggageType: {
+                    tripId: id,
+                    luggageType: firstOption.luggageType,
+                  },
+                },
+                select: { remainingGrams: true },
+              })).remainingGrams ?? legacyCapacity;
+
+        return transaction.trip.update({
+          where: { id },
+          data: {
+            originCity: originCity.name,
+            destinationCity: destinationCity.name,
+            originCityId: originCity.id,
+            destinationCityId: destinationCity.id,
+            departureAt,
+            departureLocalAt: input.departureLocalAt,
+            arrivalLocalAt: input.arrivalLocalAt,
+            flightNumber: input.flightNumber,
+            instantBooking: input.instantBooking ?? false,
+            totalGrams: legacyCapacity,
+            remainingGrams: legacyRemaining,
+            luggageType: firstOption.luggageType,
+            pricePerKgCents: firstOption.pricePerKgCents ?? 0,
+          },
+          include: { luggageOptions: { orderBy: { luggageType: 'asc' } } },
+        });
+      },
+      { maxWait: 10_000, timeout: 10_000 },
+    );
   }
 
   async getPublicTraveler(id: string) {
@@ -361,27 +663,32 @@ export class TripsService {
   private toPublicTrip(
     trip: Prisma.TripGetPayload<{ select: typeof PUBLIC_TRIP_SELECT }>,
     grams?: number,
+    luggageTypes?: LuggageType[],
   ) {
     const { traveler, ...publicTrip } = trip;
     const feeRate = bookingFeeRateBasisPoints(this.config);
-    const availableOptions = trip.luggageOptions.filter((option) =>
-      this.isOptionAvailable(option),
+    const availableOptions = trip.luggageOptions.filter(
+      (option) =>
+        this.isOptionAvailable(option) &&
+        (luggageTypes === undefined ||
+          (option.pricingMode === LuggagePricingMode.FULL &&
+            luggageTypes.includes(option.luggageType))),
     );
     const startingPrice = this.lowestOptionPrice(
       availableOptions,
-      1_000,
+      grams ?? 1_000,
       feeRate,
     );
     const compatibleOptions =
       grams === undefined
-        ? []
+        ? availableOptions
         : availableOptions.filter((option) =>
             this.isOptionAvailableForWeight(option, grams),
           );
     const searchPrice =
-      grams === undefined
+      grams === undefined && luggageTypes === undefined
         ? null
-        : this.lowestOptionPrice(compatibleOptions, grams, feeRate);
+        : this.lowestOptionPrice(compatibleOptions, grams ?? 1_000, feeRate);
     return {
       ...publicTrip,
       luggageOptions: availableOptions,
@@ -601,15 +908,15 @@ export class TripsService {
   async cancel(id: string, travelerId: string) {
     return this.prisma.$transaction(
       async (transaction) => {
-        const trip = await transaction.trip.findUnique({
+        const initialTrip = await transaction.trip.findUnique({
           where: { id },
           select: { id: true, travelerId: true },
         });
 
-        if (!trip) {
+        if (!initialTrip) {
           throw new NotFoundException('Trip not found.');
         }
-        if (trip.travelerId !== travelerId) {
+        if (initialTrip.travelerId !== travelerId) {
           throw new ForbiddenException(
             'Only the trip owner can cancel this trip.',
           );
@@ -624,46 +931,121 @@ export class TripsService {
 
         const current = await transaction.trip.findUnique({
           where: { id },
-          select: { status: true },
+          include: { luggageOptions: true },
         });
-
         if (!current || current.status !== TripStatus.PUBLISHED) {
           throw new ConflictException(
             'Only a published trip can be cancelled.',
           );
         }
 
-        const acceptedBookings = await transaction.booking.count({
+        const carriedBookings = await transaction.booking.count({
           where: {
             tripId: id,
-            status: { in: ACCEPTED_BOOKING_STATUSES },
+            status: { in: CARRIED_BOOKING_STATUSES },
           },
         });
 
-        if (acceptedBookings > 0) {
+        if (carriedBookings > 0) {
           throw new ConflictException(
-            'A trip with an accepted booking cannot be cancelled.',
+            'A trip cannot be cancelled after a parcel has been picked up.',
           );
         }
 
-        const cancelled = await transaction.trip.updateMany({
-          where: { id, travelerId, status: TripStatus.PUBLISHED },
-          data: { status: TripStatus.CANCELLED },
+        const bookings = await transaction.booking.findMany({
+          where: {
+            tripId: id,
+            status: { in: CANCELLABLE_BOOKING_STATUSES },
+          },
+          select: {
+            id: true,
+            senderId: true,
+            conversationId: true,
+            luggageOptionId: true,
+            grams: true,
+          },
         });
-
-        if (cancelled.count !== 1) {
-          throw new ConflictException('The trip can no longer be cancelled.');
-        }
-
-        await transaction.booking.updateMany({
-          where: { tripId: id, status: BookingStatus.REQUESTED },
+        const cancelled = await transaction.booking.updateMany({
+          where: {
+            tripId: id,
+            status: { in: CANCELLABLE_BOOKING_STATUSES },
+          },
           data: {
             status: BookingStatus.CANCELLED,
             senderViewedAt: null,
           },
         });
 
-        return transaction.trip.findUniqueOrThrow({ where: { id } });
+        if (bookings.length !== cancelled.count) {
+          throw new ConflictException(
+            'A booking changed while the trip was being cancelled.',
+          );
+        }
+
+        const gramsByOption = new Map<string, number>();
+        for (const booking of bookings) {
+          if (!booking.luggageOptionId) continue;
+          gramsByOption.set(
+            booking.luggageOptionId,
+            (gramsByOption.get(booking.luggageOptionId) ?? 0) + booking.grams,
+          );
+        }
+        for (const option of current.luggageOptions) {
+          if (option.pricingMode === LuggagePricingMode.FULL) {
+            await transaction.tripLuggageOption.update({
+              where: { id: option.id },
+              data: { isBooked: false },
+            });
+          } else {
+            const restoredGrams = gramsByOption.get(option.id) ?? 0;
+            if (restoredGrams > 0) {
+              await transaction.tripLuggageOption.update({
+                where: { id: option.id },
+                data: {
+                  remainingGrams: Math.min(
+                    option.totalGrams ?? Number.MAX_SAFE_INTEGER,
+                    (option.remainingGrams ?? 0) + restoredGrams,
+                  ),
+                },
+              });
+            }
+          }
+        }
+
+        const restoredTripGrams = bookings.reduce(
+          (sum, booking) => sum + booking.grams,
+          0,
+        );
+        const affectedPeople = new Set(
+          bookings.map((booking) => booking.senderId),
+        ).size;
+        const conversationMessages = [
+          ...new Set(bookings.map((booking) => booking.conversationId)),
+        ].map((conversationId) => ({
+          conversationId,
+          authorId: travelerId,
+          content:
+            'Le voyageur a annulé ce trajet. Votre demande ou réservation a été annulée.',
+        }));
+        if (conversationMessages.length > 0) {
+          await transaction.message.createMany({
+            data: conversationMessages,
+          });
+        }
+
+        const updatedTrip = await transaction.trip.update({
+          where: { id },
+          data: {
+            status: TripStatus.CANCELLED,
+            remainingGrams: Math.min(
+              current.totalGrams,
+              current.remainingGrams + restoredTripGrams,
+            ),
+          },
+          include: { luggageOptions: { orderBy: { luggageType: 'asc' } } },
+        });
+
+        return { trip: updatedTrip, affectedPeople };
       },
       { maxWait: 10_000, timeout: 10_000 },
     );

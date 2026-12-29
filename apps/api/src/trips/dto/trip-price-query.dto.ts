@@ -1,5 +1,17 @@
-import { Type } from 'class-transformer';
-import { IsInt, IsOptional, IsUUID, Max, Min } from 'class-validator';
+import { Transform, Type } from 'class-transformer';
+import { LuggageType } from '@prisma/client';
+import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  ArrayUnique,
+  IsArray,
+  IsEnum,
+  IsInt,
+  IsOptional,
+  IsUUID,
+  Max,
+  Min,
+} from 'class-validator';
 
 export class TripPriceQueryDto {
   @IsOptional()
@@ -8,6 +20,17 @@ export class TripPriceQueryDto {
   @Min(1)
   @Max(2_147_483_647)
   grams?: number;
+
+  @IsOptional()
+  @Transform(({ value }) =>
+    typeof value === 'string' ? value.split(',').filter(Boolean) : value,
+  )
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(3)
+  @ArrayUnique()
+  @IsEnum(LuggageType, { each: true })
+  luggageTypes?: LuggageType[];
 }
 
 export class TripOptionQuoteDto {

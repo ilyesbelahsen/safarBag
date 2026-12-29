@@ -303,7 +303,7 @@ describe('Trips API (PostgreSQL)', () => {
       .query({ grams: 5_000 })
       .expect(200);
     expect(weightSearchPrice.body).toMatchObject({
-      startingPriceCents: 1_438,
+      startingPriceCents: 7_188,
       searchPriceCents: 7_188,
     });
 
@@ -446,7 +446,7 @@ describe('Trips API (PostgreSQL)', () => {
     expect(firstPage.body.data).toHaveLength(1);
     expect(firstPage.body.data[0].id).toBe(first.id);
     expect(firstPage.body.data[0]).toMatchObject({
-      startingPriceCents: 1_150,
+      startingPriceCents: 5_750,
       searchPriceCents: 5_750,
       luggageOptions: [
         expect.objectContaining({
@@ -518,6 +518,215 @@ describe('Trips API (PostgreSQL)', () => {
         destinationCityId: LYON_CITY_ID,
       })
       .expect(400);
+  });
+
+  it('filters full-bag search by selected types using OR semantics', async () => {
+    if (!prisma) throw new Error('Prisma is not initialized.');
+    const departureAt = new Date(Date.now() + 2 * 24 * 60 * 60 * 1_000);
+    const date = departureAt.toISOString().slice(0, 10);
+    const hold = await createTrip(users.verified.id, { departureAt });
+    await prisma.tripLuggageOption.update({
+      where: {
+        tripId_luggageType: {
+          tripId: hold.id,
+          luggageType: LuggageType.HOLD,
+        },
+      },
+      data: {
+        pricingMode: LuggagePricingMode.FULL,
+        maxGrams: 12_000,
+        totalGrams: null,
+        remainingGrams: null,
+        pricePerBagCents: 4_000,
+        pricePerKgCents: null,
+      },
+    });
+
+    const cabin = await createTrip(users.other.id, {
+      departureAt: new Date(departureAt.getTime() + 60_000),
+    });
+    await prisma.tripLuggageOption.create({
+      data: {
+        tripId: cabin.id,
+        luggageType: LuggageType.CABIN,
+        pricingMode: LuggagePricingMode.FULL,
+        maxGrams: 10_000,
+        pricePerBagCents: 5_000,
+      },
+    });
+    const perKiloOnly = await createTrip(users.other.id, {
+      departureAt: new Date(departureAt.getTime() + 120_000),
+    });
+
+    const result = await api()
+      .get('/api/v1/trips/search')
+      .query({
+        originCityId: PARIS_CITY_ID,
+        destinationCityId: LYON_CITY_ID,
+        date,
+        luggageTypes: 'HOLD,CABIN',
+      })
+      .expect(200);
+
+    expect(result.body.data.map((trip: { id: string }) => trip.id)).toEqual([
+      hold.id,
+      cabin.id,
+    ]);
+    expect(result.body.data[0].luggageOptions).toEqual([
+      expect.objectContaining({
+        luggageType: LuggageType.HOLD,
+        pricingMode: LuggagePricingMode.FULL,
+      }),
+    ]);
+    expect(result.body.data[1].luggageOptions).toEqual([
+      expect.objectContaining({
+        luggageType: LuggageType.CABIN,
+        pricingMode: LuggagePricingMode.FULL,
+      }),
+    ]);
+    expect(
+      result.body.data.some(
+        (trip: { id: string }) => trip.id === perKiloOnly.id,
+      ),
+    ).toBe(false);
+  });
+
+  it('locks booked route data but permits safe option and capacity edits', async () => {
+    if (!prisma) throw new Error('Prisma is not initialized.');
+    const trip = await createTrip(users.verified.id);
+    const localDeparture = trip.departureAt.toISOString().slice(0, 16);
+    const localArrival = `${localDeparture.slice(0, 11)}18:00`;
+    await prisma.trip.update({
+      where: { id: trip.id },
+      data: { arrivalLocalAt: localArrival, flightNumber: 'AF1234' },
+    });
+    const option = await prisma.tripLuggageOption.findUniqueOrThrow({
+      where: {
+        tripId_luggageType: {
+          tripId: trip.id,
+          luggageType: LuggageType.HOLD,
+        },
+      },
+    });
+    const conversationId = await createConversation(trip.id, users.other.id);
+    const booking = await prisma.booking.create({
+      data: {
+        tripId: trip.id,
+        senderId: users.other.id,
+        conversationId,
+        luggageOptionId: option.id,
+        grams: 2_000,
+        declaredValueCents: 0,
+        transportAmountCents: 2_000,
+        serviceFeeCents: 300,
+        totalAmountCents: 2_300,
+        expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1_000),
+        status: BookingStatus.REQUESTED,
+      },
+    });
+    const basePayload = {
+      originCityId: trip.originCityId,
+      destinationCityId: trip.destinationCityId,
+      departureAt: trip.departureAt.toISOString(),
+      departureLocalAt: localDeparture,
+      arrivalLocalAt: localArrival,
+      flightNumber: 'AF1234',
+      instantBooking: false,
+    };
+    const currentHold = {
+      luggageType: LuggageType.HOLD,
+      pricingMode: LuggagePricingMode.PER_KILO,
+      totalGrams: 10_000,
+      pricePerKgCents: 1_000,
+    };
+
+    await api()
+      .patch(`/api/v1/trips/${trip.id}`)
+      .set('Authorization', `Bearer ${tokens.verified}`)
+      .send({
+        ...basePayload,
+        destinationCityId: MARSEILLE_CITY_ID,
+        luggageOptions: [currentHold],
+      })
+      .expect(409);
+    await api()
+      .patch(`/api/v1/trips/${trip.id}`)
+      .set('Authorization', `Bearer ${tokens.verified}`)
+      .send({
+        ...basePayload,
+        luggageOptions: [{ ...currentHold, totalGrams: 1_999 }],
+      })
+      .expect(409);
+    await api()
+      .patch(`/api/v1/trips/${trip.id}`)
+      .set('Authorization', `Bearer ${tokens.verified}`)
+      .send({
+        ...basePayload,
+        luggageOptions: [
+          {
+            luggageType: LuggageType.CABIN,
+            pricingMode: LuggagePricingMode.FULL,
+            maxGrams: 10_000,
+            pricePerBagCents: 5_000,
+          },
+        ],
+      })
+      .expect(409);
+
+    const reduced = await api()
+      .patch(`/api/v1/trips/${trip.id}`)
+      .set('Authorization', `Bearer ${tokens.verified}`)
+      .send({
+        ...basePayload,
+        luggageOptions: [
+          { ...currentHold, totalGrams: 2_000 },
+          {
+            luggageType: LuggageType.CABIN,
+            pricingMode: LuggagePricingMode.FULL,
+            maxGrams: 10_000,
+            pricePerBagCents: 5_000,
+          },
+        ],
+      })
+      .expect(200);
+    expect(
+      reduced.body.luggageOptions.find(
+        (item: { luggageType: LuggageType }) =>
+          item.luggageType === LuggageType.HOLD,
+      ),
+    ).toMatchObject({ totalGrams: 2_000, remainingGrams: 2_000 });
+
+    const updated = await api()
+      .patch(`/api/v1/trips/${trip.id}`)
+      .set('Authorization', `Bearer ${tokens.verified}`)
+      .send({
+        ...basePayload,
+        luggageOptions: [
+          { ...currentHold, totalGrams: 12_000, pricePerKgCents: 2_500 },
+          {
+            luggageType: LuggageType.CABIN,
+            pricingMode: LuggagePricingMode.FULL,
+            maxGrams: 10_000,
+            pricePerBagCents: 5_000,
+          },
+        ],
+      })
+      .expect(200);
+
+    expect(updated.body.luggageOptions).toHaveLength(2);
+    expect(
+      updated.body.luggageOptions.find(
+        (item: { luggageType: LuggageType }) =>
+          item.luggageType === LuggageType.HOLD,
+      ),
+    ).toMatchObject({ totalGrams: 12_000, remainingGrams: 12_000 });
+    expect(
+      await prisma.booking.findUniqueOrThrow({ where: { id: booking.id } }),
+    ).toMatchObject({
+      transportAmountCents: 2_000,
+      serviceFeeCents: 300,
+      totalAmountCents: 2_300,
+    });
   });
 
   it('filters trips by their local departure date', async () => {
@@ -737,7 +946,7 @@ describe('Trips API (PostgreSQL)', () => {
       .expect(400);
   });
 
-  it('allows only the owner to cancel a trip without an accepted booking', async () => {
+  it('allows cancellation until pickup and notifies affected senders', async () => {
     if (!prisma) {
       throw new Error(
         'The trips integration test database is not initialized.',
@@ -769,7 +978,10 @@ describe('Trips API (PostgreSQL)', () => {
       .post(`/api/v1/trips/${cancellable.id}/cancel`)
       .set('Authorization', `Bearer ${tokens.verified}`)
       .expect(200);
-    expect(cancelled.body.status).toBe(TripStatus.CANCELLED);
+    expect(cancelled.body).toMatchObject({
+      trip: { status: TripStatus.CANCELLED },
+      affectedPeople: 1,
+    });
     expect(
       (
         await prisma.booking.findUniqueOrThrow({
@@ -777,6 +989,17 @@ describe('Trips API (PostgreSQL)', () => {
         })
       ).status,
     ).toBe(BookingStatus.CANCELLED);
+      expect(
+        await prisma.message.findMany({
+          where: { conversationId: cancellableConversationId },
+          select: { content: true },
+        }),
+      ).toEqual([
+        {
+          content:
+            'Le voyageur a annulé ce trajet. Votre demande ou réservation a été annulée.',
+        },
+      ]);
 
     const acceptedTrip = await createTrip(users.verified.id);
     const acceptedConversationId = await createConversation(
@@ -795,17 +1018,39 @@ describe('Trips API (PostgreSQL)', () => {
       },
     });
 
-    await api()
+    const acceptedCancellation = await api()
       .post(`/api/v1/trips/${acceptedTrip.id}/cancel`)
       .set('Authorization', `Bearer ${tokens.verified}`)
-      .expect(409);
+      .expect(200);
     expect(
       (
         await prisma.trip.findUniqueOrThrow({
           where: { id: acceptedTrip.id },
         })
       ).status,
-    ).toBe(TripStatus.PUBLISHED);
+    ).toBe(TripStatus.CANCELLED);
+    expect(acceptedCancellation.body.affectedPeople).toBe(1);
+
+    const pickedUpTrip = await createTrip(users.verified.id);
+    const pickedUpConversation = await createConversation(
+      pickedUpTrip.id,
+      users.other.id,
+    );
+    await prisma.booking.create({
+      data: {
+        tripId: pickedUpTrip.id,
+        senderId: users.other.id,
+        conversationId: pickedUpConversation,
+        grams: 2_000,
+        declaredValueCents: 0,
+        expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1_000),
+        status: BookingStatus.PICKED_UP,
+      },
+    });
+    await api()
+      .post(`/api/v1/trips/${pickedUpTrip.id}/cancel`)
+      .set('Authorization', `Bearer ${tokens.verified}`)
+      .expect(409);
   });
 
   it('serializes cancellation with a concurrent booking acceptance', async () => {
@@ -846,7 +1091,7 @@ describe('Trips API (PostgreSQL)', () => {
 
     if (tripAfterRace.status === TripStatus.CANCELLED) {
       expect(outcomes[0].status).toBe('fulfilled');
-      expect(outcomes[1].status).toBe('rejected');
+      expect(['fulfilled', 'rejected']).toContain(outcomes[1].status);
       expect(bookingAfterRace.status).toBe(BookingStatus.CANCELLED);
       expect(tripAfterRace.remainingGrams).toBe(trip.totalGrams);
     } else {

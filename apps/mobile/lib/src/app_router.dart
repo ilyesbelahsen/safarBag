@@ -23,6 +23,8 @@ import 'trips/publish_trip_screen.dart';
 import 'trips/public_traveler_screen.dart';
 import 'trips/search_results_screen.dart';
 import 'trips/trip_detail_screen.dart';
+import 'trips/trip_management_screen.dart';
+import 'trips/edit_trip_screen.dart';
 import 'trips/trip_date_picker_screen.dart';
 import 'trips/trip_search_query.dart';
 
@@ -43,7 +45,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       const privateRoutes = {'/my-trips', '/messages', '/profile'};
       if (privateRoutes.contains(path) ||
           path.startsWith('/messages/') ||
-          path.startsWith('/profile/')) {
+          path.startsWith('/profile/') ||
+          path.startsWith('/journeys/')) {
         final auth = ref.read(authControllerProvider);
         if (auth.isLoading || auth.value == null) return '/home';
       }
@@ -99,10 +102,24 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             name: 'tripDetail',
             builder: (context, state) => TripDetailScreen(
               tripId: state.pathParameters['tripId']!,
-              initialGrams: _positiveInt(
-                state.uri.queryParameters['grams'],
-              ),
+              initialGrams: _positiveInt(state.uri.queryParameters['grams']),
+              initialLuggageTypes: state.uri.queryParameters['luggageTypes']
+                  ?.split(','),
             ),
+          ),
+          GoRoute(
+            path: '/journeys/:tripId',
+            name: 'journeyDetail',
+            builder: (context, state) => TripManagementScreen(
+              tripId: state.pathParameters['tripId']!,
+              bookingId: state.uri.queryParameters['bookingId'],
+            ),
+          ),
+          GoRoute(
+            path: '/journeys/:tripId/edit',
+            name: 'editTrip',
+            builder: (context, state) =>
+                EditTripScreen(tripId: state.pathParameters['tripId']!),
           ),
           GoRoute(
             path: '/publish-trip',

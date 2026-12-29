@@ -5,6 +5,7 @@ import {
   HttpCode,
   HttpStatus,
   Param,
+  Patch,
   ParseUUIDPipe,
   Post,
   Query,
@@ -57,12 +58,22 @@ export class TripsController {
     return this.trips.cancel(id, request.user.id);
   }
 
+  @Patch(':id')
+  @UseGuards(JwtAuthGuard)
+  update(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Req() request: AuthenticatedRequest,
+    @Body() body: CreateTripDto,
+  ) {
+    return this.trips.update(id, request.user.id, body);
+  }
+
   @Get(':id')
   getById(
     @Param('id', new ParseUUIDPipe()) id: string,
     @Query() query: TripPriceQueryDto,
   ) {
-    return this.trips.getPublicById(id, query.grams);
+    return this.trips.getPublicById(id, query.grams, query.luggageTypes);
   }
 }
 
@@ -77,6 +88,15 @@ export class MyTripsController {
     @Query() query: MyTripsQueryDto,
   ) {
     return this.trips.findMyTrips(request.user.id, query);
+  }
+
+  @Get(':id')
+  @UseGuards(JwtAuthGuard)
+  findMyTrip(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.trips.findMyTrip(id, request.user.id);
   }
 }
 

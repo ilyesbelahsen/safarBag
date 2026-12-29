@@ -164,10 +164,10 @@ void main() {
     );
     expect(
       tester
-          .widget<TextFormField>(find.byKey(const Key('weight-grams')))
+          .widget<TextFormField>(find.byKey(const Key('weight-kilograms')))
           .controller!
           .text,
-      '2500',
+      '2.5',
     );
   });
 
@@ -1366,6 +1366,8 @@ void main() {
     const query = TripSearchQuery(
       originCityId: 2_988_507,
       destinationCityId: 2_996_944,
+      mode: TripSearchMode.fullBag,
+      luggageTypes: ['HOLD'],
     );
     await tester.pumpWidget(
       ProviderScope(
@@ -1863,6 +1865,9 @@ class _FakeBookingsRepository implements BookingsRepository {
   final List<(String, String)> openedDisputes = [];
 
   @override
+  Future<Booking> getById(String id) async => _booking;
+
+  @override
   Future<Booking> accept(String id) async {
     acceptedBookingIds.add(id);
     return _booking;
@@ -1946,7 +1951,8 @@ class _FakeTripsRepository implements TripsRepository {
   final List<TripListFilter> requestedMineFilters = [];
 
   @override
-  Future<Trip> cancel(String id) async => _trip;
+  Future<TripCancellation> cancel(String id) async =>
+      TripCancellation(trip: _trip, affectedPeople: 0);
 
   @override
   Future<void> create(TripDraft draft) async {
@@ -1954,7 +1960,17 @@ class _FakeTripsRepository implements TripsRepository {
   }
 
   @override
-  Future<Trip> getById(String id, {int? grams}) async => _trip;
+  Future<Trip> getById(
+    String id, {
+    int? grams,
+    List<String>? luggageTypes,
+  }) async => _trip;
+
+  @override
+  Future<Trip> getMineById(String id) async => _trip;
+
+  @override
+  Future<Trip> update(String id, TripDraft draft) async => _trip;
 
   @override
   Future<int> quoteOption(String tripId, String optionId, int grams) async {

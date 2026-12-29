@@ -16,15 +16,28 @@ import 'trip.dart';
 import 'trips_repository.dart';
 
 class TripDetailScreen extends ConsumerWidget {
-  const TripDetailScreen({required this.tripId, this.initialGrams, super.key});
+  const TripDetailScreen({
+    required this.tripId,
+    this.initialGrams,
+    this.initialLuggageTypes,
+    super.key,
+  });
 
   final String tripId;
   final int? initialGrams;
+  final List<String>? initialLuggageTypes;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final strings = AppLocalizations.of(context);
-    final trip = initialGrams == null
+    final trip = initialLuggageTypes != null
+        ? ref.watch(
+            tripDetailForLuggageTypesProvider((
+              tripId,
+              initialLuggageTypes!.join(','),
+            )),
+          )
+        : initialGrams == null
         ? ref.watch(tripDetailProvider(tripId))
         : ref.watch(tripDetailForWeightProvider((tripId, initialGrams!)));
     final loadedTrip = trip.asData?.value;
@@ -54,7 +67,14 @@ class TripDetailScreen extends ConsumerWidget {
               ? strings.notFound
               : strings.genericError,
           onRetry: () {
-            if (initialGrams == null) {
+            if (initialLuggageTypes != null) {
+              ref.invalidate(
+                tripDetailForLuggageTypesProvider((
+                  tripId,
+                  initialLuggageTypes!.join(','),
+                )),
+              );
+            } else if (initialGrams == null) {
               ref.invalidate(tripDetailProvider(tripId));
             } else {
               ref.invalidate(
@@ -63,17 +83,22 @@ class TripDetailScreen extends ConsumerWidget {
             }
           },
         ),
-        data: (trip) => _TripDetail(trip: trip, grams: initialGrams),
+        data: (trip) => _TripDetail(
+          trip: trip,
+          grams: initialGrams,
+          luggageTypes: initialLuggageTypes,
+        ),
       ),
     );
   }
 }
 
 class _TripDetail extends ConsumerWidget {
-  const _TripDetail({required this.trip, this.grams});
+  const _TripDetail({required this.trip, this.grams, this.luggageTypes});
 
   final Trip trip;
   final int? grams;
+  final List<String>? luggageTypes;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -100,6 +125,9 @@ class _TripDetail extends ConsumerWidget {
         : formattedPrice;
     final luggageOptions = trip.luggageOptions.where((option) {
       if (!option.isAvailable) return false;
+      if (luggageTypes != null && !luggageTypes!.contains(option.luggageType)) {
+        return false;
+      }
       return searchedGrams == null || option.supports(searchedGrams);
     });
     final traveler = trip.traveler;

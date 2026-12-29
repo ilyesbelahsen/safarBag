@@ -28,11 +28,14 @@ void main() {
     const query = TripSearchQuery(
       originCityId: 2_988_507,
       destinationCityId: 2_996_944,
+      mode: TripSearchMode.fullBag,
+      luggageTypes: ['HOLD'],
     );
 
     expect(query.toQueryParameters(), {
       'originCityId': '2988507',
       'destinationCityId': '2996944',
+      'luggageTypes': 'HOLD',
       'page': '1',
       'limit': '20',
     });

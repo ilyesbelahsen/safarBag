@@ -12,6 +12,7 @@ class Booking {
     required this.items,
     required this.recipient,
     required this.trip,
+    this.luggageOptionId,
     this.transportAmountCents,
     this.serviceFeeCents,
     this.totalAmountCents,
@@ -30,6 +31,7 @@ class Booking {
   final List<BookingParcel> items;
   final BookingRecipient? recipient;
   final BookingTrip trip;
+  final String? luggageOptionId;
   final int? transportAmountCents;
   final int? serviceFeeCents;
   final int? totalAmountCents;
@@ -54,6 +56,7 @@ class Booking {
     final transportAmountCents = json['transportAmountCents'];
     final serviceFeeCents = json['serviceFeeCents'];
     final totalAmountCents = json['totalAmountCents'];
+    final luggageOptionId = json['luggageOptionId'];
     if (id is! String ||
         tripId is! String ||
         grams is! int ||
@@ -70,6 +73,7 @@ class Booking {
         (transportAmountCents != null && transportAmountCents is! int) ||
         (serviceFeeCents != null && serviceFeeCents is! int) ||
         (totalAmountCents != null && totalAmountCents is! int) ||
+        (luggageOptionId != null && luggageOptionId is! String) ||
         (delivery != null && delivery is! Map<String, dynamic>)) {
       throw const FormatException('The server returned an invalid booking.');
     }
@@ -89,6 +93,7 @@ class Booking {
           ? null
           : BookingRecipient.fromJson(recipient as Map<String, dynamic>),
       trip: BookingTrip.fromJson(trip),
+      luggageOptionId: luggageOptionId as String?,
       transportAmountCents: transportAmountCents as int?,
       serviceFeeCents: serviceFeeCents as int?,
       totalAmountCents: totalAmountCents as int?,

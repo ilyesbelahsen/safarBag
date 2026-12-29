@@ -1,6 +1,12 @@
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
+import { LuggageType } from '@prisma/client';
 import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  ArrayUnique,
   IsDateString,
+  IsArray,
+  IsEnum,
   IsInt,
   IsOptional,
   Matches,
@@ -32,6 +38,17 @@ export class SearchTripsDto {
   @Min(1)
   @Max(2_147_483_647)
   grams?: number;
+
+  @IsOptional()
+  @Transform(({ value }) =>
+    typeof value === 'string' ? value.split(',').filter(Boolean) : value,
+  )
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(3)
+  @ArrayUnique()
+  @IsEnum(LuggageType, { each: true })
+  luggageTypes?: LuggageType[];
 
   @Type(() => Number)
   @IsInt()

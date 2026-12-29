@@ -343,6 +343,8 @@ class BookingCard extends ConsumerWidget {
     required this.onOpenDispute,
     this.roleLabel,
     this.showNewRequest = false,
+    this.cancelLabel,
+    this.showDisputeAction = true,
   });
 
   final Booking booking;
@@ -354,6 +356,8 @@ class BookingCard extends ConsumerWidget {
   final ValueChanged<String> onOpenDispute;
   final String? roleLabel;
   final bool showNewRequest;
+  final String? cancelLabel;
+  final bool showDisputeAction;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -373,7 +377,7 @@ class BookingCard extends ConsumerWidget {
     final canRefuseInspection = received && booking.status == 'ACCEPTED';
     final canCancel =
         booking.status == 'REQUESTED' || booking.status == 'ACCEPTED';
-    final canOpenDispute = booking.status == 'PICKED_UP';
+    final canOpenDispute = showDisputeAction && booking.status == 'PICKED_UP';
     final attemptsRemaining = booking.delivery?.attemptsRemaining ?? 15;
     final sendsRemaining = booking.delivery?.sendsRemaining ?? 10;
 
@@ -422,46 +426,46 @@ class BookingCard extends ConsumerWidget {
             const Divider(height: 24),
             if (received)
               if (booking.sender case final sender?) ...[
-              InkWell(
-                key: Key('booking-sender-profile-${booking.id}'),
-                onTap: () => context.pushNamed(
-                  'publicTraveler',
-                  pathParameters: {'travelerId': sender.id},
-                ),
-                child: Row(
-                  children: [
-                    PublicTravelerAvatar(
-                      travelerId: sender.id,
-                      firstName: sender.firstName,
-                      radius: 24,
-                      photoAvailable: sender.profilePhotoAvailable,
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(sender.firstName ?? strings.senderRole),
-                          Text(
-                            sender.identityVerified
-                                ? strings.verificationVerified
-                                : strings.verificationUnverified,
-                          ),
-                          if (sender.description?.isNotEmpty == true)
-                            Text(
-                              sender.description!,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                        ],
+                InkWell(
+                  key: Key('booking-sender-profile-${booking.id}'),
+                  onTap: () => context.pushNamed(
+                    'publicTraveler',
+                    pathParameters: {'travelerId': sender.id},
+                  ),
+                  child: Row(
+                    children: [
+                      PublicTravelerAvatar(
+                        travelerId: sender.id,
+                        firstName: sender.firstName,
+                        radius: 24,
+                        photoAvailable: sender.profilePhotoAvailable,
                       ),
-                    ),
-                    const Icon(Icons.chevron_right),
-                  ],
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(sender.firstName ?? strings.senderRole),
+                            Text(
+                              sender.identityVerified
+                                  ? strings.verificationVerified
+                                  : strings.verificationUnverified,
+                            ),
+                            if (sender.description?.isNotEmpty == true)
+                              Text(
+                                sender.description!,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                          ],
+                        ),
+                      ),
+                      const Icon(Icons.chevron_right),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(height: 12),
-            ],
+                const SizedBox(height: 12),
+              ],
             if (booking.recipient case final recipient?) ...[
               Text(
                 '${strings.recipient}: ${recipient.name}',
@@ -550,7 +554,7 @@ class BookingCard extends ConsumerWidget {
                       onPressed: actionPending
                           ? null
                           : () => onAction('cancel'),
-                      child: Text(strings.cancelBooking),
+                      child: Text(cancelLabel ?? strings.cancelBooking),
                     ),
                   if (canOpenDispute)
                     OutlinedButton(

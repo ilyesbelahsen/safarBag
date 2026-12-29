@@ -22,6 +22,8 @@ void main() {
         TripSearchQuery(
           originCityId: 2_988_507,
           destinationCityId: 2_996_944,
+          mode: TripSearchMode.fullBag,
+          luggageTypes: ['HOLD'],
           date: DateTime.now().subtract(const Duration(days: 1)),
         ),
       );
@@ -178,7 +180,10 @@ void main() {
 
     await _selectCity(tester, 'departure-city', 'Paris', 2_988_507);
     await _selectCity(tester, 'arrival-city', 'Lyon', 2_996_944);
-    await tester.enterText(find.byKey(const Key('weight-grams')), '12500');
+    await tester.enterText(
+      find.byKey(const Key('weight-kilograms')),
+      '12.5',
+    );
     await tester.ensureVisible(find.byKey(const Key('search-trips')));
     await tester.tap(find.byKey(const Key('search-trips')));
     await tester.pumpAndSettle();
@@ -193,7 +198,9 @@ void main() {
       'originCityId': 2_988_507,
       'destinationCityId': 2_996_944,
       'date': null,
+      'mode': 'WEIGHT',
       'grams': 12_500,
+      'luggageTypes': <String>[],
     });
 
     router.go('/home');

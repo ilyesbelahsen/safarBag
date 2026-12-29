@@ -1279,7 +1279,7 @@ abstract class AppLocalizations {
   /// No description provided for @cancelTripConfirmation.
   ///
   /// In fr, this message translates to:
-  /// **'Les demandes en attente seront également annulées. Un trajet avec une réservation acceptée ne peut pas être annulé.'**
+  /// **'Les demandes et réservations en cours seront annulées et les personnes concernées prévenues dans la conversation. Un trajet ne peut plus être annulé après la prise en charge d’un colis.'**
   String get cancelTripConfirmation;
 
   /// No description provided for @keepTrip.
@@ -1293,6 +1293,12 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Trajet annulé.'**
   String get tripCancelled;
+
+  /// No description provided for @tripCancelledPeople.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =0{Trajet annulé. Personne n’a été prévenu.} one{Trajet annulé. 1 personne a été prévenue dans la conversation.} other{Trajet annulé. {count} personnes ont été prévenues dans la conversation.}}'**
+  String tripCancelledPeople(int count);
 
   /// No description provided for @tripHasAcceptedBooking.
   ///
@@ -2313,6 +2319,186 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'SafarBag utilise les données nécessaires au profil, aux trajets, aux réservations et à la sécurité. Les photos JPEG/PNG sont réencodées en carré 512 × 512 et leurs métadonnées sont supprimées. À la fermeture du compte, les identifiants sont effacés ou anonymisés ; les trajets, réservations, statuts et montants sont conservés sous forme anonymisée, les textes libres identifiants sont neutralisés et les contacts des récepteurs sont supprimés. Les litiges ouverts et les signalements non traités ne sont pas purgés. Après clôture du litige ou traitement du signalement, ils sont purgés après 365 jours (durée configurable par l’exploitant). La politique juridique complète doit être validée avant lancement.'**
   String get privacyPolicyBody;
+
+  /// No description provided for @searchByWeight.
+  ///
+  /// In fr, this message translates to:
+  /// **'Au poids'**
+  String get searchByWeight;
+
+  /// No description provided for @searchFullBag.
+  ///
+  /// In fr, this message translates to:
+  /// **'Bagage complet'**
+  String get searchFullBag;
+
+  /// No description provided for @searchWeightKg.
+  ///
+  /// In fr, this message translates to:
+  /// **'Poids souhaité (kg)'**
+  String get searchWeightKg;
+
+  /// No description provided for @chooseFullBagTypes.
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisissez un ou plusieurs types de bagage'**
+  String get chooseFullBagTypes;
+
+  /// No description provided for @selectBagType.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sélectionnez au moins un type de bagage.'**
+  String get selectBagType;
+
+  /// No description provided for @searchWeightSummary.
+  ///
+  /// In fr, this message translates to:
+  /// **'Au poids : {weight} {unit}'**
+  String searchWeightSummary(String weight, String unit);
+
+  /// No description provided for @searchFullBagSummary.
+  ///
+  /// In fr, this message translates to:
+  /// **'Bagage complet : {types}'**
+  String searchFullBagSummary(String types);
+
+  /// No description provided for @viewMore.
+  ///
+  /// In fr, this message translates to:
+  /// **'Voir plus'**
+  String get viewMore;
+
+  /// No description provided for @editTrip.
+  ///
+  /// In fr, this message translates to:
+  /// **'Modifier le trajet'**
+  String get editTrip;
+
+  /// No description provided for @saveChanges.
+  ///
+  /// In fr, this message translates to:
+  /// **'Enregistrer'**
+  String get saveChanges;
+
+  /// No description provided for @tripItinerarySection.
+  ///
+  /// In fr, this message translates to:
+  /// **'Itinéraire'**
+  String get tripItinerarySection;
+
+  /// No description provided for @tripDateAndTimesSection.
+  ///
+  /// In fr, this message translates to:
+  /// **'Date et heures'**
+  String get tripDateAndTimesSection;
+
+  /// No description provided for @addLuggageOption.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajouter une option de bagage'**
+  String get addLuggageOption;
+
+  /// No description provided for @activeBookingsLockOption.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette option est engagée et ne peut pas être retirée.'**
+  String get activeBookingsLockOption;
+
+  /// No description provided for @tripLockedFieldsExplanation.
+  ///
+  /// In fr, this message translates to:
+  /// **'Des demandes ou réservations existent : les villes, la date, les heures et le vol sont verrouillés. Vous pouvez ajouter une option ou augmenter la capacité disponible. Les prix des réservations existantes ne changent pas.'**
+  String get tripLockedFieldsExplanation;
+
+  /// No description provided for @capacityCannotDecrease.
+  ///
+  /// In fr, this message translates to:
+  /// **'La capacité ne peut pas être inférieure à {minimum} kg tant que cette option est engagée.'**
+  String capacityCannotDecrease(String minimum);
+
+  /// No description provided for @unsavedTripChangesTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Modifications non enregistrées'**
+  String get unsavedTripChangesTitle;
+
+  /// No description provided for @unsavedTripChangesMessage.
+  ///
+  /// In fr, this message translates to:
+  /// **'Quitter sans enregistrer vos modifications ?'**
+  String get unsavedTripChangesMessage;
+
+  /// No description provided for @discardChanges.
+  ///
+  /// In fr, this message translates to:
+  /// **'Quitter sans enregistrer'**
+  String get discardChanges;
+
+  /// No description provided for @tripUpdated.
+  ///
+  /// In fr, this message translates to:
+  /// **'Trajet modifié.'**
+  String get tripUpdated;
+
+  /// No description provided for @tripUpdateFailed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible d’enregistrer les modifications du trajet.'**
+  String get tripUpdateFailed;
+
+  /// No description provided for @tripUpdateConflict.
+  ///
+  /// In fr, this message translates to:
+  /// **'Une demande ou une réservation empêche cette modification.'**
+  String get tripUpdateConflict;
+
+  /// No description provided for @tripRequestsAndBookings.
+  ///
+  /// In fr, this message translates to:
+  /// **'Demandes et réservations'**
+  String get tripRequestsAndBookings;
+
+  /// No description provided for @completeLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Complet'**
+  String get completeLabel;
+
+  /// No description provided for @luggageOptionAvailable.
+  ///
+  /// In fr, this message translates to:
+  /// **'Disponible'**
+  String get luggageOptionAvailable;
+
+  /// No description provided for @cancelMyBooking.
+  ///
+  /// In fr, this message translates to:
+  /// **'Annuler ma réservation'**
+  String get cancelMyBooking;
+
+  /// No description provided for @tripCannotCancelPickedUp.
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible d’annuler ce trajet : un colis a déjà été pris en charge.'**
+  String get tripCannotCancelPickedUp;
+
+  /// No description provided for @tripCancellationPeople.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =0{Aucune personne ne sera concernée.} one{1 personne sera prévenue dans la conversation.} other{{count} personnes seront prévenues dans la conversation.}}'**
+  String tripCancellationPeople(int count);
+
+  /// No description provided for @arrivalMustFollowDeparture.
+  ///
+  /// In fr, this message translates to:
+  /// **'L’heure d’arrivée doit suivre l’heure de départ.'**
+  String get arrivalMustFollowDeparture;
+
+  /// No description provided for @confirm.
+  ///
+  /// In fr, this message translates to:
+  /// **'Confirmer'**
+  String get confirm;
 }
 
 class _AppLocalizationsDelegate
