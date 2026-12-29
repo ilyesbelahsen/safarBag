@@ -170,8 +170,9 @@
   "tripDetails": "Détail du trajet",
   "notSpecified": "Non précisée",
   "arrivalDate": "Date d’arrivée",
-  "arrivalTimeOptional": "Heure d’arrivée (facultative)",
+  "arrivalTime": "Heure d’arrivée",
   "arrivalDateBeforeDeparture": "La date d’arrivée ne peut pas précéder celle du départ.",
+  "tripTimesRequired": "Sélectionnez une heure de départ et une heure d’arrivée.",
   "contactTraveler": "Contacter",
   "cannotContactYourself": "Vous ne pouvez pas vous contacter vous-même.",
   "contactUnavailable": "Contact indisponible. Le trajet n’est plus accessible ou un blocage empêche cet échange.",
@@ -271,6 +272,7 @@
   "invalidFlightNumber": "Saisissez un numéro de vol valide, par exemple AF1234.",
   "totalCapacityGrams": "Capacité totale (grammes)",
   "pricePerKgLabel": "Prix par kilo",
+  "travelerPricePerKg": "Prix du voyageur par kilo",
   "invalidPrice": "Saisissez un montant positif ou nul avec au plus deux décimales.",
   "departureMustBeFuture": "La date et l’heure du départ doivent être dans le futur.",
   "tripPublished": "Trajet publié.",
@@ -315,16 +317,38 @@
   "travelerBlocked": "Voyageur bloqué. L’envoi de messages est désactivé.",
   "conversationBlocked": "Cette conversation est bloquée. Vous pouvez lire l’historique, mais pas envoyer de message.",
   "bookingSummaryTitle": "Récapitulatif de la réservation",
-  "bookingTotalPrice": "Prix estimé",
-  "bookingNoPayment": "Paiement pas encore activé, aucun montant débité.",
-  "bookingInstantConfirmed": "Réservation confirmée. Le paiement n’est pas encore activé et aucun montant n’a été débité.",
+  "bookingWeight": "Poids à transporter",
+  "modify": "Modifier",
+  "forWeight": "{amount} pour {weight}",
+  "@forWeight": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "bookingTransport": "Transport",
+  "bookingServiceFee": "Frais SafarBag ({rate} %)",
+  "@bookingServiceFee": {
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
+  "bookingTotalPrice": "Total, frais compris",
+  "bookingNoPayment": "Aucun montant débité.",
+  "bookingInstantConfirmed": "Réservation confirmée. Aucun montant débité.",
   "bookingOptionalMessage": "Message au voyageur (facultatif)",
   "paymentApplePay": "Apple Pay",
   "paymentCard": "Carte bancaire",
   "paymentPayPal": "PayPal",
   "requestBooking": "Réserver",
   "sendBookingRequest": "Envoyer la demande",
-  "bookingRequestSent": "Demande de réservation envoyée.",
+  "bookingRequestSent": "Demande envoyée, en attente d’acceptation.",
   "bookingRequestFailed": "Impossible d’envoyer la demande. Vérifiez les informations et réessayez.",
   "bookingStatus": "Statut",
   "bookingSummary": "{weight} kg · valeur déclarée : {amount}",

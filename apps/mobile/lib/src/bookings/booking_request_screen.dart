@@ -10,15 +10,21 @@ import '../auth/login_prompt.dart';
 import '../common/guest_action_notice.dart';
 import '../common/identity_requirement_notice.dart';
 import '../core/api_failure.dart';
+import 'booking_price.dart';
 import '../trips/geo_city_catalog.dart';
 import '../trips/trips_repository.dart';
 import 'booking.dart';
 import 'bookings_repository.dart';
 
 class BookingRequestScreen extends ConsumerStatefulWidget {
-  const BookingRequestScreen({required this.tripId, super.key});
+  const BookingRequestScreen({
+    required this.tripId,
+    this.initialGrams,
+    super.key,
+  });
 
   final String tripId;
+  final int? initialGrams;
 
   @override
   ConsumerState<BookingRequestScreen> createState() =>
@@ -34,7 +40,16 @@ class _BookingRequestScreenState extends ConsumerState<BookingRequestScreen> {
   final _messageController = TextEditingController();
   final List<_ParcelForm> _parcels = [_ParcelForm()];
   bool _submitting = false;
-  String _paymentMethod = 'APPLE_PAY';
+  late bool _editingWeight;
+
+  @override
+  void initState() {
+    super.initState();
+    _editingWeight = widget.initialGrams == null;
+    if (widget.initialGrams case final grams?) {
+      _gramsController.text = '$grams';
+    }
+  }
 
   @override
   void dispose() {
@@ -54,6 +69,23 @@ class _BookingRequestScreenState extends ConsumerState<BookingRequestScreen> {
     final user = ref.read(authControllerProvider).value;
     if (user != null && user.identityStatus != 'VERIFIED') {
       _showMessage(strings.bookingIdentityNotice);
+      return;
+    }
+    final trip = ref.read(tripDetailProvider(widget.tripId)).value;
+    final grams = int.tryParse(_gramsController.text.trim());
+    if (trip == null ||
+        grams == null ||
+        grams <= 0 ||
+        grams > trip.remainingGrams) {
+      if (_editingWeight) {
+        _formKey.currentState?.validate();
+      } else if (trip != null) {
+        _showMessage(
+          strings.invalidBookingWeight(
+            (trip.remainingGrams / 1_000).toStringAsFixed(1),
+          ),
+        );
+      }
       return;
     }
     if (!(_formKey.currentState?.validate() ?? false)) return;
@@ -84,7 +116,7 @@ class _BookingRequestScreenState extends ConsumerState<BookingRequestScreen> {
           .request(
             BookingRequestDraft(
               tripId: widget.tripId,
-              grams: int.parse(_gramsController.text.trim()),
+              grams,
               items: items,
               recipient: BookingRecipient(
                 name: _recipientNameController.text.trim(),
@@ -217,7 +249,7 @@ class _BookingRequestScreenState extends ConsumerState<BookingRequestScreen> {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          '${strings.pricePerKgLabel}: '
+                          '${strings.travelerPricePerKg}: '
                           '${_formatCurrency(trip.pricePerKgCents, locale)} / kg',
                         ),
                         if (trip.instantBooking) ...[
@@ -251,58 +283,13 @@ class _BookingRequestScreenState extends ConsumerState<BookingRequestScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      TextFormField(
-                        key: const Key('booking-grams'),
-                        controller: _gramsController,
-                        keyboardType: TextInputType.number,
-                        inputFormatters: [
-                          FilteringTextInputFormatter.digitsOnly,
-                        ],
-                        decoration: InputDecoration(
-                          labelText: strings.parcelWeightGrams,
-                        ),
-                        onChanged: (_) => setState(() {}),
-                        validator: (value) {
-                          final grams = int.tryParse(value?.trim() ?? '');
-                          return grams == null ||
-                                  grams <= 0 ||
-                                  grams > trip.remainingGrams
-                              ? strings.invalidBookingWeight(
-                                  (trip.remainingGrams / 1000).toStringAsFixed(
-                                    1,
-                                  ),
-                                )
-                              : null;
-                        },
-                      ),
+                      _buildWeightEditor(strings, trip.remainingGrams, locale),
                       const SizedBox(height: 20),
-                      Card(
-                        key: const Key('booking-price-summary'),
-                        child: Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                strings.bookingTotalPrice,
-                                style: Theme.of(context).textTheme.titleMedium,
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                _formatEstimatedPrice(
-                                  trip.pricePerKgCents,
-                                  locale,
-                                ),
-                                key: const Key('booking-total-price'),
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .headlineSmall,
-                              ),
-                              const SizedBox(height: 4),
-                              Text(strings.bookingNoPayment),
-                            ],
-                          ),
-                        ),
+                      _buildPriceSummary(
+                        strings,
+                        trip.pricePerKgCents,
+                        trip.bookingFeeRateBasisPoints,
+                        locale,
                       ),
                       const SizedBox(height: 20),
                       Text(
@@ -403,16 +390,116 @@ class _BookingRequestScreenState extends ConsumerState<BookingRequestScreen> {
     );
   }
 
-  int? _estimatedPriceCents(int pricePerKgCents) {
+  BookingPriceBreakdown? _estimatedPrice(
+    int pricePerKgCents,
+    int? feeRateBasisPoints,
+  ) {
     final grams = int.tryParse(_gramsController.text.trim());
-    if (grams == null || grams <= 0) return null;
-    return (pricePerKgCents * grams + 500) ~/ 1_000;
+    if (grams == null || feeRateBasisPoints == null) return null;
+    return calculateBookingPriceBreakdown(
+      pricePerKgCents: pricePerKgCents,
+      grams: grams,
+      feeRateBasisPoints: feeRateBasisPoints,
+    );
   }
 
-  String _formatEstimatedPrice(int pricePerKgCents, String locale) {
-    final priceCents = _estimatedPriceCents(pricePerKgCents);
-    if (priceCents == null) return '—';
-    return _formatCurrency(priceCents, locale);
+  Widget _buildWeightEditor(
+    AppLocalizations strings,
+    int remainingGrams,
+    String locale,
+  ) {
+    if (!_editingWeight) {
+      return Row(
+        children: [
+          Expanded(
+            child: Text(
+              '${strings.bookingWeight}: '
+              '${NumberFormat.decimalPattern(locale).format(widget.initialGrams! / 1_000)} kg',
+            ),
+          ),
+          TextButton(
+            key: const Key('modify-booking-weight'),
+            onPressed: () => setState(() => _editingWeight = true),
+            child: Text(strings.modify),
+          ),
+        ],
+      );
+    }
+
+    return TextFormField(
+      key: const Key('booking-grams'),
+      controller: _gramsController,
+      keyboardType: TextInputType.number,
+      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+      decoration: InputDecoration(labelText: strings.parcelWeightGrams),
+      onChanged: (_) => setState(() {}),
+      validator: (value) {
+        final grams = int.tryParse(value?.trim() ?? '');
+        return grams == null || grams <= 0 || grams > remainingGrams
+            ? strings.invalidBookingWeight(
+                (remainingGrams / 1_000).toStringAsFixed(1),
+              )
+            : null;
+      },
+    );
+  }
+
+  Widget _buildPriceSummary(
+    AppLocalizations strings,
+    int pricePerKgCents,
+    int? feeRateBasisPoints,
+    String locale,
+  ) {
+    final estimate = _estimatedPrice(pricePerKgCents, feeRateBasisPoints);
+    final grams = int.tryParse(_gramsController.text.trim());
+    final weight = grams == null
+        ? null
+        : '${NumberFormat.decimalPattern(locale).format(grams / 1_000)} kg';
+    final unitPrice = _formatCurrency(pricePerKgCents, locale);
+    final rate = feeRateBasisPoints == null
+        ? null
+        : NumberFormat.decimalPattern(locale).format(
+            feeRateBasisPoints / 100,
+          );
+
+    return Card(
+      key: const Key('booking-price-summary'),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              strings.bookingTotalPrice,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            if (estimate != null && weight != null) ...[
+              const SizedBox(height: 8),
+              _BookingPriceLine(
+                label: strings.bookingTransport,
+                value:
+                    '$weight × $unitPrice / kg = '
+                    '${_formatCurrency(estimate.transportAmountCents, locale)}',
+              ),
+              _BookingPriceLine(
+                label: strings.bookingServiceFee(rate!),
+                value: _formatCurrency(estimate.serviceFeeCents, locale),
+              ),
+              const Divider(),
+            ],
+            Text(
+              estimate == null
+                  ? '—'
+                  : _formatCurrency(estimate.totalAmountCents, locale),
+              key: const Key('booking-total-price'),
+              style: Theme.of(context).textTheme.headlineSmall,
+            ),
+            const SizedBox(height: 4),
+            Text(strings.bookingNoPayment),
+          ],
+        ),
+      ),
+    );
   }
 
   String _formatCurrency(int priceCents, String locale) {
@@ -432,31 +519,6 @@ class _BookingRequestScreenState extends ConsumerState<BookingRequestScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Row(
-                children: [
-                  _paymentOption(
-                    'APPLE_PAY',
-                    strings.paymentApplePay,
-                    Icons.phone_iphone,
-                    const Key('payment-apple-pay'),
-                  ),
-                  const SizedBox(width: 8),
-                  _paymentOption(
-                    'CARD',
-                    strings.paymentCard,
-                    Icons.credit_card_outlined,
-                    const Key('payment-bank-card'),
-                  ),
-                  const SizedBox(width: 8),
-                  _paymentOption(
-                    'PAYPAL',
-                    strings.paymentPayPal,
-                    Icons.account_balance_wallet_outlined,
-                    const Key('payment-paypal'),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
               SizedBox(
                 width: double.infinity,
                 child: FilledButton(
@@ -472,37 +534,6 @@ class _BookingRequestScreenState extends ConsumerState<BookingRequestScreen> {
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _paymentOption(String value, String label, IconData icon, Key key) {
-    final selected = _paymentMethod == value;
-    final colorScheme = Theme.of(context).colorScheme;
-    return Expanded(
-      child: OutlinedButton(
-        key: key,
-        onPressed: () => setState(() => _paymentMethod = value),
-        style: OutlinedButton.styleFrom(
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-          side: BorderSide(
-            color: selected ? colorScheme.primary : colorScheme.outline,
-            width: selected ? 2 : 1,
-          ),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 18),
-            const SizedBox(height: 2),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.labelSmall,
-            ),
-          ],
         ),
       ),
     );
@@ -612,4 +643,25 @@ class _ParcelForm {
     description.dispose();
     value.dispose();
   }
+}
+
+class _BookingPriceLine extends StatelessWidget {
+  const _BookingPriceLine({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 4),
+    child: Row(
+      children: [
+        Expanded(child: Text(label)),
+        const SizedBox(width: 8),
+        Flexible(
+          child: Text(value, textAlign: TextAlign.end),
+        ),
+      ],
+    ),
+  );
 }

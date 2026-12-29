@@ -32,15 +32,13 @@ export class CreateTripDto {
   )
   departureAt!: string;
 
-  @IsOptional()
   @IsString()
   @Matches(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/)
-  departureLocalAt?: string;
+  departureLocalAt!: string;
 
-  @IsOptional()
   @IsString()
   @Matches(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/)
-  arrivalLocalAt?: string;
+  arrivalLocalAt!: string;
 
   @Transform(({ value }) =>
     typeof value === 'string'

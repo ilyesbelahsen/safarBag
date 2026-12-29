@@ -658,11 +658,17 @@ abstract class AppLocalizations {
   /// **'Date d’arrivée'**
   String get arrivalDate;
 
-  /// No description provided for @arrivalTimeOptional.
+  /// No description provided for @arrivalTime.
   ///
   /// In fr, this message translates to:
-  /// **'Heure d’arrivée (facultative)'**
-  String get arrivalTimeOptional;
+  /// **'Heure d’arrivée'**
+  String get arrivalTime;
+
+  /// No description provided for @tripTimesRequired.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sélectionnez une heure de départ et une heure d’arrivée.'**
+  String get tripTimesRequired;
 
   /// No description provided for @arrivalDateBeforeDeparture.
   ///
@@ -1102,6 +1108,12 @@ abstract class AppLocalizations {
   /// **'Prix par kilo'**
   String get pricePerKgLabel;
 
+  /// No description provided for @travelerPricePerKg.
+  ///
+  /// In fr, this message translates to:
+  /// **'Prix du voyageur par kilo'**
+  String get travelerPricePerKg;
+
   /// No description provided for @invalidPrice.
   ///
   /// In fr, this message translates to:
@@ -1365,6 +1377,36 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Récapitulatif de la réservation'**
   String get bookingSummaryTitle;
+
+  /// No description provided for @bookingWeight.
+  ///
+  /// In fr, this message translates to:
+  /// **'Poids à transporter'**
+  String get bookingWeight;
+
+  /// No description provided for @modify.
+  ///
+  /// In fr, this message translates to:
+  /// **'Modifier'**
+  String get modify;
+
+  /// No description provided for @forWeight.
+  ///
+  /// In fr, this message translates to:
+  /// **'{amount} pour {weight}'**
+  String forWeight(String amount, String weight);
+
+  /// No description provided for @bookingTransport.
+  ///
+  /// In fr, this message translates to:
+  /// **'Transport'**
+  String get bookingTransport;
+
+  /// No description provided for @bookingServiceFee.
+  ///
+  /// In fr, this message translates to:
+  /// **'Frais SafarBag ({rate} %)'**
+  String bookingServiceFee(String rate);
 
   /// No description provided for @bookingTotalPrice.
   ///

@@ -41,4 +41,21 @@ describe('validateEnvironment', () => {
       }),
     ).toThrow('SMTP_HOST is required in production.');
   });
+
+  it('validates the configurable booking fee rate', () => {
+    expect(
+      validateEnvironment({
+        ...developmentConfig,
+        BOOKING_FEE_RATE_BASIS_POINTS: '1500',
+      }).BOOKING_FEE_RATE_BASIS_POINTS,
+    ).toBe('1500');
+    expect(() =>
+      validateEnvironment({
+        ...developmentConfig,
+        BOOKING_FEE_RATE_BASIS_POINTS: '10001',
+      }),
+    ).toThrow(
+      'BOOKING_FEE_RATE_BASIS_POINTS must be an integer between 0 and 10000.',
+    );
+  });
 });

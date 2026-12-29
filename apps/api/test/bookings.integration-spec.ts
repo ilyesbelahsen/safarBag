@@ -193,6 +193,9 @@ describe('Bookings API (PostgreSQL)', () => {
       senderId: users.sender.id,
       grams: 2_500,
       declaredValueCents: 5_000,
+      transportAmountCents: 2_500,
+      serviceFeeCents: 375,
+      totalAmountCents: 2_875,
       status: BookingStatus.REQUESTED,
       trip: {
         originCityId: PARIS_CITY_ID,
@@ -213,6 +216,20 @@ describe('Bookings API (PostgreSQL)', () => {
     expect(new Date(response.body.expiresAt).getTime()).toBeGreaterThanOrEqual(
       Date.now() + 23 * 60 * 60 * 1_000,
     );
+    expect(
+      await prisma.booking.findUniqueOrThrow({
+        where: { id: response.body.id as string },
+        select: {
+          transportAmountCents: true,
+          serviceFeeCents: true,
+          totalAmountCents: true,
+        },
+      }),
+    ).toEqual({
+      transportAmountCents: 2_500,
+      serviceFeeCents: 375,
+      totalAmountCents: 2_875,
+    });
     expect(
       (await prisma.trip.findUniqueOrThrow({ where: { id: trip.id } }))
         .remainingGrams,
@@ -268,6 +285,11 @@ describe('Bookings API (PostgreSQL)', () => {
     }).expect(201);
 
     expect(booking.body.status).toBe(BookingStatus.ACCEPTED);
+    expect(booking.body).toMatchObject({
+      transportAmountCents: 750,
+      serviceFeeCents: 113,
+      totalAmountCents: 863,
+    });
     expect(booking.body.expiresAt).toBeNull();
     expect(
       (await prisma.trip.findUniqueOrThrow({ where: { id: trip.id } }))

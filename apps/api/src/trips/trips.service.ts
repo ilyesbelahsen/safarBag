@@ -6,6 +6,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import {
   BookingStatus,
   Prisma,
@@ -14,12 +15,10 @@ import {
 } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateTripDto } from './dto/create-trip.dto.js';
-import {
-  localDateTimeInTimeZoneToUtc,
-  utcDateTimeInTimeZoneToLocal,
-} from './local-date-time.js';
+import { localDateTimeInTimeZoneToUtc } from './local-date-time.js';
 import { MyTripsQueryDto } from './dto/my-trips-query.dto.js';
 import { SearchTripsDto } from './dto/search-trips.dto.js';
+import { bookingFeeRateBasisPoints } from '../config/booking-pricing.js';
 
 const PUBLIC_TRIP_SELECT = {
   id: true,
@@ -61,7 +60,10 @@ const ACCEPTED_BOOKING_STATUSES: BookingStatus[] = [
 
 @Injectable()
 export class TripsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly config: ConfigService,
+  ) {}
 
   async create(travelerId: string, input: CreateTripDto) {
     if (input.originCityId === input.destinationCityId) {
@@ -69,8 +71,6 @@ export class TripsService {
         'Origin and destination cities must be different.',
       );
     }
-
-    const requestedDepartureAt = new Date(input.departureAt);
 
     return this.prisma.$transaction(async (transaction) => {
       const activeTraveler = await transaction.$queryRaw<Array<{ id: string }>>`
@@ -107,44 +107,35 @@ export class TripsService {
         throw new BadRequestException('The selected city does not exist.');
       }
 
-      let departureAt = requestedDepartureAt;
-      let departureLocalAt = input.departureLocalAt;
-      if (input.departureLocalAt) {
-        try {
-          departureAt = localDateTimeInTimeZoneToUtc(
-            input.departureLocalAt,
-            originCity.timeZoneId,
-          );
-        } catch (error) {
-          if (!(error instanceof RangeError)) throw error;
-          throw new BadRequestException(
-            'The departure local time is invalid for the origin city.',
-          );
-        }
-      } else {
-        departureLocalAt = utcDateTimeInTimeZoneToLocal(
-          departureAt,
+      let departureAt: Date;
+      try {
+        departureAt = localDateTimeInTimeZoneToUtc(
+          input.departureLocalAt,
           originCity.timeZoneId,
         );
+      } catch (error) {
+        if (!(error instanceof RangeError)) throw error;
+        throw new BadRequestException(
+          'The departure local time is invalid for the origin city.',
+        );
       }
-      if (input.arrivalLocalAt) {
-        let arrivalAt: Date;
-        try {
-          arrivalAt = localDateTimeInTimeZoneToUtc(
-            input.arrivalLocalAt,
-            destinationCity.timeZoneId,
-          );
-        } catch (error) {
-          if (!(error instanceof RangeError)) throw error;
-          throw new BadRequestException(
-            'The arrival local time is invalid for the destination city.',
-          );
-        }
-        if (arrivalAt.getTime() <= departureAt.getTime()) {
-          throw new BadRequestException(
-            'The arrival local time must follow the departure.',
-          );
-        }
+      const departureLocalAt = input.departureLocalAt;
+      let arrivalAt: Date;
+      try {
+        arrivalAt = localDateTimeInTimeZoneToUtc(
+          input.arrivalLocalAt,
+          destinationCity.timeZoneId,
+        );
+      } catch (error) {
+        if (!(error instanceof RangeError)) throw error;
+        throw new BadRequestException(
+          'The arrival local time is invalid for the destination city.',
+        );
+      }
+      if (arrivalAt.getTime() <= departureAt.getTime()) {
+        throw new BadRequestException(
+          'The arrival local time must follow the departure.',
+        );
       }
       if (departureAt.getTime() <= Date.now()) {
         throw new BadRequestException('departureAt must be in the future.');
@@ -159,7 +150,7 @@ export class TripsService {
           destinationCityId: destinationCity.id,
           departureAt,
           departureLocalAt,
-          arrivalLocalAt: input.arrivalLocalAt ?? null,
+          arrivalLocalAt: input.arrivalLocalAt,
           flightNumber: input.flightNumber,
           totalGrams: input.totalGrams,
           remainingGrams: input.totalGrams,
@@ -273,6 +264,7 @@ export class TripsService {
     const { traveler, ...publicTrip } = trip;
     return {
       ...publicTrip,
+      bookingFeeRateBasisPoints: bookingFeeRateBasisPoints(this.config),
       traveler: this.toPublicTraveler(traveler),
     };
   }

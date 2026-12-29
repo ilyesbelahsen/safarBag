@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/generated/app_localizations.dart';
+import '../bookings/booking_price.dart';
 import 'geo_city_catalog.dart';
 import 'trip.dart';
 import 'trip_search_query.dart';
@@ -127,7 +128,10 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
                     }
                     final tripIndex = index - 1;
                     if (tripIndex < trips.length) {
-                      return TripCard(trip: trips[tripIndex]);
+                      return TripCard(
+                        trip: trips[tripIndex],
+                        grams: widget.query.grams,
+                      );
                     }
                     if (_loadMoreError != null) {
                       return _SearchError(
@@ -221,9 +225,10 @@ class _SearchSummaryBanner extends ConsumerWidget {
 }
 
 class TripCard extends ConsumerWidget {
-  const TripCard({required this.trip, super.key});
+  const TripCard({required this.trip, this.grams, super.key});
 
   final Trip trip;
+  final int? grams;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -232,10 +237,26 @@ class TripCard extends ConsumerWidget {
     final cityCatalog = ref.watch(geoCityCatalogProvider).value;
     final languageCode = Localizations.localeOf(context).languageCode;
     final capacity = (trip.remainingGrams / 1_000).toStringAsFixed(1);
-    final price = NumberFormat.currency(
+    final currency = NumberFormat.currency(
       locale: locale,
       symbol: '€',
-    ).format(trip.pricePerKgCents / 100);
+    );
+    final displayGrams = grams ?? 1_000;
+    final quote = trip.bookingFeeRateBasisPoints == null
+        ? null
+        : calculateBookingPriceBreakdown(
+            pricePerKgCents: trip.pricePerKgCents,
+            grams: displayGrams,
+            feeRateBasisPoints: trip.bookingFeeRateBasisPoints!,
+          );
+    final price = quote == null
+        ? '—'
+        : grams == null
+        ? '${currency.format(quote.totalAmountCents / 100)} / kg'
+        : strings.forWeight(
+            currency.format(quote.totalAmountCents / 100),
+            '${NumberFormat.decimalPattern(locale).format(grams! / 1_000)} kg',
+          );
 
     final traveler = trip.traveler;
     return Card(
@@ -244,6 +265,7 @@ class TripCard extends ConsumerWidget {
         onTap: () => context.pushNamed(
           'tripDetail',
           pathParameters: {'tripId': trip.id},
+          queryParameters: grams == null ? null : {'grams': '$grams'},
         ),
         child: Padding(
           padding: const EdgeInsets.all(16),
@@ -263,11 +285,16 @@ class TripCard extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(width: 10),
-                  Text(
-                    price,
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      color: Theme.of(context).colorScheme.primary,
-                      fontWeight: FontWeight.w800,
+                  Flexible(
+                    child: Text(
+                      price,
+                      maxLines: 2,
+                      textAlign: TextAlign.end,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        color: Theme.of(context).colorScheme.primary,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ),
                 ],

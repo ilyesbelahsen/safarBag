@@ -320,7 +320,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get arrivalDate => 'تاريخ الوصول';
 
   @override
-  String get arrivalTimeOptional => 'وقت الوصول (اختياري)';
+  String get arrivalTime => 'وقت الوصول';
+
+  @override
+  String get tripTimesRequired => 'حدد وقت المغادرة ووقت الوصول.';
 
   @override
   String get arrivalDateBeforeDeparture =>
@@ -559,6 +562,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get pricePerKgLabel => 'السعر لكل كيلوغرام';
 
   @override
+  String get travelerPricePerKg => 'سعر المسافر لكل كيلوغرام';
+
+  @override
   String get invalidPrice =>
       'أدخل مبلغًا غير سالب مع منزلتين عشريتين كحد أقصى.';
 
@@ -699,14 +705,28 @@ class AppLocalizationsAr extends AppLocalizations {
   String get bookingSummaryTitle => 'ملخص الحجز';
 
   @override
-  String get bookingTotalPrice => 'السعر التقديري';
+  String get bookingWeight => 'وزن الطرد';
 
   @override
-  String get bookingNoPayment => 'الدفع غير مفعّل بعد، ولم يتم خصم أي مبلغ.';
+  String get modify => 'تعديل';
 
   @override
-  String get bookingInstantConfirmed =>
-      'تم تأكيد الحجز. الدفع غير مفعّل بعد ولم يتم خصم أي مبلغ.';
+  String forWeight(String amount, String weight) => '$amount مقابل $weight';
+
+  @override
+  String get bookingTransport => 'النقل';
+
+  @override
+  String bookingServiceFee(String rate) => 'رسوم SafarBag ($rate٪)';
+
+  @override
+  String get bookingTotalPrice => 'الإجمالي شامل الرسوم';
+
+  @override
+  String get bookingNoPayment => 'لم يتم خصم أي مبلغ.';
+
+  @override
+  String get bookingInstantConfirmed => 'تم تأكيد الحجز. لم يتم خصم أي مبلغ.';
 
   @override
   String get bookingOptionalMessage => 'رسالة إلى المسافر (اختيارية)';
@@ -727,7 +747,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get sendBookingRequest => 'إرسال الطلب';
 
   @override
-  String get bookingRequestSent => 'تم إرسال طلب الحجز.';
+  String get bookingRequestSent => 'تم إرسال الطلب وينتظر موافقة المسافر.';
 
   @override
   String get bookingRequestFailed =>

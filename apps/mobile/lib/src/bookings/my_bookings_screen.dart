@@ -408,6 +408,11 @@ class BookingCard extends ConsumerWidget {
               ),
             ),
             Text('${strings.bookingStatus}: $status'),
+            if (booking.totalAmountCents != null)
+              Text(
+                '${strings.bookingTotalPrice}: '
+                '${NumberFormat.currency(locale: locale, symbol: '€').format(booking.totalAmountCents! / 100)}',
+              ),
             if (booking.inspectionRefusalReason != null)
               Text(
                 '${strings.refusalReason}: '
@@ -456,19 +461,21 @@ class BookingCard extends ConsumerWidget {
               ),
               const SizedBox(height: 12),
             ],
-            Text(
-              '${strings.recipient}: ${booking.recipient.name}',
-              style: Theme.of(context).textTheme.titleSmall,
-            ),
-            if (booking.recipient.email != null) Text(booking.recipient.email!),
-            if (booking.recipient.phone != null) Text(booking.recipient.phone!),
+            if (booking.recipient case final recipient?) ...[
+              Text(
+                '${strings.recipient}: ${recipient.name}',
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
+              if (recipient.email != null) Text(recipient.email!),
+              if (recipient.phone != null) Text(recipient.phone!),
+            ],
             const SizedBox(height: 8),
             for (final item in booking.items)
               Text(
                 '${item.description} · ${_categoryLabel(strings, item.category)} '
                 '· ${NumberFormat.currency(locale: locale, symbol: '€').format(item.declaredValueCents / 100)}',
               ),
-            if (canPickup && booking.recipient.email == null) ...[
+            if (canPickup && booking.recipient?.email == null) ...[
               const SizedBox(height: 12),
               Text(strings.pickupRequiresRecipientEmail),
             ],
@@ -521,7 +528,7 @@ class BookingCard extends ConsumerWidget {
                     FilledButton(
                       key: Key('pickup-booking-${booking.id}'),
                       onPressed:
-                          booking.recipient.email == null || actionPending
+                          booking.recipient?.email == null || actionPending
                           ? null
                           : () => onAction('pickup'),
                       child: actionPending

@@ -1,4 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { ParcelCategory } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { BookingExpirationService } from './booking-expiration.service.js';
@@ -10,7 +11,10 @@ describe('BookingsService request validation', () => {
   const prisma = { $transaction: transaction } as unknown as PrismaService;
   const expiration = {} as BookingExpirationService;
   const messages = {} as MessagesService;
-  const service = new BookingsService(prisma, expiration, messages);
+  const config = new ConfigService({
+    BOOKING_FEE_RATE_BASIS_POINTS: '1500',
+  });
+  const service = new BookingsService(prisma, expiration, messages, config);
 
   function input(
     overrides: Partial<{

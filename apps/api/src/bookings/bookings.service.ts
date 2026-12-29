@@ -5,6 +5,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import {
   BookingStatus,
   ParcelCategory,
@@ -21,6 +22,10 @@ import {
 } from './delivery-code.constants.js';
 import { CreateBookingDto } from './dto/create-booking.dto.js';
 import { ListBookingsDto } from './dto/list-bookings.dto.js';
+import {
+  bookingFeeRateBasisPoints,
+  calculateBookingAmounts,
+} from '../config/booking-pricing.js';
 
 const MAX_GRAMS = 2_147_483_647;
 const MAX_DECLARED_VALUE_CENTS = 30_000;
@@ -95,6 +100,7 @@ export class BookingsService {
     private readonly prisma: PrismaService,
     private readonly expiration: BookingExpirationService,
     private readonly messages: MessagesService,
+    private readonly config: ConfigService,
   ) {}
 
   async request(senderId: string, input: CreateBookingDto) {
@@ -166,6 +172,7 @@ export class BookingsService {
               departureAt: true,
               remainingGrams: true,
               luggageType: true,
+              pricePerKgCents: true,
               instantBooking: true,
               status: true,
               traveler: { select: { identityStatus: true } },
@@ -198,6 +205,11 @@ export class BookingsService {
             'The trip does not have enough remaining capacity.',
           );
         }
+        const bookingAmounts = calculateBookingAmounts(
+          trip.pricePerKgCents,
+          input.grams,
+          bookingFeeRateBasisPoints(this.config),
+        );
         if (
           trip.luggageType === 'HOLD' &&
           input.items.some((item) => item.category === ParcelCategory.BATTERIES)
@@ -238,6 +250,7 @@ export class BookingsService {
             conversationId: conversation.id,
             grams: input.grams,
             declaredValueCents,
+            ...bookingAmounts,
             status: instantBooking
               ? BookingStatus.ACCEPTED
               : BookingStatus.REQUESTED,

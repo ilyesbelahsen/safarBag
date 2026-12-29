@@ -324,7 +324,11 @@ class AppLocalizationsFr extends AppLocalizations {
   String get arrivalDate => 'Date d’arrivée';
 
   @override
-  String get arrivalTimeOptional => 'Heure d’arrivée (facultative)';
+  String get arrivalTime => 'Heure d’arrivée';
+
+  @override
+  String get tripTimesRequired =>
+      'Sélectionnez une heure de départ et une heure d’arrivée.';
 
   @override
   String get arrivalDateBeforeDeparture =>
@@ -568,6 +572,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get pricePerKgLabel => 'Prix par kilo';
 
   @override
+  String get travelerPricePerKg => 'Prix du voyageur par kilo';
+
+  @override
   String get invalidPrice =>
       'Saisissez un montant positif ou nul avec au plus deux décimales.';
 
@@ -711,15 +718,29 @@ class AppLocalizationsFr extends AppLocalizations {
   String get bookingSummaryTitle => 'Récapitulatif de la réservation';
 
   @override
-  String get bookingTotalPrice => 'Prix estimé';
+  String get bookingWeight => 'Poids à transporter';
 
   @override
-  String get bookingNoPayment =>
-      'Paiement pas encore activé, aucun montant débité.';
+  String get modify => 'Modifier';
+
+  @override
+  String forWeight(String amount, String weight) => '$amount pour $weight';
+
+  @override
+  String get bookingTransport => 'Transport';
+
+  @override
+  String bookingServiceFee(String rate) => 'Frais SafarBag ($rate %)';
+
+  @override
+  String get bookingTotalPrice => 'Total, frais compris';
+
+  @override
+  String get bookingNoPayment => 'Aucun montant débité.';
 
   @override
   String get bookingInstantConfirmed =>
-      'Réservation confirmée. Le paiement n’est pas encore activé et aucun montant n’a été débité.';
+      'Réservation confirmée. Aucun montant débité.';
 
   @override
   String get bookingOptionalMessage => 'Message au voyageur (facultatif)';
@@ -740,7 +761,8 @@ class AppLocalizationsFr extends AppLocalizations {
   String get sendBookingRequest => 'Envoyer la demande';
 
   @override
-  String get bookingRequestSent => 'Demande de réservation envoyée.';
+  String get bookingRequestSent =>
+      'Demande envoyée, en attente d’acceptation.';
 
   @override
   String get bookingRequestFailed =>

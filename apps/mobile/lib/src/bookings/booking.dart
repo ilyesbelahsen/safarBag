@@ -12,6 +12,9 @@ class Booking {
     required this.items,
     required this.recipient,
     required this.trip,
+    this.transportAmountCents,
+    this.serviceFeeCents,
+    this.totalAmountCents,
     this.sender,
     this.inspectionRefusalReason,
     this.delivery,
@@ -25,8 +28,11 @@ class Booking {
   final DateTime? expiresAt;
   final DateTime createdAt;
   final List<BookingParcel> items;
-  final BookingRecipient recipient;
+  final BookingRecipient? recipient;
   final BookingTrip trip;
+  final int? transportAmountCents;
+  final int? serviceFeeCents;
+  final int? totalAmountCents;
   final PublicTraveler? sender;
   final String? inspectionRefusalReason;
   final BookingDelivery? delivery;
@@ -45,6 +51,9 @@ class Booking {
     final delivery = json['delivery'];
     final sender = json['sender'];
     final inspectionRefusalReason = json['inspectionRefusalReason'];
+    final transportAmountCents = json['transportAmountCents'];
+    final serviceFeeCents = json['serviceFeeCents'];
+    final totalAmountCents = json['totalAmountCents'];
     if (id is! String ||
         tripId is! String ||
         grams is! int ||
@@ -53,11 +62,14 @@ class Booking {
         (expiresAt != null && expiresAt is! String) ||
         createdAt is! String ||
         items is! List<dynamic> ||
-        recipient is! Map<String, dynamic> ||
+        (recipient != null && recipient is! Map<String, dynamic>) ||
         trip is! Map<String, dynamic> ||
         (sender != null && sender is! Map<String, dynamic>) ||
         (inspectionRefusalReason != null &&
             inspectionRefusalReason is! String) ||
+        (transportAmountCents != null && transportAmountCents is! int) ||
+        (serviceFeeCents != null && serviceFeeCents is! int) ||
+        (totalAmountCents != null && totalAmountCents is! int) ||
         (delivery != null && delivery is! Map<String, dynamic>)) {
       throw const FormatException('The server returned an invalid booking.');
     }
@@ -73,8 +85,13 @@ class Booking {
       items: items
           .map((item) => BookingParcel.fromJson(item as Map<String, dynamic>))
           .toList(growable: false),
-      recipient: BookingRecipient.fromJson(recipient),
+      recipient: recipient == null
+          ? null
+          : BookingRecipient.fromJson(recipient as Map<String, dynamic>),
       trip: BookingTrip.fromJson(trip),
+      transportAmountCents: transportAmountCents as int?,
+      serviceFeeCents: serviceFeeCents as int?,
+      totalAmountCents: totalAmountCents as int?,
       sender: sender == null
           ? null
           : PublicTraveler.fromJson(sender as Map<String, dynamic>),

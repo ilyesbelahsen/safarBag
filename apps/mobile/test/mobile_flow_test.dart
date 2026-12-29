@@ -14,6 +14,7 @@ import 'package:safarbag_mobile/src/auth/user_profile.dart';
 import 'package:safarbag_mobile/src/core/providers.dart';
 import 'package:safarbag_mobile/src/core/token_store.dart';
 import 'package:safarbag_mobile/src/bookings/booking.dart';
+import 'package:safarbag_mobile/src/bookings/booking_price.dart';
 import 'package:safarbag_mobile/src/bookings/booking_request_screen.dart';
 import 'package:safarbag_mobile/src/bookings/bookings_repository.dart';
 import 'package:safarbag_mobile/src/messages/messages_repository.dart';
@@ -34,6 +35,98 @@ import 'package:safarbag_mobile/src/trips/trip.dart';
 import 'package:safarbag_mobile/src/trips/trips_repository.dart';
 
 void main() {
+  test('booking amount preview rounds positive half cents up', () {
+    final quote = calculateBookingPriceBreakdown(
+      pricePerKgCents: 1,
+      grams: 500,
+      feeRateBasisPoints: 5_000,
+    );
+    expect(quote?.transportAmountCents, 1);
+    expect(quote?.serviceFeeCents, 1);
+    expect(quote?.totalAmountCents, 2);
+  });
+
+  testWidgets('trip cards show fee-inclusive prices for and without weight', (
+    tester,
+  ) async {
+    final overrides = [
+      geoCityCatalogProvider.overrideWith((ref) async => _testCityCatalog()),
+    ];
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: overrides,
+        child: _localizedApp(
+          Scaffold(body: TripCard(trip: _trip, grams: 3_000)),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('34,50'), findsOneWidget);
+    expect(find.textContaining('3 kg'), findsOneWidget);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: overrides,
+        child: _localizedApp(Scaffold(body: TripCard(trip: _trip))),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('11,50'), findsOneWidget);
+    expect(find.textContaining('/ kg'), findsOneWidget);
+  });
+
+  testWidgets('trip detail shows the fee-inclusive breakdown for search weight', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authControllerProvider.overrideWith(
+            () => _SignedInController(_profile),
+          ),
+          tripDetailProvider('trip-1').overrideWith((ref) async => _trip),
+          geoCityCatalogProvider.overrideWith(
+            (ref) async => _testCityCatalog(),
+          ),
+        ],
+        child: _localizedApp(
+          const TripDetailScreen(tripId: 'trip-1', initialGrams: 3_000),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Prix du voyageur par kilo'), findsOneWidget);
+    expect(find.text('Frais SafarBag (15 %)'), findsOneWidget);
+    expect(find.textContaining('3 kg ×'), findsOneWidget);
+    expect(find.textContaining('34,50'), findsOneWidget);
+  });
+
+  test('legacy booking without a recipient can be decoded', () {
+    final booking = Booking.fromJson({
+      'id': 'booking-legacy',
+      'tripId': 'trip-legacy',
+      'grams': 1_000,
+      'declaredValueCents': 0,
+      'status': 'EXPIRED',
+      'expiresAt': '2026-12-29T12:00:00.000Z',
+      'createdAt': '2026-12-28T12:00:00.000Z',
+      'parcelItems': [],
+      'recipient': null,
+      'trip': {
+        'originCity': 'Paris',
+        'destinationCity': 'Lyon',
+        'departureAt': '2027-01-10T12:00:00.000Z',
+        'luggageType': 'HOLD',
+        'pricePerKgCents': 1_000,
+        'instantBooking': false,
+      },
+    });
+
+    expect(booking.recipient, isNull);
+    expect(booking.items, isEmpty);
+  });
+
   testWidgets(
     'empty departure and arrival fields show one label, not stacked text',
     (tester) async {
@@ -612,6 +705,44 @@ void main() {
     expect(repository.requestedDrafts, isEmpty);
   });
 
+  testWidgets('booking recap reuses and allows modifying searched weight', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authControllerProvider.overrideWith(
+            () => _SignedInController(_profile),
+          ),
+          tripDetailProvider('trip-1').overrideWith((ref) async => _trip),
+          geoCityCatalogProvider.overrideWith(
+            (ref) async => _testCityCatalog(),
+          ),
+        ],
+        child: _localizedApp(
+          const BookingRequestScreen(tripId: 'trip-1', initialGrams: 3_000),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('booking-grams')), findsNothing);
+    expect(find.text('Poids à transporter: 3 kg'), findsOneWidget);
+    expect(find.textContaining('34,50'), findsOneWidget);
+    expect(find.text('Aucun montant débité.'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('modify-booking-weight')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('booking-grams')), findsOneWidget);
+    expect(
+      tester
+          .widget<TextFormField>(find.byKey(const Key('booking-grams')))
+          .controller!
+          .text,
+      '3000',
+    );
+  });
+
   testWidgets(
     'guest can open trip detail and keep booking form through login without auto-send',
     (tester) async {
@@ -696,28 +827,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('booking-grams')), findsOneWidget);
       expect(find.byType(NavigationBar), findsNothing);
-      expect(
-        find.text('Paiement pas encore activé, aucun montant débité.'),
-        findsOneWidget,
-      );
-      for (final key in const [
-        Key('payment-apple-pay'),
-        Key('payment-bank-card'),
-        Key('payment-paypal'),
-      ]) {
-        expect(
-          tester.widget<OutlinedButton>(find.byKey(key)).onPressed,
-          isNotNull,
-        );
-      }
-      await tester.tap(find.byKey(const Key('payment-paypal')));
-      await tester.pump();
+      expect(find.text('Aucun montant débité.'), findsOneWidget);
+      expect(find.byKey(const Key('payment-paypal')), findsNothing);
 
       await tester.enterText(find.byKey(const Key('booking-grams')), '1000');
       await tester.pump();
       expect(
         tester.widget<Text>(find.byKey(const Key('booking-total-price'))).data,
-        contains('10,00'),
+        contains('11,50'),
       );
       await tester.enterText(
         find.byKey(const Key('parcel-description-0')),
@@ -1468,6 +1585,7 @@ final _trip = Trip(
   originCityId: 2_988_507,
   destinationCityId: 2_996_944,
   departureAt: DateTime.utc(2030, 1, 1),
+  bookingFeeRateBasisPoints: 1_500,
   totalGrams: 10_000,
   remainingGrams: 8_000,
   luggageType: 'HOLD',

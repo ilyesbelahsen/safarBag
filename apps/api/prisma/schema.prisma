@@ -235,6 +235,9 @@ model Booking {
   conversationId     String               @map("conversation_id") @db.Uuid
   grams              Int
   declaredValueCents Int                  @map("declared_value_cents")
+  transportAmountCents Int?               @map("transport_amount_cents")
+  serviceFeeCents     Int?                 @map("service_fee_cents")
+  totalAmountCents    Int?                 @map("total_amount_cents")
   status             BookingStatus        @default(REQUESTED)
   expiresAt          DateTime?            @map("expires_at") @db.Timestamptz(3)
   senderViewedAt     DateTime?            @map("sender_viewed_at") @db.Timestamptz(3)

@@ -69,8 +69,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/trips/:tripId/book',
         name: 'bookingRequest',
-        builder: (context, state) =>
-            BookingRequestScreen(tripId: state.pathParameters['tripId']!),
+        builder: (context, state) => BookingRequestScreen(
+          tripId: state.pathParameters['tripId']!,
+          initialGrams: _positiveInt(state.uri.queryParameters['grams']),
+        ),
       ),
       ShellRoute(
         builder: (context, state, child) =>
@@ -95,8 +97,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/trips/:tripId',
             name: 'tripDetail',
-            builder: (context, state) =>
-                TripDetailScreen(tripId: state.pathParameters['tripId']!),
+            builder: (context, state) => TripDetailScreen(
+              tripId: state.pathParameters['tripId']!,
+              initialGrams: _positiveInt(
+                state.uri.queryParameters['grams'],
+              ),
+            ),
           ),
           GoRoute(
             path: '/publish-trip',
@@ -159,6 +165,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   ref.onDispose(router.dispose);
   return router;
 });
+
+int? _positiveInt(String? value) {
+  final parsed = int.tryParse(value ?? '');
+  return parsed != null && parsed > 0 ? parsed : null;
+}
 
 class RouterRefresh extends ChangeNotifier {
   void notify() => notifyListeners();
