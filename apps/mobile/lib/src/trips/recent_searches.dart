@@ -43,6 +43,7 @@ class RecentTripSearch {
     required this.date,
     required this.grams,
     this.luggageTypes = const [],
+    this.luggageSelections,
   });
 
   factory RecentTripSearch.fromQuery(TripSearchQuery query) => RecentTripSearch(
@@ -54,6 +55,7 @@ class RecentTripSearch {
         : DateTime(query.date!.year, query.date!.month, query.date!.day),
     grams: query.grams,
     luggageTypes: query.luggageTypes,
+    luggageSelections: query.luggageSelections,
   );
 
   factory RecentTripSearch.fromJson(Map<String, dynamic> json) {
@@ -63,6 +65,7 @@ class RecentTripSearch {
     final grams = json['grams'];
     final modeValue = json['mode'];
     final luggageTypesValue = json['luggageTypes'];
+    final luggageSelectionsValue = json['luggage'];
     final mode = modeValue == null
         ? grams == null
               ? TripSearchMode.fullBag
@@ -78,6 +81,19 @@ class RecentTripSearch {
               luggageTypesValue.every((type) => type is String)
         ? List<String>.from(luggageTypesValue)
         : null;
+    final luggageSelections = luggageSelectionsValue == null
+        ? null
+        : luggageSelectionsValue is List<dynamic> &&
+              luggageSelectionsValue.every(
+                (item) => item is Map<String, dynamic>,
+              )
+        ? luggageSelectionsValue
+              .map(
+                (item) =>
+                    TripLuggageSelection.fromJson(item as Map<String, dynamic>),
+              )
+              .toList(growable: false)
+        : null;
     if (originCityId is! int ||
         originCityId <= 0 ||
         destinationCityId is! int ||
@@ -89,21 +105,36 @@ class RecentTripSearch {
             (grams is! int || grams <= 0 || grams > 2_147_483_647))) {
       throw const FormatException('Stored recent search data is invalid.');
     }
+    final invalidSelectionList =
+        luggageSelectionsValue != null &&
+        (luggageSelections == null ||
+            luggageSelections.isEmpty ||
+            luggageSelections.length > 3 ||
+            luggageSelections
+                    .map((selection) => selection.luggageType)
+                    .toSet()
+                    .length !=
+                luggageSelections.length);
+    final invalidLegacyTypes =
+        luggageTypes == null ||
+        luggageTypes.toSet().length != luggageTypes.length ||
+        luggageTypes.any(
+          (type) => !const {'HOLD', 'CABIN', 'BACKPACK'}.contains(type),
+        );
+    final invalidLegacyCriteria =
+        luggageSelections == null &&
+        (mode == TripSearchMode.weight
+            ? grams == null || luggageTypes?.isNotEmpty == true
+            : mode == TripSearchMode.fullBag &&
+                  (grams != null ||
+                      (luggageTypes?.isNotEmpty == true &&
+                          invalidLegacyTypes)));
     if (mode == null ||
         luggageTypes == null ||
-        (mode == TripSearchMode.weight &&
-            (grams == null || luggageTypes.isNotEmpty)) ||
-        (mode == TripSearchMode.fullBag &&
-            (grams != null ||
-                (luggageTypes.isNotEmpty &&
-                    (luggageTypes.toSet().length != luggageTypes.length ||
-                        luggageTypes.any(
-                          (type) => !const {
-                            'HOLD',
-                            'CABIN',
-                            'BACKPACK',
-                          }.contains(type),
-                        )))))) {
+        invalidSelectionList ||
+        invalidLegacyCriteria ||
+        (luggageSelections != null &&
+            (grams != null || luggageTypes.isNotEmpty))) {
       throw const FormatException('Stored recent search criteria are invalid.');
     }
 
@@ -121,9 +152,15 @@ class RecentTripSearch {
       mode: mode,
       date: date,
       grams: grams as int?,
-      luggageTypes: mode == TripSearchMode.fullBag && luggageTypes.isEmpty
+      luggageTypes:
+          luggageSelections == null &&
+              mode == TripSearchMode.fullBag &&
+              luggageTypes.isEmpty
           ? const ['HOLD', 'CABIN', 'BACKPACK']
-          : luggageTypes,
+          : luggageSelections == null
+          ? luggageTypes
+          : const [],
+      luggageSelections: luggageSelections,
     );
   }
 
@@ -133,10 +170,18 @@ class RecentTripSearch {
   final DateTime? date;
   final int? grams;
   final List<String> luggageTypes;
+  final List<TripLuggageSelection>? luggageSelections;
 
   String get storageKey {
     final sortedTypes = luggageTypes.toList()..sort();
-    final criteria = mode == TripSearchMode.weight
+    final criteria = luggageSelections != null
+        ? luggageSelections!
+              .map(
+                (selection) =>
+                    '${selection.luggageType}:${selection.mode.name}:${selection.grams ?? 0}',
+              )
+              .join('+')
+        : mode == TripSearchMode.weight
         ? '$grams'
         : sortedTypes.join('+');
     return '$originCityId-$destinationCityId-'
@@ -156,6 +201,7 @@ class RecentTripSearch {
       mode == other.mode &&
       _nullableDateKey(date) == _nullableDateKey(other.date) &&
       grams == other.grams &&
+      _sameSelections(other.luggageSelections) &&
       luggageTypes.length == other.luggageTypes.length &&
       luggageTypes.toSet().containsAll(other.luggageTypes);
 
@@ -166,6 +212,7 @@ class RecentTripSearch {
     date: date,
     grams: grams,
     luggageTypes: luggageTypes,
+    luggageSelections: luggageSelections,
   );
 
   Map<String, Object?> toJson() => {
@@ -175,7 +222,18 @@ class RecentTripSearch {
     'mode': mode.apiValue,
     'grams': grams,
     'luggageTypes': luggageTypes,
+    if (luggageSelections != null)
+      'luggage': luggageSelections!
+          .map((selection) => selection.toJson())
+          .toList(growable: false),
   };
+
+  bool _sameSelections(List<TripLuggageSelection>? other) =>
+      (luggageSelections == null && other == null) ||
+      (luggageSelections != null &&
+          other != null &&
+          luggageSelections!.length == other.length &&
+          luggageSelections!.toSet().containsAll(other));
 }
 
 class RecentSearchesController extends AsyncNotifier<List<RecentTripSearch>> {

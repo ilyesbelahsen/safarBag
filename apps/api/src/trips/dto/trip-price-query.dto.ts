@@ -11,7 +11,12 @@ import {
   IsUUID,
   Max,
   Min,
+  ValidateNested,
 } from 'class-validator';
+import {
+  LuggageSelectionDto,
+  parseLuggageSelections,
+} from './luggage-selection.dto.js';
 
 export class TripPriceQueryDto {
   @IsOptional()
@@ -31,6 +36,15 @@ export class TripPriceQueryDto {
   @ArrayUnique()
   @IsEnum(LuggageType, { each: true })
   luggageTypes?: LuggageType[];
+
+  @IsOptional()
+  @Transform(({ value }) => parseLuggageSelections(value))
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(3)
+  @ValidateNested({ each: true })
+  @Type(() => LuggageSelectionDto)
+  luggage?: LuggageSelectionDto[];
 }
 
 export class TripOptionQuoteDto {

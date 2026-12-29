@@ -1,6 +1,3 @@
-import 'dart:ui' as ui;
-
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -25,13 +22,11 @@ class HomeScreen extends ConsumerStatefulWidget {
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _weightController = TextEditingController();
   final _dateController = TextEditingController();
-  final Set<String> _selectedLuggageTypes = {'HOLD', 'CABIN', 'BACKPACK'};
+  List<TripLuggageSelection> _luggageSelections = const [];
   GeoCity? _originCity;
   GeoCity? _destinationCity;
   DateTime? _travelDate;
-  TripSearchMode _searchMode = TripSearchMode.weight;
   TripSearchQuery? _appliedQuery;
 
   @override
@@ -50,7 +45,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   @override
   void dispose() {
-    _weightController.dispose();
     _dateController.dispose();
     super.dispose();
   }
@@ -85,13 +79,24 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ? ''
           : DateFormat.yMMMd(Localizations.localeOf(context).toLanguageTag())
                 .format(_travelDate!);
-      _searchMode = query.mode;
-      _weightController.text = query.grams == null
-          ? ''
-          : (query.grams! / 1_000).toString();
-      _selectedLuggageTypes
-        ..clear()
-        ..addAll(query.luggageTypes);
+      _luggageSelections =
+          query.luggageSelections ??
+          (query.grams != null
+              ? [
+                  TripLuggageSelection(
+                    luggageType: 'HOLD',
+                    mode: LuggageSelectionMode.perKilo,
+                    grams: query.grams,
+                  ),
+                ]
+              : query.luggageTypes
+                    .map(
+                      (type) => TripLuggageSelection(
+                        luggageType: type,
+                        mode: LuggageSelectionMode.full,
+                      ),
+                    )
+                    .toList(growable: false));
     });
   }
 
@@ -109,69 +114,80 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     onSelected: (selected) => setState(() => onSelected(selected)),
   );
 
+  Future<void> _chooseLuggage() async {
+    final selection = await context.push<List<TripLuggageSelection>>(
+      '/luggage-search',
+      extra: _luggageSelections,
+    );
+    if (selection != null && mounted) {
+      setState(() => _luggageSelections = selection);
+    }
+  }
+
   Future<void> _search() async {
     final isValid = _formKey.currentState?.validate() ?? false;
     if (!isValid || _originCity == null || _destinationCity == null) return;
 
-    final grams = _searchMode == TripSearchMode.weight
-        ? _parseKilograms(_weightController.text)
-        : null;
-    if (_searchMode == TripSearchMode.fullBag &&
-        _selectedLuggageTypes.isEmpty) {
+    if (_luggageSelections.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(AppLocalizations.of(context).selectBagType)),
+        SnackBar(
+          content: Text(AppLocalizations.of(context).luggageSelectionRequired),
+        ),
       );
       return;
     }
     final query = TripSearchQuery(
       originCityId: _originCity!.id,
       destinationCityId: _destinationCity!.id,
-      mode: _searchMode,
+      mode:
+          _luggageSelections.any(
+            (selection) => selection.mode == LuggageSelectionMode.full,
+          )
+          ? TripSearchMode.fullBag
+          : TripSearchMode.weight,
       date: _travelDate,
-      grams: grams,
-      luggageTypes: _searchMode == TripSearchMode.fullBag
-          ? _orderedLuggageTypes
-          : const [],
+      luggageSelections: _luggageSelections,
     );
     await _searchWithQuery(query);
   }
 
-  List<String> get _orderedLuggageTypes => const [
-    'HOLD',
-    'CABIN',
-    'BACKPACK',
-  ].where(_selectedLuggageTypes.contains).toList(growable: false);
-
-  int? _parseKilograms(String value) {
-    final normalized = value.trim().replaceAll(',', '.');
-    if (!RegExp(r'^\d+(?:\.\d{1,3})?$').hasMatch(normalized)) return null;
-    final parts = normalized.split('.');
-    final kilograms = int.tryParse(parts[0]);
-    final grams = parts.length == 1
-        ? 0
-        : int.tryParse(parts[1].padRight(3, '0'));
-    if (kilograms == null || grams == null) return null;
-    final totalGrams = kilograms * 1_000 + grams;
-    return totalGrams > 0 && totalGrams <= 2_147_483_647 ? totalGrams : null;
-  }
-
   String _searchCriteriaLabel(
     AppLocalizations strings,
-    TripSearchMode mode,
-    int? grams,
-    List<String> luggageTypes,
+    List<TripLuggageSelection>? selections,
+    TripSearchMode legacyMode,
+    int? legacyGrams,
+    List<String> legacyTypes,
     String locale,
   ) {
-    if (mode == TripSearchMode.weight) {
+    if (selections != null) {
+      return _selectionSummary(strings, selections, locale);
+    }
+    if (legacyMode == TripSearchMode.weight) {
       final weight = NumberFormat.decimalPattern(locale)
-          .format((grams ?? 0) / 1_000);
+          .format((legacyGrams ?? 0) / 1_000);
       return strings.searchWeightSummary(weight, strings.kilogramsUnit);
     }
-    final labels = luggageTypes
+    final labels = legacyTypes
         .map((type) => _luggageTypeLabel(strings, type))
         .join(', ');
     return strings.searchFullBagSummary(labels);
   }
+
+  String _selectionSummary(
+    AppLocalizations strings,
+    List<TripLuggageSelection> selections,
+    String locale,
+  ) => selections
+      .map((selection) {
+        final type = _luggageTypeLabel(strings, selection.luggageType);
+        if (selection.mode == LuggageSelectionMode.full) {
+          return '$type ${strings.luggageComplete.toLowerCase()}';
+        }
+        final weight = NumberFormat.decimalPattern(locale)
+            .format(selection.grams! / 1_000);
+        return '$type $weight ${strings.kilogramsUnit}';
+      })
+      .join(' · ');
 
   String _luggageTypeLabel(AppLocalizations strings, String type) =>
       switch (type) {
@@ -288,6 +304,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       : DateFormat.yMMMd(locale).format(entry.date!),
                   _searchCriteriaLabel(
                     strings,
+                    entry.luggageSelections,
                     entry.mode,
                     entry.grams,
                     entry.luggageTypes,
@@ -418,65 +435,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       controller: _dateController,
                     ),
                     const SizedBox(height: 12),
-                    SegmentedButton<TripSearchMode>(
-                      key: const Key('trip-search-mode'),
-                      showSelectedIcon: false,
-                      segments: [
-                        ButtonSegment(
-                          value: TripSearchMode.weight,
-                          label: Text(strings.searchByWeight),
-                        ),
-                        ButtonSegment(
-                          value: TripSearchMode.fullBag,
-                          label: Text(strings.searchFullBag),
-                        ),
-                      ],
-                      selected: {_searchMode},
-                      onSelectionChanged: (selection) => setState(() {
-                        _searchMode = selection.single;
-                      }),
-                    ),
-                    const SizedBox(height: 12),
-                    if (_searchMode == TripSearchMode.weight)
-                      TextFormField(
-                        key: const Key('weight-kilograms'),
-                        controller: _weightController,
-                        keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true,
-                        ),
-                        textDirection: ui.TextDirection.ltr,
-                        inputFormatters: [
-                          FilteringTextInputFormatter.allow(RegExp(r'[0-9,.]')),
-                        ],
-                        decoration: InputDecoration(
-                          labelText: strings.searchWeightKg,
-                          prefixIcon: const Icon(Icons.scale_outlined),
-                        ),
-                        validator: (value) =>
-                            _parseKilograms(value ?? '') == null
-                            ? strings.invalidWeight
-                            : null,
-                      )
-                    else ...[
-                      Text(
-                        strings.chooseFullBagTypes,
-                        style: Theme.of(context).textTheme.titleSmall,
+                    OutlinedButton.icon(
+                      key: const Key('choose-search-luggage'),
+                      onPressed: _chooseLuggage,
+                      icon: const Icon(Icons.luggage_outlined),
+                      label: Text(
+                        _luggageSelections.isEmpty
+                            ? strings.searchWhatToSend
+                            : _selectionSummary(
+                                strings,
+                                _luggageSelections,
+                                locale,
+                              ),
                       ),
-                      for (final type in const ['HOLD', 'CABIN', 'BACKPACK'])
-                        CheckboxListTile(
-                          key: Key('search-luggage-$type'),
-                          contentPadding: EdgeInsets.zero,
-                          value: _selectedLuggageTypes.contains(type),
-                          title: Text(_luggageTypeLabel(strings, type)),
-                          onChanged: (selected) => setState(() {
-                            if (selected == true) {
-                              _selectedLuggageTypes.add(type);
-                            } else {
-                              _selectedLuggageTypes.remove(type);
-                            }
-                          }),
-                        ),
-                    ],
+                    ),
                     const SizedBox(height: 24),
                     ElevatedButton.icon(
                       key: const Key('search-trips'),

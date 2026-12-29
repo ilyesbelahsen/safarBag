@@ -162,13 +162,7 @@ void main() {
           .text,
       isNotEmpty,
     );
-    expect(
-      tester
-          .widget<TextFormField>(find.byKey(const Key('weight-kilograms')))
-          .controller!
-          .text,
-      '2.5',
-    );
+    expect(find.textContaining('2,5 kg'), findsOneWidget);
   });
 
   testWidgets('opens on guest search and allows private login to be closed', (
@@ -695,19 +689,20 @@ void main() {
           bookingsRepositoryProvider.overrideWithValue(repository),
           tripDetailProvider('trip-1').overrideWith((ref) async => _trip),
         ],
-        child: _localizedApp(const BookingRequestScreen(tripId: 'trip-1')),
+        child: _localizedApp(
+          const BookingRequestScreen(tripId: 'trip-1', initialGrams: 1_000),
+        ),
       ),
     );
 
     await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(const Key('booking-grams')), '1000');
     await tester.pump(const Duration(milliseconds: 350));
     await tester.pumpAndSettle();
     await tester.enterText(
-      find.byKey(const Key('parcel-description-0')),
+      find.byKey(const Key('parcel-description-HOLD-0')),
       'Books',
     );
-    await tester.enterText(find.byKey(const Key('parcel-value-0')), '25');
+    await tester.enterText(find.byKey(const Key('parcel-value-HOLD-0')), '25');
     await tester.enterText(find.byKey(const Key('recipient-name')), 'Alex');
     await tester.enterText(
       find.byKey(const Key('recipient-phone')),
@@ -752,20 +747,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('booking-grams')), findsNothing);
-    expect(find.text('Poids à transporter: 3 kg'), findsOneWidget);
+    expect(find.text('Soute · 3 kg'), findsOneWidget);
     expect(find.textContaining('34,50'), findsOneWidget);
     expect(find.text('Aucun montant débité.'), findsOneWidget);
-
-    await tester.tap(find.byKey(const Key('modify-booking-weight')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('booking-grams')), findsOneWidget);
-    expect(
-      tester
-          .widget<TextFormField>(find.byKey(const Key('booking-grams')))
-          .controller!
-          .text,
-      '3000',
-    );
   });
 
   testWidgets(
@@ -808,16 +792,31 @@ void main() {
             routes: [
               GoRoute(
                 path: '/trips/:tripId',
-                builder: (context, state) =>
-                    TripDetailScreen(tripId: state.pathParameters['tripId']!),
+                builder: (context, state) => TripDetailScreen(
+                  tripId: state.pathParameters['tripId']!,
+                  initialLuggageSelections: const [
+                    TripLuggageSelection(
+                      luggageType: 'HOLD',
+                      mode: LuggageSelectionMode.perKilo,
+                      grams: 1_000,
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
           GoRoute(
             path: '/trips/:tripId/book',
             name: 'bookingRequest',
-            builder: (context, state) =>
-                BookingRequestScreen(tripId: state.pathParameters['tripId']!),
+            builder: (context, state) => BookingRequestScreen(
+              tripId: state.pathParameters['tripId']!,
+              initialLuggageSelections:
+                  state.uri.queryParameters['luggage'] == null
+                  ? null
+                  : decodeLuggageSelections(
+                      state.uri.queryParameters['luggage']!,
+                    ),
+            ),
           ),
           GoRoute(
             path: '/my-trips',
@@ -851,12 +850,11 @@ void main() {
       expect(requestButton.onPressed, isNotNull);
       await tester.tap(find.byKey(const Key('request-booking')));
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('booking-grams')), findsOneWidget);
+      expect(find.text('Soute · 1 kg'), findsOneWidget);
       expect(find.byType(NavigationBar), findsNothing);
       expect(find.text('Aucun montant débité.'), findsOneWidget);
       expect(find.byKey(const Key('payment-paypal')), findsNothing);
 
-      await tester.enterText(find.byKey(const Key('booking-grams')), '1000');
       await tester.pump(const Duration(milliseconds: 350));
       await tester.pumpAndSettle();
       expect(
@@ -864,10 +862,13 @@ void main() {
         contains('11,50'),
       );
       await tester.enterText(
-        find.byKey(const Key('parcel-description-0')),
+        find.byKey(const Key('parcel-description-HOLD-0')),
         'Books',
       );
-      await tester.enterText(find.byKey(const Key('parcel-value-0')), '25');
+      await tester.enterText(
+        find.byKey(const Key('parcel-value-HOLD-0')),
+        '25',
+      );
       await tester.enterText(find.byKey(const Key('recipient-name')), 'Alex');
       await tester.enterText(
         find.byKey(const Key('recipient-email')),
@@ -887,7 +888,7 @@ void main() {
       expect(
         tester
             .widget<TextFormField>(
-              find.byKey(const Key('parcel-description-0')),
+              find.byKey(const Key('parcel-description-HOLD-0')),
             )
             .controller!
             .text,
@@ -1964,6 +1965,7 @@ class _FakeTripsRepository implements TripsRepository {
     String id, {
     int? grams,
     List<String>? luggageTypes,
+    List<TripLuggageSelection>? luggageSelections,
   }) async => _trip;
 
   @override
@@ -1977,6 +1979,24 @@ class _FakeTripsRepository implements TripsRepository {
     final transport = (1_000 * grams + 500) ~/ 1_000;
     final fee = (transport * 1_500 + 5_000) ~/ 10_000;
     return transport + fee;
+  }
+
+  @override
+  Future<int> quoteLuggageBundle(
+    String tripId,
+    List<TripLuggageSelection> selections,
+  ) async {
+    final transport = selections.fold<int>(0, (sum, selection) {
+      final option = _trip.luggageOptions.firstWhere(
+        (candidate) => candidate.luggageType == selection.luggageType,
+      );
+      return sum +
+          (selection.mode == LuggageSelectionMode.full
+              ? option.pricePerBagCents ?? 0
+              : ((option.pricePerKgCents ?? 0) * selection.grams! + 500) ~/
+                    1_000);
+    });
+    return transport + (transport * 1_500 + 5_000) ~/ 10_000;
   }
 
   @override

@@ -534,6 +534,21 @@
   "privacyPolicyBody": "تستخدم SafarBag البيانات اللازمة للملف الشخصي والرحلات والحجوزات والأمان. تُعاد معالجة صور JPEG/PNG إلى مربع 512 × 512 وتُحذف بياناتها الوصفية. عند إغلاق الحساب، تُحذف المعرّفات أو تُجهّل؛ وتُحتفظ بالرحلات والحجوزات والحالات والمبالغ مجهّلة، وتُزال النصوص الحرة التي قد تكشف الهوية وتُحذف بيانات اتصال المستلمين. لا تُحذف النزاعات المفتوحة والبلاغات التي لم تتم معالجتها. بعد إغلاق النزاع أو معالجة البلاغ، تُحذف البيانات بعد 365 يومًا (مدة قابلة للضبط من المشغّل). يجب اعتماد سياسة الخصوصية القانونية الكاملة قبل الإطلاق.",
   "searchByWeight": "حسب الوزن",
   "searchFullBag": "حقيبة كاملة",
+  "searchWhatToSend": "ماذا تريد أن ترسل؟",
+  "luggageNothing": "لا شيء",
+  "luggagePerKilo": "بالكيلوغرام",
+  "luggageComplete": "كامل",
+  "luggageSelectionRequired": "اختر نوعًا واحدًا على الأقل من الأمتعة.",
+  "modifyLuggageSearch": "تعديل الأمتعة",
+  "confirmLuggageSelection": "متابعة",
+  "bookingPriceChanged": "تغير السعر. المبلغ الجديد هو {amount}. هل تريد المتابعة؟",
+  "@bookingPriceChanged": {
+    "placeholders": { "amount": { "type": "String" } }
+  },
+  "luggageSelectionSummary": "{selection}",
+  "@luggageSelectionSummary": {
+    "placeholders": { "selection": { "type": "String" } }
+  },
   "searchWeightKg": "الوزن المطلوب (كغ)",
   "chooseFullBagTypes": "اختر نوعًا واحدًا أو أكثر من الأمتعة",
   "selectBagType": "اختر نوعًا واحدًا على الأقل من الأمتعة.",

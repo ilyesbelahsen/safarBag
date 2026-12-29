@@ -23,6 +23,7 @@ import {
   TripOptionQuoteDto,
   TripPriceQueryDto,
 } from './dto/trip-price-query.dto.js';
+import { QuoteLuggageDto } from './dto/quote-luggage.dto.js';
 import { TripsService } from './trips.service.js';
 
 @Controller('trips')
@@ -40,6 +41,15 @@ export class TripsController {
     @Query() query: TripOptionQuoteDto,
   ) {
     return this.trips.quoteOption(id, query);
+  }
+
+  @Post(':id/quote')
+  @HttpCode(HttpStatus.OK)
+  quoteLuggageBundle(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() body: QuoteLuggageDto,
+  ) {
+    return this.trips.quoteLuggageBundle(id, body);
   }
 
   @Post()
@@ -73,7 +83,12 @@ export class TripsController {
     @Param('id', new ParseUUIDPipe()) id: string,
     @Query() query: TripPriceQueryDto,
   ) {
-    return this.trips.getPublicById(id, query.grams, query.luggageTypes);
+    return this.trips.getPublicById(
+      id,
+      query.grams,
+      query.luggageTypes,
+      query.luggage,
+    );
   }
 }
 

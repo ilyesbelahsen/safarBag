@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'dart:convert';
+
 import '../../l10n/generated/app_localizations.dart';
 import '../auth/auth_controller.dart';
 import '../auth/login_prompt.dart';
@@ -13,6 +15,7 @@ import '../messages/messages_repository.dart';
 import 'geo_city_catalog.dart';
 import 'public_traveler_avatar.dart';
 import 'trip.dart';
+import 'trip_search_query.dart';
 import 'trips_repository.dart';
 
 class TripDetailScreen extends ConsumerWidget {
@@ -20,17 +23,30 @@ class TripDetailScreen extends ConsumerWidget {
     required this.tripId,
     this.initialGrams,
     this.initialLuggageTypes,
+    this.initialLuggageSelections,
     super.key,
   });
 
   final String tripId;
   final int? initialGrams;
   final List<String>? initialLuggageTypes;
+  final List<TripLuggageSelection>? initialLuggageSelections;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final strings = AppLocalizations.of(context);
-    final trip = initialLuggageTypes != null
+    final trip = initialLuggageSelections != null
+        ? ref.watch(
+            tripDetailForSelectionsProvider((
+              tripId,
+              jsonEncode(
+                initialLuggageSelections!
+                    .map((selection) => selection.toJson())
+                    .toList(),
+              ),
+            )),
+          )
+        : initialLuggageTypes != null
         ? ref.watch(
             tripDetailForLuggageTypesProvider((
               tripId,
@@ -54,7 +70,11 @@ class TripDetailScreen extends ConsumerWidget {
       ),
       bottomNavigationBar: loadedTrip == null
           ? null
-          : _TripActionBar(trip: loadedTrip, initialGrams: initialGrams),
+          : _TripActionBar(
+              trip: loadedTrip,
+              initialGrams: initialGrams,
+              initialLuggageSelections: initialLuggageSelections,
+            ),
       body: trip.when(
         loading: () => Center(
           child: Semantics(
@@ -67,7 +87,18 @@ class TripDetailScreen extends ConsumerWidget {
               ? strings.notFound
               : strings.genericError,
           onRetry: () {
-            if (initialLuggageTypes != null) {
+            if (initialLuggageSelections != null) {
+              ref.invalidate(
+                tripDetailForSelectionsProvider((
+                  tripId,
+                  jsonEncode(
+                    initialLuggageSelections!
+                        .map((selection) => selection.toJson())
+                        .toList(),
+                  ),
+                )),
+              );
+            } else if (initialLuggageTypes != null) {
               ref.invalidate(
                 tripDetailForLuggageTypesProvider((
                   tripId,
@@ -87,6 +118,7 @@ class TripDetailScreen extends ConsumerWidget {
           trip: trip,
           grams: initialGrams,
           luggageTypes: initialLuggageTypes,
+          luggageSelections: initialLuggageSelections,
         ),
       ),
     );
@@ -94,11 +126,17 @@ class TripDetailScreen extends ConsumerWidget {
 }
 
 class _TripDetail extends ConsumerWidget {
-  const _TripDetail({required this.trip, this.grams, this.luggageTypes});
+  const _TripDetail({
+    required this.trip,
+    this.grams,
+    this.luggageTypes,
+    this.luggageSelections,
+  });
 
   final Trip trip;
   final int? grams;
   final List<String>? luggageTypes;
+  final List<TripLuggageSelection>? luggageSelections;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -110,7 +148,8 @@ class _TripDetail extends ConsumerWidget {
     final departureTime = trip.departureLocalAt;
     final arrivalTime = trip.arrivalLocalAt;
     final timeFormat = DateFormat.Hm(locale);
-    final priceCents = grams == null
+    final priceCents =
+        grams == null && luggageTypes == null && luggageSelections == null
         ? trip.startingPriceCents
         : trip.searchPriceCents;
     final searchedGrams = grams;
@@ -120,12 +159,24 @@ class _TripDetail extends ConsumerWidget {
             locale: locale,
             symbol: '€',
           ).format(priceCents / 100);
-    final displayPrice = grams == null
+    final displayPrice =
+        grams == null && luggageTypes == null && luggageSelections == null
         ? strings.fromPrice(formattedPrice)
         : formattedPrice;
     final luggageOptions = trip.luggageOptions.where((option) {
       if (!option.isAvailable) return false;
       if (luggageTypes != null && !luggageTypes!.contains(option.luggageType)) {
+        return false;
+      }
+      if (luggageSelections != null &&
+          !luggageSelections!.any(
+            (selection) =>
+                selection.luggageType == option.luggageType &&
+                (selection.mode == LuggageSelectionMode.full
+                    ? option.pricingMode == 'FULL'
+                    : option.pricingMode == 'PER_KILO' &&
+                          option.supports(selection.grams!)),
+          )) {
         return false;
       }
       return searchedGrams == null || option.supports(searchedGrams);
@@ -287,10 +338,15 @@ String _luggageCapacityLabel(
 }
 
 class _TripActionBar extends ConsumerStatefulWidget {
-  const _TripActionBar({required this.trip, this.initialGrams});
+  const _TripActionBar({
+    required this.trip,
+    this.initialGrams,
+    this.initialLuggageSelections,
+  });
 
   final Trip trip;
   final int? initialGrams;
+  final List<TripLuggageSelection>? initialLuggageSelections;
 
   @override
   ConsumerState<_TripActionBar> createState() => _TripActionBarState();
@@ -340,6 +396,28 @@ class _TripActionBarState extends ConsumerState<_TripActionBar> {
         .showSnackBar(SnackBar(content: Text(message)));
   }
 
+  Future<void> _requestBooking() async {
+    var selections = widget.initialLuggageSelections;
+    if (selections == null && widget.initialGrams == null) {
+      selections = await context.push<List<TripLuggageSelection>>(
+        '/luggage-search',
+      );
+      if (selections == null || !mounted) return;
+    }
+
+    await context.pushNamed<void>(
+      'bookingRequest',
+      pathParameters: {'tripId': widget.trip.id},
+      queryParameters: {
+        if (widget.initialGrams != null) 'grams': '${widget.initialGrams}',
+        if (selections != null)
+          'luggage': jsonEncode(
+            selections.map((selection) => selection.toJson()).toList(),
+          ),
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context);
@@ -368,14 +446,7 @@ class _TripActionBarState extends ConsumerState<_TripActionBar> {
             Expanded(
               child: FilledButton.icon(
                 key: const Key('request-booking'),
-                onPressed: () => context.pushNamed(
-                  'bookingRequest',
-                  pathParameters: {'tripId': widget.trip.id},
-                  queryParameters: {
-                    if (widget.initialGrams != null)
-                      'grams': '${widget.initialGrams}',
-                  },
-                ),
+                onPressed: _requestBooking,
                 icon: const Icon(Icons.inventory_2_outlined),
                 label: Text(strings.requestBooking),
               ),

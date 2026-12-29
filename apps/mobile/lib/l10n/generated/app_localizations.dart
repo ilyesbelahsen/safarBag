@@ -2332,6 +2332,60 @@ abstract class AppLocalizations {
   /// **'Bagage complet'**
   String get searchFullBag;
 
+  /// No description provided for @searchWhatToSend.
+  ///
+  /// In fr, this message translates to:
+  /// **'Que voulez-vous envoyer ?'**
+  String get searchWhatToSend;
+
+  /// No description provided for @luggageNothing.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rien'**
+  String get luggageNothing;
+
+  /// No description provided for @luggagePerKilo.
+  ///
+  /// In fr, this message translates to:
+  /// **'Au kilo'**
+  String get luggagePerKilo;
+
+  /// No description provided for @luggageComplete.
+  ///
+  /// In fr, this message translates to:
+  /// **'Complet'**
+  String get luggageComplete;
+
+  /// No description provided for @luggageSelectionRequired.
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisissez au moins un bagage à envoyer.'**
+  String get luggageSelectionRequired;
+
+  /// No description provided for @modifyLuggageSearch.
+  ///
+  /// In fr, this message translates to:
+  /// **'Modifier les bagages'**
+  String get modifyLuggageSearch;
+
+  /// No description provided for @confirmLuggageSelection.
+  ///
+  /// In fr, this message translates to:
+  /// **'Continuer'**
+  String get confirmLuggageSelection;
+
+  /// No description provided for @bookingPriceChanged.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le prix a changé. Le nouveau montant est de {amount}. Voulez-vous continuer ?'**
+  String bookingPriceChanged(String amount);
+
+  /// No description provided for @luggageSelectionSummary.
+  ///
+  /// In fr, this message translates to:
+  /// **'{selection}'**
+  String luggageSelectionSummary(String selection);
+
   /// No description provided for @searchWeightKg.
   ///
   /// In fr, this message translates to:

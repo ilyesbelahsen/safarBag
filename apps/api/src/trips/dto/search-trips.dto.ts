@@ -12,7 +12,12 @@ import {
   Matches,
   Max,
   Min,
+  ValidateNested,
 } from 'class-validator';
+import {
+  LuggageSelectionDto,
+  parseLuggageSelections,
+} from './luggage-selection.dto.js';
 
 export class SearchTripsDto {
   @Type(() => Number)
@@ -49,6 +54,15 @@ export class SearchTripsDto {
   @ArrayUnique()
   @IsEnum(LuggageType, { each: true })
   luggageTypes?: LuggageType[];
+
+  @IsOptional()
+  @Transform(({ value }) => parseLuggageSelections(value))
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(3)
+  @ValidateNested({ each: true })
+  @Type(() => LuggageSelectionDto)
+  luggage?: LuggageSelectionDto[];
 
   @Type(() => Number)
   @IsInt()

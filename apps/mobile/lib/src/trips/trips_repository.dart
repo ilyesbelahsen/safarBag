@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -88,9 +90,18 @@ class TripCancellation {
 
 abstract interface class TripsRepository {
   Future<TripSearchPage> search(TripSearchQuery query);
-  Future<Trip> getById(String id, {int? grams, List<String>? luggageTypes});
+  Future<Trip> getById(
+    String id, {
+    int? grams,
+    List<String>? luggageTypes,
+    List<TripLuggageSelection>? luggageSelections,
+  });
   Future<Trip> getMineById(String id);
   Future<int> quoteOption(String tripId, String optionId, int grams);
+  Future<int> quoteLuggageBundle(
+    String tripId,
+    List<TripLuggageSelection> selections,
+  );
   Future<void> create(TripDraft draft);
   Future<Trip> update(String id, TripDraft draft);
   Future<MyTripsPage> findMine(TripListFilter filter);
@@ -142,6 +153,7 @@ class ApiTripsRepository implements TripsRepository {
     String id, {
     int? grams,
     List<String>? luggageTypes,
+    List<TripLuggageSelection>? luggageSelections,
   }) async {
     try {
       final response = await _client.dio.get<dynamic>(
@@ -149,6 +161,10 @@ class ApiTripsRepository implements TripsRepository {
         queryParameters: {
           'grams': ?grams,
           if (luggageTypes != null) 'luggageTypes': luggageTypes.join(','),
+          if (luggageSelections != null)
+            'luggage': jsonEncode(
+              luggageSelections.map((selection) => selection.toJson()).toList(),
+            ),
         },
       );
       final body = response.data;
@@ -189,6 +205,32 @@ class ApiTripsRepository implements TripsRepository {
         );
       }
       return body['amountCents'] as int;
+    } on DioException catch (error) {
+      throw ApiFailure.fromDio(error);
+    }
+  }
+
+  @override
+  Future<int> quoteLuggageBundle(
+    String tripId,
+    List<TripLuggageSelection> selections,
+  ) async {
+    try {
+      final response = await _client.dio.post<dynamic>(
+        'trips/$tripId/quote',
+        data: {
+          'lines': selections
+              .map((selection) => selection.toJson())
+              .toList(growable: false),
+        },
+      );
+      final body = response.data;
+      if (body is! Map<String, dynamic> || body['totalAmountCents'] is! int) {
+        throw const FormatException(
+          'The server returned an invalid luggage bundle quote.',
+        );
+      }
+      return body['totalAmountCents'] as int;
     } on DioException catch (error) {
       throw ApiFailure.fromDio(error);
     }
@@ -286,6 +328,14 @@ final tripDetailForLuggageTypesProvider = FutureProvider.autoDispose
           .watch(tripsRepositoryProvider)
           .getById(key.$1, luggageTypes: key.$2.split(',')),
     );
+
+final tripDetailForSelectionsProvider = FutureProvider.autoDispose
+    .family<Trip, (String, String)>((ref, key) {
+      final selections = decodeLuggageSelections(key.$2);
+      return ref
+          .watch(tripsRepositoryProvider)
+          .getById(key.$1, luggageSelections: selections);
+    });
 
 final myTripDetailProvider = FutureProvider.autoDispose.family<Trip, String>(
   (ref, id) => ref.watch(tripsRepositoryProvider).getMineById(id),

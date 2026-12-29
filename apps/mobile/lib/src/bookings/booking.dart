@@ -10,6 +10,7 @@ class Booking {
     required this.expiresAt,
     required this.createdAt,
     required this.items,
+    this.luggageLines = const [],
     required this.recipient,
     required this.trip,
     this.luggageOptionId,
@@ -29,6 +30,7 @@ class Booking {
   final DateTime? expiresAt;
   final DateTime createdAt;
   final List<BookingParcel> items;
+  final List<BookingLuggageLine> luggageLines;
   final BookingRecipient? recipient;
   final BookingTrip trip;
   final String? luggageOptionId;
@@ -57,6 +59,7 @@ class Booking {
     final serviceFeeCents = json['serviceFeeCents'];
     final totalAmountCents = json['totalAmountCents'];
     final luggageOptionId = json['luggageOptionId'];
+    final luggageLinesValue = json['luggageLines'];
     if (id is! String ||
         tripId is! String ||
         grams is! int ||
@@ -74,6 +77,7 @@ class Booking {
         (serviceFeeCents != null && serviceFeeCents is! int) ||
         (totalAmountCents != null && totalAmountCents is! int) ||
         (luggageOptionId != null && luggageOptionId is! String) ||
+        (luggageLinesValue != null && luggageLinesValue is! List<dynamic>) ||
         (delivery != null && delivery is! Map<String, dynamic>)) {
       throw const FormatException('The server returned an invalid booking.');
     }
@@ -89,6 +93,14 @@ class Booking {
       items: items
           .map((item) => BookingParcel.fromJson(item as Map<String, dynamic>))
           .toList(growable: false),
+      luggageLines: luggageLinesValue == null
+          ? const []
+          : (luggageLinesValue as List<dynamic>)
+                .map(
+                  (line) =>
+                      BookingLuggageLine.fromJson(line as Map<String, dynamic>),
+                )
+                .toList(growable: false),
       recipient: recipient == null
           ? null
           : BookingRecipient.fromJson(recipient as Map<String, dynamic>),
@@ -104,6 +116,63 @@ class Booking {
       delivery: delivery == null
           ? null
           : BookingDelivery.fromJson(delivery as Map<String, dynamic>),
+    );
+  }
+}
+
+class BookingLuggageLine {
+  const BookingLuggageLine({
+    required this.luggageOptionId,
+    required this.luggageType,
+    required this.pricingMode,
+    required this.grams,
+    required this.transportAmountCents,
+    required this.serviceFeeCents,
+    required this.totalAmountCents,
+    required this.items,
+  });
+
+  final String luggageOptionId;
+  final String luggageType;
+  final String pricingMode;
+  final int? grams;
+  final int transportAmountCents;
+  final int serviceFeeCents;
+  final int totalAmountCents;
+  final List<BookingParcel> items;
+
+  factory BookingLuggageLine.fromJson(Map<String, dynamic> json) {
+    final id = json['luggageOptionId'];
+    final type = json['luggageType'];
+    final mode = json['pricingMode'];
+    final grams = json['grams'];
+    final transport = json['transportAmountCents'];
+    final fee = json['serviceFeeCents'];
+    final total = json['totalAmountCents'];
+    final items = json['parcelItems'];
+    if (id is! String ||
+        type is! String ||
+        mode is! String ||
+        (grams != null && grams is! int) ||
+        transport is! int ||
+        fee is! int ||
+        total is! int ||
+        items is! List<dynamic>) {
+      throw const FormatException(
+        'The server returned an invalid luggage line.',
+      );
+    }
+    return BookingLuggageLine(
+      luggageOptionId: id,
+      luggageType: type,
+      pricingMode: mode,
+      grams: grams as int?,
+      transportAmountCents: transport,
+      serviceFeeCents: fee,
+      totalAmountCents: total,
+      items: items
+          .map((item) => BookingParcel.fromJson(item as Map<String, dynamic>))
+          .toList(growable: false),
     );
   }
 }
@@ -262,31 +331,62 @@ class BookingParcelDraft {
 class BookingRequestDraft {
   const BookingRequestDraft({
     required this.tripId,
-    required this.luggageOptionId,
-    required this.grams,
-    required this.items,
+    required this.luggageLines,
+    required this.expectedTotalAmountCents,
     required this.recipient,
     this.message,
   });
 
   final String tripId;
-  final String luggageOptionId;
-  final int grams;
-  final List<BookingParcelDraft> items;
+  final List<BookingLuggageLineDraft> luggageLines;
+  final int expectedTotalAmountCents;
   final BookingRecipient recipient;
   final String? message;
 
+  BookingRequestDraft withExpectedTotal(int amountCents) => BookingRequestDraft(
+    tripId: tripId,
+    luggageLines: luggageLines,
+    expectedTotalAmountCents: amountCents,
+    recipient: recipient,
+    message: message,
+  );
+
   Map<String, dynamic> toJson() => {
     'tripId': tripId,
-    'luggageOptionId': luggageOptionId,
-    'grams': grams,
-    'items': items.map((item) => item.toJson()).toList(growable: false),
+    'luggageLines': luggageLines
+        .map((line) => line.toJson())
+        .toList(growable: false),
+    'expectedTotalAmountCents': expectedTotalAmountCents,
     if (message != null) 'message': message,
     'recipient': {
       'name': recipient.name,
       if (recipient.email != null) 'email': recipient.email,
       if (recipient.phone != null) 'phone': recipient.phone,
     },
+  };
+}
+
+class BookingLuggageLineDraft {
+  const BookingLuggageLineDraft({
+    required this.luggageOptionId,
+    required this.luggageType,
+    required this.pricingMode,
+    required this.items,
+    this.grams,
+  });
+
+  final String luggageOptionId;
+  final String luggageType;
+  final String pricingMode;
+  final int? grams;
+  final List<BookingParcelDraft> items;
+
+  Map<String, dynamic> toJson() => {
+    'luggageOptionId': luggageOptionId,
+    'luggageType': luggageType,
+    'pricingMode': pricingMode,
+    if (grams != null) 'grams': grams,
+    'items': items.map((item) => item.toJson()).toList(growable: false),
   };
 }
 

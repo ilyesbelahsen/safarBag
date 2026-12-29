@@ -1224,6 +1224,38 @@ class AppLocalizationsAr extends AppLocalizations {
   String get searchFullBag => 'حقيبة كاملة';
 
   @override
+  String get searchWhatToSend => 'ماذا تريد أن ترسل؟';
+
+  @override
+  String get luggageNothing => 'لا شيء';
+
+  @override
+  String get luggagePerKilo => 'بالكيلوغرام';
+
+  @override
+  String get luggageComplete => 'كامل';
+
+  @override
+  String get luggageSelectionRequired =>
+      'اختر نوعًا واحدًا على الأقل من الأمتعة.';
+
+  @override
+  String get modifyLuggageSearch => 'تعديل الأمتعة';
+
+  @override
+  String get confirmLuggageSelection => 'متابعة';
+
+  @override
+  String bookingPriceChanged(String amount) {
+    return 'تغير السعر. المبلغ الجديد هو $amount. هل تريد المتابعة؟';
+  }
+
+  @override
+  String luggageSelectionSummary(String selection) {
+    return '$selection';
+  }
+
+  @override
   String get searchWeightKg => 'الوزن المطلوب (كغ)';
 
   @override

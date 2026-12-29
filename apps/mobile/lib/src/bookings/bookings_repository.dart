@@ -41,6 +41,12 @@ class BookingActivitySummary {
   }
 }
 
+class BookingPriceChanged implements Exception {
+  const BookingPriceChanged(this.currentTotalAmountCents);
+
+  final int currentTotalAmountCents;
+}
+
 abstract interface class BookingsRepository {
   Future<Booking> getById(String id);
   Future<BookingPage> list({
@@ -129,6 +135,13 @@ class ApiBookingsRepository implements BookingsRepository {
       }
       return Booking.fromJson(response.data as Map<String, dynamic>);
     } on DioException catch (error) {
+      final body = error.response?.data;
+      if (error.response?.statusCode == 409 &&
+          body is Map<String, dynamic> &&
+          body['code'] == 'BOOKING_PRICE_CHANGED' &&
+          body['currentTotalAmountCents'] is int) {
+        throw BookingPriceChanged(body['currentTotalAmountCents'] as int);
+      }
       throw ApiFailure.fromDio(error);
     }
   }

@@ -9,6 +9,7 @@ import { ConfigService } from '@nestjs/config';
 import {
   BookingStatus,
   LuggagePricingMode,
+  LuggageType,
   ParcelCategory,
   Prisma,
   TripStatus,
@@ -21,12 +22,16 @@ import {
   DELIVERY_CODE_MAX_ATTEMPTS,
   DELIVERY_CODE_MAX_SUCCESSFUL_SENDS,
 } from './delivery-code.constants.js';
-import { CreateBookingDto } from './dto/create-booking.dto.js';
+import {
+  CreateBookingDto,
+  CreateBookingLuggageLineDto,
+  DeclaredParcelItemDto,
+} from './dto/create-booking.dto.js';
 import { ListBookingsDto } from './dto/list-bookings.dto.js';
 import {
   bookingFeeRateBasisPoints,
-  calculateBookingAmounts,
-  calculateFixedBookingAmounts,
+  calculateLuggageBundleAmounts,
+  LuggageBundleSelection,
 } from '../config/booking-pricing.js';
 
 const MAX_GRAMS = 2_147_483_647;
@@ -90,6 +95,33 @@ const BOOKING_INCLUDE = {
       expiresAt: true,
     },
   },
+  luggageLines: {
+    orderBy: { createdAt: 'asc' },
+    include: {
+      parcelItems: {
+        select: {
+          id: true,
+          description: true,
+          category: true,
+          declaredValueCents: true,
+        },
+        orderBy: { createdAt: 'asc' },
+      },
+      luggageOption: {
+        select: {
+          id: true,
+          luggageType: true,
+          pricingMode: true,
+          maxGrams: true,
+          totalGrams: true,
+          remainingGrams: true,
+          pricePerBagCents: true,
+          pricePerKgCents: true,
+          isBooked: true,
+        },
+      },
+    },
+  },
 } satisfies Prisma.BookingInclude;
 
 const ALWAYS_PROHIBITED_CATEGORIES = new Set<ParcelCategory>([
@@ -119,20 +151,80 @@ export class BookingsService {
   ) {}
 
   async request(senderId: string, input: CreateBookingDto) {
-    if (
-      !Number.isSafeInteger(input.grams) ||
-      input.grams <= 0 ||
-      input.grams > MAX_GRAMS
-    ) {
-      throw new BadRequestException('grams must be a positive whole number.');
+    const isMultiLine = input.luggageLines !== undefined;
+    if (!input.tripId) {
+      throw new BadRequestException('A trip is required.');
     }
-    if (!input.recipient.email) {
+    if (
+      !isMultiLine &&
+      (!Number.isSafeInteger(input.grams) ||
+        input.grams! <= 0 ||
+        input.grams! > MAX_GRAMS ||
+        !input.luggageOptionId ||
+        !input.items?.length)
+    ) {
+      throw new BadRequestException('The luggage selection is invalid.');
+    }
+    if (
+      isMultiLine &&
+      (input.luggageLines!.length === 0 ||
+        input.luggageLines!.length > 3 ||
+        input.expectedTotalAmountCents === undefined)
+    ) {
+      throw new BadRequestException(
+        'A quoted price and at least one luggage line are required.',
+      );
+    }
+    const requestLines: Array<{
+      luggageOptionId: string;
+      luggageType?: LuggageType;
+      pricingMode?: LuggagePricingMode;
+      grams?: number;
+      items: DeclaredParcelItemDto[];
+    }> = isMultiLine
+      ? input.luggageLines!.map((line) => ({ ...line }))
+      : [
+          {
+            luggageOptionId: input.luggageOptionId!,
+            grams: input.grams,
+            items: input.items!,
+          },
+        ];
+    if (
+      new Set(requestLines.map((line) => line.luggageOptionId)).size !==
+        requestLines.length ||
+      (isMultiLine &&
+        (new Set(requestLines.map((line) => line.luggageType)).size !==
+          requestLines.length ||
+          requestLines.some(
+            (line) =>
+              line.luggageType === undefined || line.pricingMode === undefined,
+          )))
+    ) {
+      throw new BadRequestException('Each luggage type may be selected once.');
+    }
+    if (
+      requestLines.some(
+        (line) =>
+          !line.items.length ||
+          line.items.some(
+            (item) =>
+              !Number.isSafeInteger(item.declaredValueCents) ||
+              item.declaredValueCents < 0 ||
+              item.declaredValueCents > MAX_DECLARED_VALUE_CENTS,
+          ),
+      )
+    ) {
+      throw new BadRequestException('Every luggage line needs a declaration.');
+    }
+    if (!input.recipient?.email) {
       throw new BadRequestException(
         'The recipient must have an e-mail address.',
       );
     }
 
-    const declaredValueCents = input.items.reduce(
+    const allItems = requestLines.flatMap((line) => line.items);
+    const declaredValueCents = allItems.reduce(
       (total, item) => total + item.declaredValueCents,
       0,
     );
@@ -142,9 +234,7 @@ export class BookingsService {
       );
     }
     if (
-      input.items.some((item) =>
-        ALWAYS_PROHIBITED_CATEGORIES.has(item.category),
-      )
+      allItems.some((item) => ALWAYS_PROHIBITED_CATEGORIES.has(item.category))
     ) {
       throw new BadRequestException(
         'The declared parcel contains a prohibited category.',
@@ -188,7 +278,9 @@ export class BookingsService {
               instantBooking: true,
               status: true,
               luggageOptions: {
-                where: { id: input.luggageOptionId },
+                where: {
+                  id: { in: requestLines.map((line) => line.luggageOptionId) },
+                },
                 select: {
                   id: true,
                   luggageType: true,
@@ -226,35 +318,84 @@ export class BookingsService {
         if (trip.departureAt <= now) {
           throw new ConflictException('The trip departure date has passed.');
         }
-        const luggageOption = trip.luggageOptions[0];
-        if (
-          !luggageOption ||
-          !this.isOptionAvailableForWeight(luggageOption, input.grams)
-        ) {
+        if (trip.luggageOptions.length !== requestLines.length) {
           throw new ConflictException(
-            'The selected luggage option is unavailable.',
+            'One or more selected luggage offers are unavailable.',
+          );
+        }
+        const optionsById = new Map(
+          trip.luggageOptions.map((option) => [option.id, option]),
+        );
+        const selections: LuggageBundleSelection[] = requestLines.map(
+          (line) => {
+            const option = optionsById.get(line.luggageOptionId);
+            if (!option) {
+              throw new ConflictException(
+                'One or more selected luggage offers are unavailable.',
+              );
+            }
+            if (
+              isMultiLine &&
+              (line.luggageType !== option.luggageType ||
+                line.pricingMode !== option.pricingMode)
+            ) {
+              throw new ConflictException({
+                code: 'BOOKING_OFFER_CHANGED',
+                message: 'The selected luggage offer has changed.',
+              });
+            }
+            if (
+              option.pricingMode === LuggagePricingMode.FULL &&
+              isMultiLine &&
+              line.grams !== undefined
+            ) {
+              throw new BadRequestException(
+                'A full-bag line must not include a weight.',
+              );
+            }
+            return {
+              luggageType: option.luggageType,
+              pricingMode: option.pricingMode,
+              ...(option.pricingMode === LuggagePricingMode.PER_KILO
+                ? { grams: line.grams }
+                : {}),
+            };
+          },
+        );
+        const quote = calculateLuggageBundleAmounts(
+          trip.luggageOptions,
+          selections,
+          bookingFeeRateBasisPoints(this.config),
+        );
+        if (!quote) {
+          throw new ConflictException(
+            'One or more selected luggage offers are unavailable.',
           );
         }
         if (
-          luggageOption.luggageType === 'HOLD' &&
-          input.items.some((item) => item.category === ParcelCategory.BATTERIES)
+          isMultiLine &&
+          quote.totalAmountCents !== input.expectedTotalAmountCents
         ) {
-          throw new BadRequestException(
-            'Batteries are prohibited in checked luggage.',
-          );
+          throw new ConflictException({
+            code: 'BOOKING_PRICE_CHANGED',
+            message: 'The luggage price changed; confirm the new total.',
+            currentTotalAmountCents: quote.totalAmountCents,
+            currentLines: quote.lines,
+          });
         }
-        const feeRate = bookingFeeRateBasisPoints(this.config);
-        const bookingAmounts =
-          luggageOption.pricingMode === LuggagePricingMode.FULL
-            ? calculateFixedBookingAmounts(
-                luggageOption.pricePerBagCents!,
-                feeRate,
-              )
-            : calculateBookingAmounts(
-                luggageOption.pricePerKgCents!,
-                input.grams,
-                feeRate,
-              );
+        for (const [index, line] of requestLines.entries()) {
+          const option = optionsById.get(line.luggageOptionId)!;
+          if (
+            option.luggageType === LuggageType.HOLD &&
+            line.items.some(
+              (item) => item.category === ParcelCategory.BATTERIES,
+            )
+          ) {
+            throw new BadRequestException(
+              'Batteries are prohibited in checked luggage.',
+            );
+          }
+        }
 
         const conversation = await this.messages.getOrCreateForBooking(
           transaction,
@@ -265,36 +406,39 @@ export class BookingsService {
 
         const instantBooking = trip.instantBooking;
         if (instantBooking) {
-          await this.claimOptionCapacity(
-            transaction,
-            luggageOption.id,
-            luggageOption.pricingMode,
-            input.grams,
-          );
+          for (const line of quote.lines) {
+            const option = optionsById.get(line.luggageOptionId)!;
+            await this.claimOptionCapacity(
+              transaction,
+              option.id,
+              option.pricingMode,
+              line.grams ?? option.maxGrams ?? 1,
+            );
+          }
         }
 
         const booking = await transaction.booking.create({
           data: {
             tripId: input.tripId,
-            luggageOptionId: luggageOption.id,
+            luggageOptionId: quote.lines[0].luggageOptionId,
             senderId,
             conversationId: conversation.id,
-            grams: input.grams,
+            grams: isMultiLine
+              ? quote.lines.reduce(
+                  (total, line) => total + (line.grams ?? 0),
+                  0,
+                )
+              : input.grams!,
             declaredValueCents,
-            ...bookingAmounts,
+            transportAmountCents: quote.transportAmountCents,
+            serviceFeeCents: quote.serviceFeeCents,
+            totalAmountCents: quote.totalAmountCents,
             status: instantBooking
               ? BookingStatus.ACCEPTED
               : BookingStatus.REQUESTED,
             expiresAt: instantBooking
               ? null
               : new Date(now.getTime() + REQUEST_EXPIRATION_MS),
-            parcelItems: {
-              create: input.items.map((item) => ({
-                description: item.description,
-                category: item.category,
-                declaredValueCents: item.declaredValueCents,
-              })),
-            },
             recipient: {
               create: {
                 name: input.recipient.name,
@@ -303,8 +447,32 @@ export class BookingsService {
               },
             },
           },
-          include: BOOKING_INCLUDE,
         });
+
+        for (const [index, line] of quote.lines.entries()) {
+          const selection = requestLines[index];
+          const luggageLine = await transaction.bookingLuggageLine.create({
+            data: {
+              bookingId: booking.id,
+              luggageOptionId: line.luggageOptionId,
+              luggageType: line.luggageType,
+              pricingMode: line.pricingMode,
+              grams: line.grams ?? (!isMultiLine ? selection.grams : null),
+              transportAmountCents: line.transportAmountCents,
+              serviceFeeCents: line.serviceFeeCents,
+              totalAmountCents: line.totalAmountCents,
+            },
+          });
+          await transaction.parcelItem.createMany({
+            data: selection.items.map((item) => ({
+              bookingId: booking.id,
+              luggageLineId: luggageLine.id,
+              description: item.description,
+              category: item.category,
+              declaredValueCents: item.declaredValueCents,
+            })),
+          });
+        }
 
         if (input.message) {
           await this.messages.createBookingRequestMessage(
@@ -316,7 +484,12 @@ export class BookingsService {
           );
         }
 
-        return this.toParticipantView(booking);
+        return this.toParticipantView(
+          await transaction.booking.findUniqueOrThrow({
+            where: { id: booking.id },
+            include: BOOKING_INCLUDE,
+          }),
+        );
       },
       { maxWait: 10_000, timeout: 10_000 },
     );
@@ -429,6 +602,19 @@ export class BookingsService {
             },
             luggageOption: {
               select: { id: true, pricingMode: true, totalGrams: true },
+            },
+            luggageLines: {
+              select: {
+                grams: true,
+                luggageOption: {
+                  select: {
+                    id: true,
+                    pricingMode: true,
+                    totalGrams: true,
+                    maxGrams: true,
+                  },
+                },
+              },
             },
             sender: { select: { identityStatus: true } },
           },
@@ -594,6 +780,19 @@ export class BookingsService {
             luggageOption: {
               select: { id: true, pricingMode: true, totalGrams: true },
             },
+            luggageLines: {
+              select: {
+                grams: true,
+                luggageOption: {
+                  select: {
+                    id: true,
+                    pricingMode: true,
+                    totalGrams: true,
+                    maxGrams: true,
+                  },
+                },
+              },
+            },
           },
         });
         if (!current) {
@@ -691,6 +890,19 @@ export class BookingsService {
             },
             luggageOption: {
               select: { id: true, pricingMode: true, totalGrams: true },
+            },
+            luggageLines: {
+              select: {
+                grams: true,
+                luggageOption: {
+                  select: {
+                    id: true,
+                    pricingMode: true,
+                    totalGrams: true,
+                    maxGrams: true,
+                  },
+                },
+              },
             },
           },
         });
@@ -873,8 +1085,32 @@ export class BookingsService {
         pricingMode: LuggagePricingMode;
       } | null;
       trip: { remainingGrams: number };
+      luggageLines?: Array<{
+        grams: number | null;
+        luggageOption: {
+          id: string;
+          pricingMode: LuggagePricingMode;
+          maxGrams: number | null;
+        } | null;
+      }>;
     },
   ): Promise<void> {
+    if (booking.luggageLines?.length) {
+      for (const line of booking.luggageLines) {
+        if (!line.luggageOption) {
+          throw new ConflictException(
+            'A selected luggage offer is no longer available.',
+          );
+        }
+        await this.claimOptionCapacity(
+          transaction,
+          line.luggageOption.id,
+          line.luggageOption.pricingMode,
+          line.grams ?? line.luggageOption.maxGrams ?? 1,
+        );
+      }
+      return;
+    }
     if (booking.luggageOptionId && booking.luggageOption) {
       await this.claimOptionCapacity(
         transaction,
@@ -911,8 +1147,46 @@ export class BookingsService {
         totalGrams: number | null;
       } | null;
       trip: { totalGrams: number };
+      luggageLines?: Array<{
+        grams: number | null;
+        luggageOption: {
+          id: string;
+          pricingMode: LuggagePricingMode;
+          totalGrams: number | null;
+        } | null;
+      }>;
     },
   ): Promise<void> {
+    if (booking.luggageLines?.length) {
+      for (const line of booking.luggageLines) {
+        if (!line.luggageOption) {
+          throw new ConflictException(
+            'A selected luggage offer could not be restored.',
+          );
+        }
+        const restored =
+          line.luggageOption.pricingMode === LuggagePricingMode.FULL
+            ? await transaction.tripLuggageOption.updateMany({
+                where: { id: line.luggageOption.id, isBooked: true },
+                data: { isBooked: false },
+              })
+            : await transaction.tripLuggageOption.updateMany({
+                where: {
+                  id: line.luggageOption.id,
+                  remainingGrams: {
+                    lte: line.luggageOption.totalGrams! - (line.grams ?? 0),
+                  },
+                },
+                data: { remainingGrams: { increment: line.grams ?? 0 } },
+              });
+        if (restored.count !== 1) {
+          throw new ConflictException(
+            'The luggage option capacity could not be restored safely.',
+          );
+        }
+      }
+      return;
+    }
     if (booking.luggageOptionId && booking.luggageOption) {
       const restored =
         booking.luggageOption.pricingMode === LuggagePricingMode.FULL

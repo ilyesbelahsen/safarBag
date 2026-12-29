@@ -534,6 +534,21 @@
   "privacyPolicyBody": "SafarBag utilise les données nécessaires au profil, aux trajets, aux réservations et à la sécurité. Les photos JPEG/PNG sont réencodées en carré 512 × 512 et leurs métadonnées sont supprimées. À la fermeture du compte, les identifiants sont effacés ou anonymisés ; les trajets, réservations, statuts et montants sont conservés sous forme anonymisée, les textes libres identifiants sont neutralisés et les contacts des récepteurs sont supprimés. Les litiges ouverts et les signalements non traités ne sont pas purgés. Après clôture du litige ou traitement du signalement, ils sont purgés après 365 jours (durée configurable par l’exploitant). La politique juridique complète doit être validée avant lancement.",
   "searchByWeight": "Au poids",
   "searchFullBag": "Bagage complet",
+  "searchWhatToSend": "Que voulez-vous envoyer ?",
+  "luggageNothing": "Rien",
+  "luggagePerKilo": "Au kilo",
+  "luggageComplete": "Complet",
+  "luggageSelectionRequired": "Choisissez au moins un bagage à envoyer.",
+  "modifyLuggageSearch": "Modifier les bagages",
+  "confirmLuggageSelection": "Continuer",
+  "bookingPriceChanged": "Le prix a changé. Le nouveau montant est de {amount}. Voulez-vous continuer ?",
+  "@bookingPriceChanged": {
+    "placeholders": { "amount": { "type": "String" } }
+  },
+  "luggageSelectionSummary": "{selection}",
+  "@luggageSelectionSummary": {
+    "placeholders": { "selection": { "type": "String" } }
+  },
   "searchWeightKg": "Poids souhaité (kg)",
   "chooseFullBagTypes": "Choisissez un ou plusieurs types de bagage",
   "selectBagType": "Sélectionnez au moins un type de bagage.",
