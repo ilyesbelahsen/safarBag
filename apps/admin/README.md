@@ -18,9 +18,9 @@ if (-not (Test-Path .env.local)) { Copy-Item .env.example .env.local }
 npm run dev
 ```
 
-Ouvrez `http://localhost:3001` si le port 3000 est déjà utilisé par l’API.
-Sinon, lancez explicitement `npm run dev -- --port 3001`. L’URL côté serveur
-est configurable avec `SAFARBAG_API_URL` (par défaut
+Le back-office démarre sur `http://localhost:3001` (l’API reste sur le port
+3000). La commande de production `npm start` utilise également le port 3001.
+L’URL côté serveur est configurable avec `SAFARBAG_API_URL` (par défaut
 `http://localhost:3000/api/v1`). Ne préfixez pas cette variable par
 `NEXT_PUBLIC_` : l’adresse de l’API est utilisée exclusivement côté serveur.
 
