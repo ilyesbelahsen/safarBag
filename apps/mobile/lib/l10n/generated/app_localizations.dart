@@ -664,17 +664,17 @@ abstract class AppLocalizations {
   /// **'Heure d’arrivée'**
   String get arrivalTime;
 
-  /// No description provided for @tripTimesRequired.
-  ///
-  /// In fr, this message translates to:
-  /// **'Sélectionnez une heure de départ et une heure d’arrivée.'**
-  String get tripTimesRequired;
-
   /// No description provided for @arrivalDateBeforeDeparture.
   ///
   /// In fr, this message translates to:
   /// **'La date d’arrivée ne peut pas précéder celle du départ.'**
   String get arrivalDateBeforeDeparture;
+
+  /// No description provided for @tripTimesRequired.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sélectionnez une heure de départ et une heure d’arrivée.'**
+  String get tripTimesRequired;
 
   /// No description provided for @contactTraveler.
   ///
@@ -1411,19 +1411,19 @@ abstract class AppLocalizations {
   /// No description provided for @bookingTotalPrice.
   ///
   /// In fr, this message translates to:
-  /// **'Prix estimé'**
+  /// **'Total, frais compris'**
   String get bookingTotalPrice;
 
   /// No description provided for @bookingNoPayment.
   ///
   /// In fr, this message translates to:
-  /// **'Paiement pas encore activé, aucun montant débité.'**
+  /// **'Aucun montant débité.'**
   String get bookingNoPayment;
 
   /// No description provided for @bookingInstantConfirmed.
   ///
   /// In fr, this message translates to:
-  /// **'Réservation confirmée. Le paiement n’est pas encore activé et aucun montant n’a été débité.'**
+  /// **'Réservation confirmée. Aucun montant débité.'**
   String get bookingInstantConfirmed;
 
   /// No description provided for @bookingOptionalMessage.
@@ -1465,7 +1465,7 @@ abstract class AppLocalizations {
   /// No description provided for @bookingRequestSent.
   ///
   /// In fr, this message translates to:
-  /// **'Demande de réservation envoyée.'**
+  /// **'Demande envoyée, en attente d’acceptation.'**
   String get bookingRequestSent;
 
   /// No description provided for @bookingRequestFailed.

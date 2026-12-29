@@ -323,11 +323,11 @@ class AppLocalizationsAr extends AppLocalizations {
   String get arrivalTime => 'وقت الوصول';
 
   @override
-  String get tripTimesRequired => 'حدد وقت المغادرة ووقت الوصول.';
-
-  @override
   String get arrivalDateBeforeDeparture =>
       'لا يمكن أن يسبق تاريخ الوصول تاريخ المغادرة.';
+
+  @override
+  String get tripTimesRequired => 'حدد وقت المغادرة ووقت الوصول.';
 
   @override
   String get contactTraveler => 'تواصل';
@@ -711,13 +711,17 @@ class AppLocalizationsAr extends AppLocalizations {
   String get modify => 'تعديل';
 
   @override
-  String forWeight(String amount, String weight) => '$amount مقابل $weight';
+  String forWeight(String amount, String weight) {
+    return '$amount مقابل $weight';
+  }
 
   @override
   String get bookingTransport => 'النقل';
 
   @override
-  String bookingServiceFee(String rate) => 'رسوم SafarBag ($rate٪)';
+  String bookingServiceFee(String rate) {
+    return 'رسوم SafarBag ($rate٪)';
+  }
 
   @override
   String get bookingTotalPrice => 'الإجمالي شامل الرسوم';

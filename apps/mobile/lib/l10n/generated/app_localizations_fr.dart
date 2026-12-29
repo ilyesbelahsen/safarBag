@@ -327,12 +327,12 @@ class AppLocalizationsFr extends AppLocalizations {
   String get arrivalTime => 'Heure d’arrivée';
 
   @override
-  String get tripTimesRequired =>
-      'Sélectionnez une heure de départ et une heure d’arrivée.';
-
-  @override
   String get arrivalDateBeforeDeparture =>
       'La date d’arrivée ne peut pas précéder celle du départ.';
+
+  @override
+  String get tripTimesRequired =>
+      'Sélectionnez une heure de départ et une heure d’arrivée.';
 
   @override
   String get contactTraveler => 'Contacter';
@@ -724,13 +724,17 @@ class AppLocalizationsFr extends AppLocalizations {
   String get modify => 'Modifier';
 
   @override
-  String forWeight(String amount, String weight) => '$amount pour $weight';
+  String forWeight(String amount, String weight) {
+    return '$amount pour $weight';
+  }
 
   @override
   String get bookingTransport => 'Transport';
 
   @override
-  String bookingServiceFee(String rate) => 'Frais SafarBag ($rate %)';
+  String bookingServiceFee(String rate) {
+    return 'Frais SafarBag ($rate %)';
+  }
 
   @override
   String get bookingTotalPrice => 'Total, frais compris';
@@ -761,8 +765,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get sendBookingRequest => 'Envoyer la demande';
 
   @override
-  String get bookingRequestSent =>
-      'Demande envoyée, en attente d’acceptation.';
+  String get bookingRequestSent => 'Demande envoyée, en attente d’acceptation.';
 
   @override
   String get bookingRequestFailed =>
