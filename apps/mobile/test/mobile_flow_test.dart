@@ -19,9 +19,10 @@ import 'package:safarbag_mobile/src/bookings/booking_request_screen.dart';
 import 'package:safarbag_mobile/src/bookings/bookings_repository.dart';
 import 'package:safarbag_mobile/src/messages/messages_repository.dart';
 import 'package:safarbag_mobile/src/bookings/my_bookings_screen.dart';
+import 'package:safarbag_mobile/src/common/app_bottom_navigation_bar.dart';
 import 'package:safarbag_mobile/src/profile/profile_edit_screen.dart';
 import 'package:safarbag_mobile/src/profile/profile_screen.dart';
-import 'package:safarbag_mobile/src/settings/theme_mode_controller.dart';
+import 'package:safarbag_mobile/src/theme/app_theme.dart';
 import 'package:safarbag_mobile/src/trips/city_picker_screen.dart';
 import 'package:safarbag_mobile/src/trips/geo_city_catalog.dart';
 import 'package:safarbag_mobile/src/trips/home_screen.dart';
@@ -253,9 +254,11 @@ void main() {
 
     expect(find.byKey(const Key('departure-city')), findsOneWidget);
     expect(find.byKey(const Key('login-email')), findsNothing);
+    final navigation = find.byType(AppBottomNavigationBar);
+    expect(navigation, findsOneWidget);
     expect(
-      tester.widget<NavigationBar>(find.byType(NavigationBar)).destinations,
-      hasLength(5),
+      find.descendant(of: navigation, matching: find.byType(InkWell)),
+      findsNWidgets(5),
     );
 
     await tester.tap(find.text('Vos trajets'));
@@ -563,6 +566,7 @@ void main() {
   });
 
   testWidgets('publish wizard remains right-to-left in Arabic', (tester) async {
+    _setTallViewport(tester);
     final router = _publishWizardRouter();
     addTearDown(router.dispose);
     await tester.pumpWidget(
@@ -1406,7 +1410,8 @@ void main() {
 
       expect(find.text('Gains estimés'), findsOneWidget);
       expect(find.text('Trajets au total'), findsOneWidget);
-      expect(find.text('Paris, France → Lyon, France'), findsOneWidget);
+      expect(find.text('Paris, France'), findsOneWidget);
+      expect(find.text('Lyon, France'), findsOneWidget);
       expect(find.text('Voyageur'), findsOneWidget);
       expect(find.byKey(const Key('journey-more-trip-1')), findsOneWidget);
       expect(
@@ -1609,6 +1614,7 @@ void main() {
   });
 
   testWidgets('profile supports Arabic RTL and signs out', (tester) async {
+    _setTallViewport(tester);
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -1686,15 +1692,12 @@ void main() {
     expect(find.text('Ce champ est obligatoire.'), findsOneWidget);
   });
 
-  testWidgets('theme preference can be changed to dark mode', (tester) async {
+  testWidgets('profile does not offer a theme preference', (tester) async {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           authControllerProvider.overrideWith(
             () => _SignedInController(_profile),
-          ),
-          themeModeControllerProvider.overrideWith(
-            _TestThemeModeController.new,
           ),
         ],
         child: _localizedApp(const ProfileScreen()),
@@ -1703,26 +1706,16 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('profile-account-tab')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Thème'));
-    await tester.pumpAndSettle();
-    await tester.tap(
-      find.descendant(
-        of: find.byType(SimpleDialog),
-        matching: find.text('Sombre'),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    final container = ProviderScope.containerOf(
-      tester.element(find.byKey(const Key('profile-account-tab'))),
-    );
-    expect(container.read(themeModeControllerProvider).value, ThemeMode.dark);
+    expect(find.text('Thème'), findsNothing);
   });
 }
 
 Widget _localizedApp(Widget child, {Locale locale = const Locale('fr')}) =>
     MaterialApp(
       locale: locale,
+      theme: AppTheme.forLocale(locale),
+      darkTheme: AppTheme.forLocale(locale),
+      themeMode: ThemeMode.dark,
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: [
         ...AppLocalizations.localizationsDelegates,
@@ -1736,6 +1729,9 @@ Widget _localizedRouter(
   Locale locale = const Locale('fr'),
 }) => MaterialApp.router(
   locale: locale,
+  theme: AppTheme.forLocale(locale),
+  darkTheme: AppTheme.forLocale(locale),
+  themeMode: ThemeMode.dark,
   routerConfig: router,
   supportedLocales: AppLocalizations.supportedLocales,
   localizationsDelegates: [
@@ -1874,7 +1870,10 @@ GeoCityCatalog _testCityCatalog() => GeoCityCatalog.fromJson({
 });
 
 void _setTallViewport(WidgetTester tester) {
-  tester.view.physicalSize = const Size(1000, 1600);
+  final width = double.parse(
+    const String.fromEnvironment('MOBILE_TEST_WIDTH', defaultValue: '360'),
+  );
+  tester.view.physicalSize = Size(width, 1600);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
@@ -2050,16 +2049,6 @@ class _FakeTokenStore extends TokenStore {
   Future<void> dispose() async {
     await _expired.close();
     await super.dispose();
-  }
-}
-
-class _TestThemeModeController extends ThemeModeController {
-  @override
-  Future<ThemeMode> build() async => ThemeMode.system;
-
-  @override
-  Future<void> setThemeMode(ThemeMode mode) async {
-    state = AsyncData(mode);
   }
 }
 

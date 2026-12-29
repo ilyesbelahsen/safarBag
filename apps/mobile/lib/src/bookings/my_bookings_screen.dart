@@ -6,6 +6,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/generated/app_localizations.dart';
 import '../auth/auth_controller.dart';
+import '../common/app_badge.dart';
+import '../common/app_icons.dart';
+import '../common/app_route_summary.dart';
+import '../theme/spacing.dart';
 import '../trips/public_traveler_summary.dart';
 import 'booking_luggage_display.dart';
 import '../common/identity_requirement_notice.dart';
@@ -401,19 +405,36 @@ class BookingCard extends ConsumerWidget {
                 runSpacing: 8,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  if (roleLabel case final label?) Chip(label: Text(label)),
+                  if (roleLabel case final label?) AppBadge(label: Text(label)),
                   if (showNewRequest)
-                    Badge(label: Text(strings.newBookingRequest)),
+                    AppBadge(
+                      label: Text(strings.newBookingRequest),
+                      tone: AppBadgeTone.newItem,
+                    ),
                 ],
               ),
             const SizedBox(height: 8),
             if (showTripContext) ...[
-              Text(
-                '${cityCatalog?.formatCity(booking.trip.originCityId, booking.trip.originCity, languageCode) ?? booking.trip.originCity} → '
-                '${cityCatalog?.formatCity(booking.trip.destinationCityId, booking.trip.destinationCity, languageCode) ?? booking.trip.destinationCity}',
-                style: Theme.of(context).textTheme.titleMedium,
+              AppRouteSummary(
+                departureTime: DateFormat.Hm(locale)
+                    .format(booking.trip.departureAt.toLocal()),
+                origin:
+                    cityCatalog?.formatCity(
+                      booking.trip.originCityId,
+                      booking.trip.originCity,
+                      languageCode,
+                    ) ??
+                    booking.trip.originCity,
+                arrivalTime: null,
+                destination:
+                    cityCatalog?.formatCity(
+                      booking.trip.destinationCityId,
+                      booking.trip.destinationCity,
+                      languageCode,
+                    ) ??
+                    booking.trip.destinationCity,
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: AppSpacing.sm),
               Text(
                 strings.tripDate(
                   DateFormat.yMMMd(locale)
@@ -449,7 +470,10 @@ class BookingCard extends ConsumerWidget {
                 locale,
               ))
                 Text(luggage),
-            Text('${strings.bookingStatus}: $status'),
+            AppBadge(
+              label: Text('${strings.bookingStatus}: $status'),
+              tone: _bookingBadgeTone(booking.status),
+            ),
             if (!received && booking.totalAmountCents != null)
               Text(
                 '${strings.bookingTotalPrice}: ${currency.format(booking.totalAmountCents! / 100)}',
@@ -473,8 +497,9 @@ class BookingCard extends ConsumerWidget {
                       PublicTravelerAvatar(
                         travelerId: sender.id,
                         firstName: sender.firstName,
-                        radius: 24,
+                        radius: AppSpacing.avatarStandardRadius,
                         photoAvailable: sender.profilePhotoAvailable,
+                        identityVerified: sender.identityVerified,
                       ),
                       const SizedBox(width: 12),
                       Expanded(
@@ -496,7 +521,7 @@ class BookingCard extends ConsumerWidget {
                           ],
                         ),
                       ),
-                      const Icon(Icons.chevron_right),
+                      Icon(AppIcons.forward(context)),
                     ],
                   ),
                 ),
@@ -651,6 +676,13 @@ class BookingCard extends ConsumerWidget {
     if (reason != null) onOpenDispute(reason);
   }
 }
+
+AppBadgeTone _bookingBadgeTone(String status) => switch (status) {
+  'REQUESTED' => AppBadgeTone.warning,
+  'ACCEPTED' || 'PAID' || 'PICKED_UP' => AppBadgeTone.success,
+  'REJECTED' || 'CANCELLED' || 'REFUSED_AT_INSPECTION' => AppBadgeTone.error,
+  _ => AppBadgeTone.neutral,
+};
 
 class _BookingDisputeDialog extends StatefulWidget {
   const _BookingDisputeDialog({required this.bookingId, required this.strings});

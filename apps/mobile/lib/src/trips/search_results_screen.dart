@@ -6,6 +6,12 @@ import 'package:material_ui/material_ui.dart';
 import 'dart:convert';
 
 import '../../l10n/generated/app_localizations.dart';
+import '../common/app_icons.dart';
+import '../common/app_route_summary.dart';
+import '../common/app_search_summary_bar.dart';
+import '../common/app_state_view.dart';
+import '../theme/colors.dart';
+import '../theme/spacing.dart';
 import 'geo_city_catalog.dart';
 import 'trip.dart';
 import 'trip_search_query.dart';
@@ -231,34 +237,21 @@ class _SearchSummaryBanner extends ConsumerWidget {
           );
 
     return Padding(
-      padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 16, 0),
-      child: Card(
-        child: InkWell(
-          key: const Key('search-summary-banner'),
-          borderRadius: BorderRadius.circular(16),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              children: [
-                const Icon(Icons.tune),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    strings.searchSummary(
-                      origin,
-                      destination,
-                      dateLabel,
-                      criteria,
-                    ),
-                    style: Theme.of(context).textTheme.titleSmall,
-                  ),
-                ),
-                const Icon(Icons.chevron_right),
-              ],
-            ),
-          ),
+      padding: const EdgeInsetsDirectional.fromSTEB(
+        AppSpacing.lg,
+        AppSpacing.md,
+        AppSpacing.lg,
+        0,
+      ),
+      child: AppSearchSummaryBar(
+        key: const Key('search-summary-banner'),
+        summary: strings.searchSummary(
+          origin,
+          destination,
+          dateLabel,
+          criteria,
         ),
+        onTap: onTap,
       ),
     );
   }
@@ -314,6 +307,22 @@ class TripCard extends ConsumerWidget {
         .join(' · ');
 
     final traveler = trip.traveler;
+    final departure = trip.departureLocalAt;
+    final arrival = trip.arrivalLocalAt;
+    final origin =
+        cityCatalog?.formatCity(
+          trip.originCityId,
+          trip.originCity,
+          languageCode,
+        ) ??
+        trip.originCity;
+    final destination =
+        cityCatalog?.formatCity(
+          trip.destinationCityId,
+          trip.destinationCity,
+          languageCode,
+        ) ??
+        trip.destinationCity;
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -339,34 +348,31 @@ class TripCard extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  const Icon(Icons.flight_takeoff, color: Color(0xFFE8603C)),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      '${cityCatalog?.formatCity(trip.originCityId, trip.originCity, languageCode) ?? trip.originCity} → '
-                      '${cityCatalog?.formatCity(trip.destinationCityId, trip.destinationCity, languageCode) ?? trip.destinationCity}',
-                      style: Theme.of(context).textTheme.titleMedium
-                          ?.copyWith(fontWeight: FontWeight.w700),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Flexible(
-                    child: Text(
-                      price,
-                      maxLines: 2,
-                      textAlign: TextAlign.end,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        color: Theme.of(context).colorScheme.primary,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                ],
+              AppRouteSummary(
+                departureTime: departure == null
+                    ? strings.notSpecified
+                    : DateFormat.Hm(locale).format(departure),
+                origin: origin,
+                arrivalTime: arrival == null
+                    ? null
+                    : DateFormat.Hm(locale).format(arrival),
+                destination: destination,
+                trailing: Text(
+                  price,
+                  maxLines: 2,
+                  textAlign: TextAlign.end,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.headlineSmall
+                      ?.copyWith(color: AppColors.accent),
+                ),
               ),
-              const SizedBox(height: 10),
+              if (departure != null) ...[
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  DateFormat.yMMMd(locale).format(departure),
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
               if (luggageOptions.isNotEmpty) Text(luggageOptions),
               const Divider(height: 24),
               if (traveler != null)
@@ -378,8 +384,9 @@ class TripCard extends ConsumerWidget {
                       PublicTravelerAvatar(
                         travelerId: traveler.id,
                         firstName: traveler.firstName,
-                        radius: 22,
+                        radius: AppSpacing.avatarStandardRadius,
                         photoAvailable: traveler.profilePhotoAvailable,
+                        identityVerified: traveler.identityVerified,
                       ),
                       const SizedBox(width: 12),
                       Expanded(
@@ -427,28 +434,13 @@ class _EmptyResults extends StatelessWidget {
   final VoidCallback onModify;
 
   @override
-  Widget build(BuildContext context) => Center(
-    child: Padding(
-      padding: const EdgeInsets.all(28),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(Icons.luggage_outlined, size: 48),
-          const SizedBox(height: 16),
-          Text(
-            title,
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          const SizedBox(height: 8),
-          Text(description, textAlign: TextAlign.center),
-          const SizedBox(height: 16),
-          OutlinedButton(
-            onPressed: onModify,
-            child: Text(AppLocalizations.of(context).modifyLuggageSearch),
-          ),
-        ],
-      ),
+  Widget build(BuildContext context) => AppStateView(
+    icon: AppIcons.luggage,
+    title: title,
+    message: description,
+    action: OutlinedButton(
+      onPressed: onModify,
+      child: Text(AppLocalizations.of(context).modifyLuggageSearch),
     ),
   );
 }
@@ -460,20 +452,12 @@ class _SearchError extends StatelessWidget {
   final VoidCallback onRetry;
 
   @override
-  Widget build(BuildContext context) => Center(
-    child: Padding(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(message, textAlign: TextAlign.center),
-          const SizedBox(height: 12),
-          TextButton(
-            onPressed: onRetry,
-            child: Text(AppLocalizations.of(context).retry),
-          ),
-        ],
-      ),
+  Widget build(BuildContext context) => AppStateView(
+    icon: AppIcons.error,
+    message: message,
+    action: TextButton(
+      onPressed: onRetry,
+      child: Text(AppLocalizations.of(context).retry),
     ),
   );
 }

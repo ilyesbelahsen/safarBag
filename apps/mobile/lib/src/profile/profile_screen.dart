@@ -5,12 +5,17 @@ import 'package:material_ui/material_ui.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../auth/auth_controller.dart';
 import '../auth/user_profile.dart';
+import '../common/app_badge.dart';
+import '../common/app_icons.dart';
+import '../common/app_state_view.dart';
+import '../common/app_statistics_card.dart';
 import '../core/api_failure.dart';
 import '../settings/locale_controller.dart';
-import '../settings/theme_mode_controller.dart';
 import '../trips/recent_searches.dart';
 import 'profile_avatar.dart';
 import 'profile_repository.dart';
+import '../theme/colors.dart';
+import '../theme/spacing.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -23,8 +28,11 @@ class ProfileScreen extends ConsumerWidget {
     return DefaultTabController(
       length: 2,
       child: Scaffold(
+        backgroundColor: AppColors.background,
         appBar: AppBar(
           title: Text(strings.profileTitle),
+          toolbarHeight: 36,
+          backgroundColor: AppColors.header,
           bottom: TabBar(
             tabs: [
               Tab(
@@ -80,7 +88,7 @@ class _AboutProfileTab extends ConsumerWidget {
         Center(
           child: Column(
             children: [
-              ProfileAvatar(user: user, radius: 42),
+              ProfileAvatar(user: user, radius: AppSpacing.avatarProfileRadius),
               const SizedBox(height: 12),
               Text(
                 displayName,
@@ -89,45 +97,33 @@ class _AboutProfileTab extends ConsumerWidget {
                 style: Theme.of(context).textTheme.titleLarge,
               ),
               const SizedBox(height: 8),
-              Chip(
-                avatar: Icon(
-                  identityVerified
-                      ? Icons.verified_user_outlined
-                      : Icons.person_outline,
-                  size: 18,
-                ),
+              AppBadge(
                 label: Text(
                   identityVerified
                       ? strings.profileVerified
                       : strings.profileNotVerified,
                 ),
+                tone: identityVerified
+                    ? AppBadgeTone.success
+                    : AppBadgeTone.neutral,
               ),
             ],
           ),
         ),
-        const SizedBox(height: 20),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
-            child: Row(
-              children: [
-                Expanded(
-                  child: _ProfileMetric(
-                    label: strings.savingsToDate,
-                    value: user.savingsAvailable
-                        ? '—'
-                        : strings.savingsUnavailable,
-                  ),
-                ),
-                Expanded(
-                  child: _ProfileMetric(
-                    label: strings.tripsTotal,
-                    value: user.totalTrips.toString(),
-                  ),
-                ),
-              ],
+        const SizedBox(height: AppSpacing.titleToContent),
+        AppStatisticsCard(
+          items: [
+            AppStatistic(
+              icon: AppIcons.savings,
+              label: strings.savingsToDate,
+              value: user.savingsAvailable ? '—' : strings.savingsUnavailable,
             ),
-          ),
+            AppStatistic(
+              icon: AppIcons.plane,
+              label: strings.tripsTotal,
+              value: user.totalTrips.toString(),
+            ),
+          ],
         ),
         const SizedBox(height: 16),
         _SectionTitle(title: strings.personalInformation),
@@ -135,16 +131,16 @@ class _AboutProfileTab extends ConsumerWidget {
           child: Column(
             children: [
               ListTile(
-                leading: const Icon(Icons.edit_outlined),
+                leading: const Icon(AppIcons.edit),
                 title: Text(strings.editPersonalInformation),
-                trailing: const Icon(Icons.chevron_right),
+                trailing: Icon(AppIcons.forward(context)),
                 onTap: () => context.push('/profile/edit'),
               ),
               const Divider(height: 1),
               ListTile(
-                leading: const Icon(Icons.camera_alt_outlined),
+                leading: const Icon(AppIcons.camera),
                 title: Text(strings.editProfilePhoto),
-                trailing: const Icon(Icons.chevron_right),
+                trailing: Icon(AppIcons.forward(context)),
                 onTap: () => context.push('/profile/photo'),
               ),
             ],
@@ -156,14 +152,14 @@ class _AboutProfileTab extends ConsumerWidget {
           child: Column(
             children: [
               _VerificationRow(
-                icon: Icons.email_outlined,
+                icon: AppIcons.mail,
                 label: strings.emailLabel,
                 verified: user.emailVerified,
                 strings: strings,
               ),
               const Divider(height: 1),
               _VerificationRow(
-                icon: Icons.phone_outlined,
+                icon: AppIcons.phone,
                 label: strings.phoneLabel,
                 verified: user.phoneVerified,
                 strings: strings,
@@ -225,7 +221,11 @@ class _IdentityVerificationCardState
       if (!mounted) return;
       ref.read(authControllerProvider.notifier).updateProfile(profile);
     } catch (_) {
-      if (mounted) setState(() => _error = AppLocalizations.of(context).identityRequestFailed);
+      if (mounted) {
+        setState(
+          () => _error = AppLocalizations.of(context).identityRequestFailed,
+        );
+      }
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
@@ -252,14 +252,20 @@ class _IdentityVerificationCardState
           children: [
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.badge_outlined),
+              leading: const Icon(AppIcons.badge),
               title: Text(strings.identityStatus),
-              trailing: Text(
-                statusLabel,
-                style: TextStyle(
-                  color: verified
-                      ? Theme.of(context).colorScheme.primary
-                      : Theme.of(context).colorScheme.onSurfaceVariant,
+              trailing: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  maxWidth: AppSpacing.trailingBadgeMaxWidth,
+                ),
+                child: AppBadge(
+                  label: Text(
+                    statusLabel,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                  ),
+                  tone: verified ? AppBadgeTone.success : AppBadgeTone.neutral,
                 ),
               ),
               subtitle: status == 'REJECTED'
@@ -303,8 +309,6 @@ class _AccountProfileTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final strings = AppLocalizations.of(context);
-    final themeState = ref.watch(themeModeControllerProvider);
-    final themeMode = themeState.value ?? ThemeMode.system;
     final locale = ref.watch(localeControllerProvider);
 
     return ListView(
@@ -314,82 +318,65 @@ class _AccountProfileTab extends ConsumerWidget {
           child: Column(
             children: [
               _ComingSoonTile(
-                icon: Icons.star_outline,
+                icon: AppIcons.star,
                 title: strings.reviews,
                 subtitle: strings.comingSoon,
               ),
               _InfoTile(
-                icon: Icons.help_outline,
+                icon: AppIcons.help,
                 title: strings.help,
                 onTap: () => _showInfo(context, strings.help, strings.helpBody),
               ),
               ListTile(
-                leading: const Icon(Icons.mark_email_unread_outlined),
+                leading: const Icon(AppIcons.mail),
                 title: Text(strings.communicationPreferences),
-                trailing: const Icon(Icons.chevron_right),
+                trailing: Icon(AppIcons.forward(context)),
                 onTap: () => context.push('/profile/communication'),
               ),
               ListTile(
                 key: const Key('profile-password'),
-                leading: const Icon(Icons.lock_outline),
+                leading: const Icon(AppIcons.lock),
                 title: Text(strings.authResetPassword),
-                trailing: const Icon(Icons.chevron_right),
+                trailing: Icon(AppIcons.forward(context)),
                 onTap: () => context.push('/profile/password'),
               ),
               ListTile(
-                leading: const Icon(Icons.palette_outlined),
-                title: Text(strings.theme),
-                subtitle: Text(_themeLabel(strings, themeMode)),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => _chooseTheme(context, ref, themeMode),
-              ),
-              if (themeState.hasError)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                  child: Text(
-                    strings.genericError,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
-                    ),
-                  ),
-                ),
-              ListTile(
-                leading: const Icon(Icons.home_outlined),
+                leading: const Icon(AppIcons.house),
                 title: Text(strings.postalAddress),
                 subtitle: user.postalAddress?.isNotEmpty == true
                     ? Text(user.postalAddress!)
                     : null,
-                trailing: const Icon(Icons.chevron_right),
+                trailing: Icon(AppIcons.forward(context)),
                 onTap: () => context.push('/profile/edit'),
               ),
               _ComingSoonTile(
-                icon: Icons.account_balance_outlined,
+                icon: AppIcons.bank,
                 title: strings.payoutMethod,
                 subtitle: strings.comingSoon,
               ),
               _ComingSoonTile(
-                icon: Icons.payments_outlined,
+                icon: AppIcons.wallet,
                 title: strings.transfersReceived,
                 subtitle: strings.comingSoon,
               ),
               _ComingSoonTile(
-                icon: Icons.credit_card_outlined,
+                icon: AppIcons.card,
                 title: strings.paymentMethod,
                 subtitle: strings.comingSoon,
               ),
               _ComingSoonTile(
-                icon: Icons.receipt_long_outlined,
+                icon: AppIcons.receipt,
                 title: strings.paymentsAndRefunds,
                 subtitle: strings.comingSoon,
               ),
               _InfoTile(
-                icon: Icons.description_outlined,
+                icon: AppIcons.document,
                 title: strings.terms,
                 onTap: () =>
                     _showInfo(context, strings.terms, strings.termsBody),
               ),
               _InfoTile(
-                icon: Icons.privacy_tip_outlined,
+                icon: AppIcons.shield,
                 title: strings.dataProtection,
                 onTap: () => _showInfo(
                   context,
@@ -404,9 +391,10 @@ class _AccountProfileTab extends ConsumerWidget {
         DropdownButtonFormField<String>(
           key: const Key('language-selector'),
           initialValue: locale.languageCode,
+          isExpanded: true,
           decoration: InputDecoration(
             labelText: strings.language,
-            prefixIcon: const Icon(Icons.language),
+            prefixIcon: const Icon(AppIcons.languages),
           ),
           items: [
             DropdownMenuItem(value: 'fr', child: Text(strings.french)),
@@ -424,21 +412,14 @@ class _AccountProfileTab extends ConsumerWidget {
         OutlinedButton.icon(
           key: const Key('sign-out'),
           onPressed: () => _signOut(context, ref),
-          icon: const Icon(Icons.logout),
+          icon: const Icon(AppIcons.logout),
           label: Text(strings.signOut),
-          style: OutlinedButton.styleFrom(
-            foregroundColor: Theme.of(context).colorScheme.secondary,
-            minimumSize: const Size.fromHeight(52),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-            ),
-          ),
         ),
         const SizedBox(height: 12),
         TextButton.icon(
           key: const Key('close-account'),
           onPressed: () => _confirmAccountClosure(context, ref),
-          icon: const Icon(Icons.delete_outline),
+          icon: const Icon(AppIcons.delete),
           label: Text(strings.closeMyAccount),
           style: TextButton.styleFrom(
             foregroundColor: Theme.of(context).colorScheme.error,
@@ -523,70 +504,6 @@ class _AccountProfileTab extends ConsumerWidget {
       }
     }
   }
-
-  Future<void> _chooseTheme(
-    BuildContext context,
-    WidgetRef ref,
-    ThemeMode current,
-  ) async {
-    final strings = AppLocalizations.of(context);
-    final selected = await showDialog<ThemeMode>(
-      context: context,
-      builder: (context) => SimpleDialog(
-        title: Text(strings.theme),
-        children: [
-          RadioGroup<ThemeMode>(
-            groupValue: current,
-            onChanged: (value) {
-              if (value != null) Navigator.pop(context, value);
-            },
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _ThemeChoice(mode: ThemeMode.light, label: strings.themeLight),
-                _ThemeChoice(mode: ThemeMode.dark, label: strings.themeDark),
-                _ThemeChoice(
-                  mode: ThemeMode.system,
-                  label: strings.themeSystem,
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-    if (selected == null || !context.mounted) return;
-    try {
-      await ref
-          .read(themeModeControllerProvider.notifier)
-          .setThemeMode(selected);
-    } catch (_) {
-      if (context.mounted) _showMessage(context, strings.genericError);
-    }
-  }
-
-  String _themeLabel(AppLocalizations strings, ThemeMode mode) =>
-      switch (mode) {
-        ThemeMode.light => strings.themeLight,
-        ThemeMode.dark => strings.themeDark,
-        ThemeMode.system => strings.themeSystem,
-      };
-}
-
-class _ProfileMetric extends StatelessWidget {
-  const _ProfileMetric({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      Text(value, style: Theme.of(context).textTheme.titleLarge),
-      const SizedBox(height: 4),
-      Text(label, textAlign: TextAlign.center),
-    ],
-  );
 }
 
 class _SectionTitle extends StatelessWidget {
@@ -618,12 +535,20 @@ class _VerificationRow extends StatelessWidget {
   Widget build(BuildContext context) => ListTile(
     leading: Icon(icon),
     title: Text(label),
-    trailing: Text(
-      verified ? strings.verificationVerified : strings.verificationUnverified,
-      style: TextStyle(
-        color: verified
-            ? Theme.of(context).colorScheme.primary
-            : Theme.of(context).colorScheme.onSurfaceVariant,
+    trailing: ConstrainedBox(
+      constraints: const BoxConstraints(
+        maxWidth: AppSpacing.trailingBadgeMaxWidth,
+      ),
+      child: AppBadge(
+        label: Text(
+          verified
+              ? strings.verificationVerified
+              : strings.verificationUnverified,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.center,
+        ),
+        tone: verified ? AppBadgeTone.success : AppBadgeTone.neutral,
       ),
     ),
   );
@@ -663,20 +588,9 @@ class _InfoTile extends StatelessWidget {
   Widget build(BuildContext context) => ListTile(
     leading: Icon(icon),
     title: Text(title),
-    trailing: const Icon(Icons.chevron_right),
+    trailing: Icon(AppIcons.forward(context)),
     onTap: onTap,
   );
-}
-
-class _ThemeChoice extends StatelessWidget {
-  const _ThemeChoice({required this.mode, required this.label});
-
-  final ThemeMode mode;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) =>
-      RadioListTile<ThemeMode>(value: mode, title: Text(label));
 }
 
 class _LoadFailure extends StatelessWidget {
@@ -685,22 +599,14 @@ class _LoadFailure extends StatelessWidget {
   final VoidCallback onRetry;
 
   @override
-  Widget build(BuildContext context) {
-    final strings = AppLocalizations.of(context);
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(strings.genericError),
-            const SizedBox(height: 12),
-            TextButton(onPressed: onRetry, child: Text(strings.retry)),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => AppStateView(
+    icon: AppIcons.error,
+    message: AppLocalizations.of(context).genericError,
+    action: TextButton(
+      onPressed: onRetry,
+      child: Text(AppLocalizations.of(context).retry),
+    ),
+  );
 }
 
 Future<void> _showInfo(BuildContext context, String title, String body) =>

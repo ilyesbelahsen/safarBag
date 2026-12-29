@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/generated/app_localizations.dart';
 import '../auth/auth_controller.dart';
+import '../common/app_icons.dart';
 import '../core/api_failure.dart';
 import 'profile_avatar.dart';
 import 'profile_repository.dart';
@@ -45,7 +46,7 @@ class _ProfilePhotoScreenState extends ConsumerState<ProfilePhotoScreen> {
           FilledButton.icon(
             key: const Key('choose-profile-photo'),
             onPressed: _busy ? null : _choosePhoto,
-            icon: const Icon(Icons.photo_library_outlined),
+            icon: const Icon(AppIcons.image),
             label: Text(strings.choosePhoto),
           ),
           if (user.profilePhotoAvailable) ...[
@@ -53,7 +54,7 @@ class _ProfilePhotoScreenState extends ConsumerState<ProfilePhotoScreen> {
             OutlinedButton.icon(
               key: const Key('remove-profile-photo'),
               onPressed: _busy ? null : _removePhoto,
-              icon: const Icon(Icons.delete_outline),
+              icon: const Icon(AppIcons.delete),
               label: Text(strings.removePhoto),
             ),
           ],

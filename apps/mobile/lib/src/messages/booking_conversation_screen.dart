@@ -5,6 +5,9 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/generated/app_localizations.dart';
+import '../common/app_icons.dart';
+import '../theme/colors.dart';
+import '../theme/spacing.dart';
 import '../bookings/bookings_repository.dart';
 import '../core/api_failure.dart';
 import 'message_report_dialog.dart';
@@ -281,7 +284,6 @@ class _BookingConversationScreenState
                       decoration: InputDecoration(
                         hintText: strings.messageInputHint,
                         counterText: '',
-                        border: const OutlineInputBorder(),
                       ),
                     ),
                   ),
@@ -295,7 +297,7 @@ class _BookingConversationScreenState
                             dimension: 18,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
-                        : const Icon(Icons.send),
+                        : const Icon(AppIcons.send),
                   ),
                 ],
               ),
@@ -349,7 +351,6 @@ class _MessageBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
     final locale = Localizations.localeOf(context).toLanguageTag();
     return Align(
       alignment: message.isMine
@@ -363,10 +364,8 @@ class _MessageBubble extends StatelessWidget {
           margin: const EdgeInsets.symmetric(vertical: 5),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           decoration: BoxDecoration(
-            color: message.isMine
-                ? colors.primaryContainer
-                : colors.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(16),
+            color: message.isMine ? AppColors.action : AppColors.card,
+            borderRadius: BorderRadius.circular(AppRadii.card),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.end,

@@ -10,6 +10,8 @@ import 'auth/login_prompt.dart';
 import 'auth/password_reset_screen.dart';
 import 'bookings/booking_request_screen.dart';
 import 'bookings/bookings_repository.dart';
+import 'common/app_bottom_navigation_bar.dart';
+import 'common/app_icons.dart';
 import 'messages/booking_conversation_screen.dart';
 import 'messages/messages_screen.dart';
 import 'profile/profile_screen.dart';
@@ -257,7 +259,7 @@ class _AppShellState extends ConsumerState<AppShell> {
       body: widget.child,
       bottomNavigationBar: widget.location == '/publish-trip'
           ? null
-          : NavigationBar(
+          : AppBottomNavigationBar(
               selectedIndex: selectedIndex,
               onDestinationSelected: (index) async {
                 const destinations = [
@@ -278,38 +280,30 @@ class _AppShellState extends ConsumerState<AppShell> {
                 context.go(destination);
               },
               destinations: [
-                NavigationDestination(
-                  icon: const Icon(Icons.search),
+                AppNavDestination(
+                  icon: AppIcons.search,
                   label: strings.navSearch,
                 ),
-                NavigationDestination(
-                  icon: const Icon(Icons.add_circle_outline),
+                AppNavDestination(
+                  icon: AppIcons.publish,
                   label: strings.navPublish,
                 ),
-                NavigationDestination(
-                  icon: _navigationIcon(
-                    Icons.flight_outlined,
-                    activity?.tripBadgeCount ?? 0,
-                  ),
+                AppNavDestination(
+                  icon: AppIcons.trips,
                   label: strings.myTrips,
+                  badgeCount: activity?.tripBadgeCount ?? 0,
                 ),
-                NavigationDestination(
-                  icon: _navigationIcon(
-                    Icons.chat_bubble_outline,
-                    activity?.unreadMessages ?? 0,
-                  ),
+                AppNavDestination(
+                  icon: AppIcons.messages,
                   label: strings.navMessages,
+                  badgeCount: activity?.unreadMessages ?? 0,
                 ),
-                NavigationDestination(
-                  icon: const Icon(Icons.person_outline),
+                AppNavDestination(
+                  icon: AppIcons.profile,
                   label: strings.profileTitle,
                 ),
               ],
             ),
     );
   }
-
-  Widget _navigationIcon(IconData icon, int count) => count == 0
-      ? Icon(icon)
-      : Badge(label: Text(count > 99 ? '99+' : '$count'), child: Icon(icon));
 }

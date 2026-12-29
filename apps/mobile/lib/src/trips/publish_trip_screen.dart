@@ -6,12 +6,14 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/generated/app_localizations.dart';
+import '../common/app_icons.dart';
 import '../auth/auth_controller.dart';
 import '../auth/login_prompt.dart';
 import '../auth/user_profile.dart';
 import '../common/guest_action_notice.dart';
 import '../common/identity_requirement_notice.dart';
 import '../core/api_failure.dart';
+import '../theme/spacing.dart';
 import 'city_picker_screen.dart';
 import 'geo_city_catalog.dart';
 import 'trip.dart';
@@ -460,6 +462,7 @@ class _PublishTripScreenState extends ConsumerState<PublishTripScreen> {
                   DropdownButtonFormField<String>(
                     key: Key('trip-luggage-mode-${option.luggageType}'),
                     initialValue: option.pricingMode,
+                    isExpanded: true,
                     decoration: InputDecoration(labelText: strings.luggageType),
                     items: [
                       DropdownMenuItem(
@@ -550,7 +553,7 @@ class _PublishTripScreenState extends ConsumerState<PublishTripScreen> {
           child: CitySelectorField(
             fieldKey: const Key('trip-origin'),
             label: strings.departureCity,
-            icon: Icons.trip_origin,
+            icon: AppIcons.location,
             city: _originCity,
             onSelected: (city) => setState(() {
               _originCity = city;
@@ -567,7 +570,7 @@ class _PublishTripScreenState extends ConsumerState<PublishTripScreen> {
               CitySelectorField(
                 fieldKey: const Key('trip-destination'),
                 label: strings.arrivalCity,
-                icon: Icons.location_on_outlined,
+                icon: AppIcons.location,
                 city: _destinationCity,
                 onSelected: (city) => setState(() {
                   _destinationCity = city;
@@ -591,7 +594,7 @@ class _PublishTripScreenState extends ConsumerState<PublishTripScreen> {
             OutlinedButton.icon(
               key: const Key('trip-date'),
               onPressed: _chooseDate,
-              icon: const Icon(Icons.calendar_month_outlined),
+              icon: const Icon(AppIcons.calendar),
               label: Text(
                 '${strings.travelDate}: '
                 '${DateFormat.yMMMd(locale).format(_departureDate)}',
@@ -601,7 +604,7 @@ class _PublishTripScreenState extends ConsumerState<PublishTripScreen> {
             OutlinedButton.icon(
               key: const Key('trip-time'),
               onPressed: _chooseTime,
-              icon: const Icon(Icons.schedule),
+              icon: const Icon(AppIcons.clock),
               label: Text(
                 '${strings.departureTime}: '
                 '${_departureTime?.format(context) ?? strings.notSpecified}',
@@ -611,7 +614,7 @@ class _PublishTripScreenState extends ConsumerState<PublishTripScreen> {
             OutlinedButton.icon(
               key: const Key('trip-arrival-date'),
               onPressed: _chooseArrivalDate,
-              icon: const Icon(Icons.event_available_outlined),
+              icon: const Icon(AppIcons.calendarCheck),
               label: Text(
                 '${strings.arrivalDate}: '
                 '${DateFormat.yMMMd(locale).format(_arrivalDate ?? _departureDate)}',
@@ -621,7 +624,7 @@ class _PublishTripScreenState extends ConsumerState<PublishTripScreen> {
             OutlinedButton.icon(
               key: const Key('trip-arrival-time'),
               onPressed: _chooseArrivalTime,
-              icon: const Icon(Icons.schedule_outlined),
+              icon: const Icon(AppIcons.clock),
               label: Text(
                 '${strings.arrivalTime}: '
                 '${_arrivalTime?.format(context) ?? strings.notSpecified}',
@@ -828,7 +831,7 @@ class _PublishTripScreenState extends ConsumerState<PublishTripScreen> {
     key: key,
     title: Text(label),
     subtitle: Text(value),
-    trailing: const Icon(Icons.edit_outlined),
+    trailing: const Icon(AppIcons.edit),
     onTap: () => setState(() {
       _step = step;
       _stepError = null;
@@ -853,7 +856,7 @@ class _PublishTripScreenState extends ConsumerState<PublishTripScreen> {
             key: const Key('publish-wizard-back'),
             tooltip: strings.publishWizardBack,
             onPressed: _back,
-            icon: const Icon(Icons.arrow_back),
+            icon: Icon(AppIcons.back(context)),
           ),
           title: Text(strings.publishTrip),
           actions: [
@@ -861,7 +864,7 @@ class _PublishTripScreenState extends ConsumerState<PublishTripScreen> {
               key: const Key('publish-wizard-close'),
               tooltip: strings.close,
               onPressed: _requestClose,
-              icon: const Icon(Icons.close),
+              icon: const Icon(AppIcons.close),
             ),
           ],
           bottom: PreferredSize(
@@ -912,30 +915,34 @@ class _PublishTripScreenState extends ConsumerState<PublishTripScreen> {
                       child: Row(
                         children: [
                           if (_step > 0)
-                            OutlinedButton(
-                              key: const Key('publish-wizard-previous'),
-                              onPressed: _submitting ? null : _back,
-                              child: Text(strings.publishWizardBack),
+                            Expanded(
+                              child: OutlinedButton(
+                                key: const Key('publish-wizard-previous'),
+                                onPressed: _submitting ? null : _back,
+                                child: Text(strings.publishWizardBack),
+                              ),
                             ),
-                          const Spacer(),
-                          FilledButton(
-                            key: Key(
-                              _step == _stepCount - 1
-                                  ? 'publish-trip-submit'
-                                  : 'publish-wizard-next',
+                          if (_step > 0) const SizedBox(width: AppSpacing.sm),
+                          Expanded(
+                            child: FilledButton(
+                              key: Key(
+                                _step == _stepCount - 1
+                                    ? 'publish-trip-submit'
+                                    : 'publish-wizard-next',
+                              ),
+                              onPressed: _submitting
+                                  ? null
+                                  : _step == _stepCount - 1
+                                  ? _publish
+                                  : _continue,
+                              child: _submitting
+                                  ? const CircularProgressIndicator()
+                                  : Text(
+                                      _step == _stepCount - 1
+                                          ? strings.publishTrip
+                                          : strings.publishWizardContinue,
+                                    ),
                             ),
-                            onPressed: _submitting
-                                ? null
-                                : _step == _stepCount - 1
-                                ? _publish
-                                : _continue,
-                            child: _submitting
-                                ? const CircularProgressIndicator()
-                                : Text(
-                                    _step == _stepCount - 1
-                                        ? strings.publishTrip
-                                        : strings.publishWizardContinue,
-                                  ),
                           ),
                         ],
                       ),

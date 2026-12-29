@@ -1,5 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'app_icons.dart';
+import '../theme/spacing.dart';
+
 class GuestActionNotice extends StatelessWidget {
   const GuestActionNotice({required this.message, super.key});
 
@@ -7,7 +10,15 @@ class GuestActionNotice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Card(
-    color: const Color(0xFFF7F1EB),
-    child: Padding(padding: const EdgeInsets.all(16), child: Text(message)),
+    child: Padding(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      child: Row(
+        children: [
+          Icon(AppIcons.info, color: Theme.of(context).colorScheme.secondary),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(child: Text(message)),
+        ],
+      ),
+    ),
   );
 }

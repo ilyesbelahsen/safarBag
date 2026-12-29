@@ -7,6 +7,12 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/generated/app_localizations.dart';
+import '../common/app_badge.dart';
+import '../common/app_icons.dart';
+import '../common/app_route_summary.dart';
+import '../common/app_state_view.dart';
+import '../common/app_statistics_card.dart';
+import '../theme/spacing.dart';
 import '../bookings/booking.dart';
 import '../bookings/booking_luggage_display.dart';
 import '../bookings/bookings_repository.dart';
@@ -188,7 +194,7 @@ class _MyTripsScreenState extends ConsumerState<MyTripsScreen> {
           IconButton(
             tooltip: strings.publishTrip,
             onPressed: () => context.go('/publish-trip'),
-            icon: const Icon(Icons.add),
+            icon: const Icon(AppIcons.add),
           ),
         ],
       ),
@@ -314,51 +320,21 @@ class _TripsSummary extends StatelessWidget {
       symbol: '€',
     ).format(summary.estimatedEarningsCents / 100);
 
-    return Row(
-      children: [
-        Expanded(
-          child: _SummaryCard(
-            label: strings.estimatedEarnings,
-            value: earnings,
-          ),
+    return AppStatisticsCard(
+      items: [
+        AppStatistic(
+          icon: AppIcons.wallet,
+          label: strings.estimatedEarnings,
+          value: earnings,
         ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: _SummaryCard(
-            label: strings.tripsTotal,
-            value: NumberFormat.decimalPattern(locale)
-                .format(summary.totalTrips),
-          ),
+        AppStatistic(
+          icon: AppIcons.plane,
+          label: strings.tripsTotal,
+          value: NumberFormat.decimalPattern(locale).format(summary.totalTrips),
         ),
       ],
     );
   }
-}
-
-class _SummaryCard extends StatelessWidget {
-  const _SummaryCard({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) => Card(
-    child: Padding(
-      padding: const EdgeInsets.all(12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label, style: Theme.of(context).textTheme.bodySmall),
-          const SizedBox(height: 6),
-          Text(
-            value,
-            style: Theme.of(context).textTheme.titleMedium
-                ?.copyWith(fontWeight: FontWeight.w700),
-          ),
-        ],
-      ),
-    ),
-  );
 }
 
 class _MyTripCard extends ConsumerWidget {
@@ -382,7 +358,7 @@ class _MyTripCard extends ConsumerWidget {
     final localDeparture = trip.departureLocalAt;
     final departure = localDeparture == null
         ? strings.notSpecified
-        : DateFormat.yMMMd(locale).add_jm().format(localDeparture);
+        : DateFormat.yMMMd(locale).format(localDeparture);
     final status = switch (trip.status) {
       'PUBLISHED' => strings.tripStatusPublished,
       'CANCELLED' => strings.tripStatusCancelled,
@@ -424,26 +400,47 @@ class _MyTripCard extends ConsumerWidget {
               spacing: 8,
               runSpacing: 8,
               children: [
-                Chip(label: Text(strings.travelerRole)),
+                AppBadge(label: Text(strings.travelerRole)),
                 if (pendingRequestsCount > 0)
-                  Badge(
+                  AppBadge(
                     label: Text(
                       pendingRequestsCount == 1
                           ? strings.newBookingRequest
                           : '${strings.newBookingRequest} ($pendingRequestsCount)',
                     ),
+                    tone: AppBadgeTone.newItem,
                   ),
               ],
             ),
-            Text(
-              '${cityCatalog?.formatCity(trip.originCityId, trip.originCity, languageCode) ?? trip.originCity} → '
-              '${cityCatalog?.formatCity(trip.destinationCityId, trip.destinationCity, languageCode) ?? trip.destinationCity}',
-              style: Theme.of(context).textTheme.titleMedium,
+            AppRouteSummary(
+              departureTime: localDeparture == null
+                  ? strings.notSpecified
+                  : DateFormat.Hm(locale).format(localDeparture),
+              origin:
+                  cityCatalog?.formatCity(
+                    trip.originCityId,
+                    trip.originCity,
+                    languageCode,
+                  ) ??
+                  trip.originCity,
+              arrivalTime: trip.arrivalLocalAt == null
+                  ? null
+                  : DateFormat.Hm(locale).format(trip.arrivalLocalAt!),
+              destination:
+                  cityCatalog?.formatCity(
+                    trip.destinationCityId,
+                    trip.destinationCity,
+                    languageCode,
+                  ) ??
+                  trip.destinationCity,
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.sm),
             Text(strings.tripDate(departure)),
             for (final summary in luggageCapacitySummaries) Text(summary),
-            Text('${strings.tripStatus}: $status'),
+            AppBadge(
+              label: Text('${strings.tripStatus}: $status'),
+              tone: _tripBadgeTone(trip.status),
+            ),
             if (trip.instantBooking) Text(strings.instantBooking),
             const SizedBox(height: 8),
             Align(
@@ -521,16 +518,19 @@ class _BookingJourneyCard extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Chip(label: Text(strings.senderRole)),
+            AppBadge(label: Text(strings.senderRole)),
             if (booking.trip.traveler case final traveler?) ...[
               PublicTravelerSummary(traveler: traveler),
               const SizedBox(height: 8),
             ],
-            Text(
-              '$origin → $destination',
-              style: Theme.of(context).textTheme.titleMedium,
+            AppRouteSummary(
+              departureTime: DateFormat.Hm(locale)
+                  .format(booking.trip.departureAt.toLocal()),
+              origin: origin,
+              arrivalTime: null,
+              destination: destination,
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: AppSpacing.sm),
             Text(strings.tripDate(date)),
             Text(
               strings.bookingSummary(
@@ -540,7 +540,10 @@ class _BookingJourneyCard extends ConsumerWidget {
             ),
             if (booking.totalAmountCents != null)
               Text('${strings.bookingTotalPrice}: $price'),
-            Text('${strings.bookingStatus}: $status'),
+            AppBadge(
+              label: Text('${strings.bookingStatus}: $status'),
+              tone: _journeyBookingBadgeTone(booking.status),
+            ),
             Align(
               alignment: AlignmentDirectional.centerEnd,
               child: FilledButton(
@@ -571,24 +574,30 @@ class _TripsMessage extends StatelessWidget {
   final Widget? action;
 
   @override
-  Widget build(BuildContext context) => Center(
-    child: Padding(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(message, textAlign: TextAlign.center),
-          if (debugDetails != null) ...[
-            const SizedBox(height: 8),
-            SelectableText(
-              debugDetails!,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-          ],
-          if (action != null) ...[const SizedBox(height: 16), action!],
-        ],
-      ),
-    ),
+  Widget build(BuildContext context) => AppStateView(
+    icon: debugDetails == null ? AppIcons.luggage : AppIcons.error,
+    message: message,
+    details: debugDetails == null
+        ? null
+        : SelectableText(
+            debugDetails!,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+    action: action,
   );
 }
+
+AppBadgeTone _tripBadgeTone(String status) => switch (status) {
+  'PUBLISHED' => AppBadgeTone.success,
+  'PAUSED' => AppBadgeTone.warning,
+  'CANCELLED' => AppBadgeTone.error,
+  _ => AppBadgeTone.neutral,
+};
+
+AppBadgeTone _journeyBookingBadgeTone(String status) => switch (status) {
+  'REQUESTED' => AppBadgeTone.warning,
+  'ACCEPTED' || 'PAID' || 'PICKED_UP' => AppBadgeTone.success,
+  'REJECTED' || 'CANCELLED' || 'REFUSED_AT_INSPECTION' => AppBadgeTone.error,
+  _ => AppBadgeTone.neutral,
+};

@@ -2,6 +2,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/generated/app_localizations.dart';
+import '../common/app_icons.dart';
+import '../common/app_badge.dart';
+import '../common/app_state_view.dart';
+import '../theme/spacing.dart';
 import 'public_traveler_avatar.dart';
 import 'public_traveler_repository.dart';
 
@@ -23,10 +27,11 @@ class PublicTravelerScreen extends ConsumerWidget {
             child: const CircularProgressIndicator(),
           ),
         ),
-        error: (_, _) => Center(
-          child: TextButton(
-            onPressed: () =>
-                ref.invalidate(publicTravelerProvider(travelerId)),
+        error: (_, _) => AppStateView(
+          icon: AppIcons.error,
+          message: strings.genericError,
+          action: TextButton(
+            onPressed: () => ref.invalidate(publicTravelerProvider(travelerId)),
             child: Text(strings.retry),
           ),
         ),
@@ -49,8 +54,9 @@ class PublicTravelerScreen extends ConsumerWidget {
                           PublicTravelerAvatar(
                             travelerId: profile.id,
                             firstName: profile.firstName,
-                            radius: 52,
+                            radius: AppSpacing.avatarProfileRadius,
                             photoAvailable: profile.profilePhotoAvailable,
+                            identityVerified: profile.identityVerified,
                           ),
                           const SizedBox(height: 16),
                           Text(
@@ -58,17 +64,15 @@ class PublicTravelerScreen extends ConsumerWidget {
                             style: Theme.of(context).textTheme.headlineSmall,
                           ),
                           const SizedBox(height: 8),
-                          Chip(
-                            avatar: Icon(
-                              profile.identityVerified
-                                  ? Icons.verified_user_outlined
-                                  : Icons.person_outline,
-                            ),
+                          AppBadge(
                             label: Text(
                               profile.identityVerified
                                   ? strings.profileVerified
                                   : strings.profileNotVerified,
                             ),
+                            tone: profile.identityVerified
+                                ? AppBadgeTone.success
+                                : AppBadgeTone.neutral,
                           ),
                           const SizedBox(height: 8),
                           Text(

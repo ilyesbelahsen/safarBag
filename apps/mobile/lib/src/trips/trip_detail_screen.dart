@@ -1,16 +1,21 @@
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
-
-import 'dart:convert';
 
 import '../../l10n/generated/app_localizations.dart';
 import '../auth/auth_controller.dart';
 import '../auth/login_prompt.dart';
 import '../common/guest_action_notice.dart';
 import '../common/identity_requirement_notice.dart';
+import '../common/app_route_summary.dart';
+import '../common/app_icons.dart';
+import '../common/app_state_view.dart';
 import '../core/api_failure.dart';
+import '../theme/colors.dart';
+import '../theme/spacing.dart';
 import '../messages/messages_repository.dart';
 import 'geo_city_catalog.dart';
 import 'public_traveler_avatar.dart';
@@ -206,16 +211,17 @@ class _TripDetail extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _DetailRow(
-                  label: strings.origin,
-                  value:
-                      '$origin\n${departureTime == null ? strings.notSpecified : timeFormat.format(departureTime)}',
+                AppRouteSummary(
+                  departureTime: departureTime == null
+                      ? strings.notSpecified
+                      : timeFormat.format(departureTime),
+                  origin: origin,
+                  arrivalTime: arrivalTime == null
+                      ? null
+                      : timeFormat.format(arrivalTime),
+                  destination: destination,
                 ),
-                _DetailRow(
-                  label: strings.destination,
-                  value:
-                      '$destination\n${arrivalTime == null ? strings.notSpecified : timeFormat.format(arrivalTime)}',
-                ),
+                const SizedBox(height: AppSpacing.lg),
                 Text(
                   displayPrice,
                   key: const Key('trip-price-to-pay'),
@@ -249,8 +255,9 @@ class _TripDetail extends ConsumerWidget {
                         PublicTravelerAvatar(
                           travelerId: traveler.id,
                           firstName: traveler.firstName,
-                          radius: 28,
+                          radius: AppSpacing.avatarStandardRadius,
                           photoAvailable: traveler.profilePhotoAvailable,
+                          identityVerified: traveler.identityVerified,
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -260,7 +267,7 @@ class _TripDetail extends ConsumerWidget {
                             style: Theme.of(context).textTheme.titleMedium,
                           ),
                         ),
-                        const Icon(Icons.chevron_right),
+                        Icon(AppIcons.forward(context)),
                       ],
                     ),
                     const SizedBox(height: 12),
@@ -268,8 +275,8 @@ class _TripDetail extends ConsumerWidget {
                       children: [
                         Icon(
                           traveler.identityVerified
-                              ? Icons.verified_user_outlined
-                              : Icons.person_outline,
+                              ? AppIcons.verified
+                              : AppIcons.profile,
                         ),
                         const SizedBox(width: 8),
                         Expanded(
@@ -425,33 +432,39 @@ class _TripActionBarState extends ConsumerState<_TripActionBar> {
     final isSelf = user?.id == widget.trip.traveler?.id;
     return SafeArea(
       top: false,
-      child: Padding(
-        padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 12),
-        child: Row(
-          children: [
-            Expanded(
-              child: OutlinedButton.icon(
-                key: const Key('contact-traveler'),
-                onPressed: _contacting || isSelf ? null : _contact,
-                icon: _contacting
-                    ? const SizedBox.square(
-                        dimension: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.chat_bubble_outline),
-                label: Text(strings.contactTraveler),
+      child: DecoratedBox(
+        decoration: const BoxDecoration(
+          color: AppColors.background,
+          boxShadow: [AppShadows.floating],
+        ),
+        child: Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 12),
+          child: Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  key: const Key('contact-traveler'),
+                  onPressed: _contacting || isSelf ? null : _contact,
+                  icon: _contacting
+                      ? const SizedBox.square(
+                          dimension: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(AppIcons.messages),
+                  label: Text(strings.contactTraveler),
+                ),
               ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: FilledButton.icon(
-                key: const Key('request-booking'),
-                onPressed: _requestBooking,
-                icon: const Icon(Icons.inventory_2_outlined),
-                label: Text(strings.requestBooking),
+              const SizedBox(width: 12),
+              Expanded(
+                child: FilledButton.icon(
+                  key: const Key('request-booking'),
+                  onPressed: _requestBooking,
+                  icon: const Icon(AppIcons.luggage),
+                  label: Text(strings.requestBooking),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -491,20 +504,12 @@ class _DetailFailure extends StatelessWidget {
   final VoidCallback onRetry;
 
   @override
-  Widget build(BuildContext context) => Center(
-    child: Padding(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(message, textAlign: TextAlign.center),
-          const SizedBox(height: 12),
-          TextButton(
-            onPressed: onRetry,
-            child: Text(AppLocalizations.of(context).retry),
-          ),
-        ],
-      ),
+  Widget build(BuildContext context) => AppStateView(
+    icon: AppIcons.error,
+    message: message,
+    action: TextButton(
+      onPressed: onRetry,
+      child: Text(AppLocalizations.of(context).retry),
     ),
   );
 }

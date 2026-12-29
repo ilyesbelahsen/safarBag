@@ -7,11 +7,15 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/generated/app_localizations.dart';
+import '../common/app_icons.dart';
 import '../auth/auth_controller.dart';
 import '../auth/login_prompt.dart';
+import '../common/app_route_summary.dart';
 import '../common/guest_action_notice.dart';
 import '../common/identity_requirement_notice.dart';
 import '../core/api_failure.dart';
+import '../theme/colors.dart';
+import '../theme/spacing.dart';
 import '../trips/geo_city_catalog.dart';
 import '../trips/trips_repository.dart';
 import '../trips/trip.dart';
@@ -420,12 +424,37 @@ class _BookingRequestScreenState extends ConsumerState<BookingRequestScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            '${ref.watch(geoCityCatalogProvider).value?.formatCity(trip.originCityId, trip.originCity, languageCode) ?? trip.originCity} → '
-                            '${ref.watch(geoCityCatalogProvider).value?.formatCity(trip.destinationCityId, trip.destinationCity, languageCode) ?? trip.destinationCity}',
-                            style: Theme.of(context).textTheme.titleLarge,
+                          AppRouteSummary(
+                            departureTime: trip.departureLocalAt == null
+                                ? strings.notSpecified
+                                : DateFormat.Hm(locale)
+                                      .format(trip.departureLocalAt!),
+                            origin:
+                                ref
+                                    .watch(geoCityCatalogProvider)
+                                    .value
+                                    ?.formatCity(
+                                      trip.originCityId,
+                                      trip.originCity,
+                                      languageCode,
+                                    ) ??
+                                trip.originCity,
+                            arrivalTime: trip.arrivalLocalAt == null
+                                ? null
+                                : DateFormat.Hm(locale)
+                                      .format(trip.arrivalLocalAt!),
+                            destination:
+                                ref
+                                    .watch(geoCityCatalogProvider)
+                                    .value
+                                    ?.formatCity(
+                                      trip.destinationCityId,
+                                      trip.destinationCity,
+                                      languageCode,
+                                    ) ??
+                                trip.destinationCity,
                           ),
-                          const SizedBox(height: 4),
+                          const SizedBox(height: AppSpacing.sm),
                           Text(
                             DateFormat.yMMMd(locale).format(
                               (trip.departureLocalAt ??
@@ -451,7 +480,7 @@ class _BookingRequestScreenState extends ConsumerState<BookingRequestScreen> {
                     const SizedBox(height: 12),
                   ],
                   Card(
-                    color: const Color(0xFFF7F1EB),
+                    color: AppColors.elevated,
                     child: Padding(
                       padding: const EdgeInsets.all(16),
                       child: Text(strings.prohibitedCategoriesNotice),
@@ -501,7 +530,7 @@ class _BookingRequestScreenState extends ConsumerState<BookingRequestScreen> {
                                       20
                                   ? () => _addParcel(selection.luggageType)
                                   : null,
-                              icon: const Icon(Icons.add),
+                              icon: const Icon(AppIcons.add),
                               label: Text(strings.addParcel),
                             ),
                           ),
@@ -624,8 +653,11 @@ class _BookingRequestScreenState extends ConsumerState<BookingRequestScreen> {
   Widget _buildRequestFooter(AppLocalizations strings, bool canSubmit) {
     return SafeArea(
       top: false,
-      child: Material(
-        elevation: 8,
+      child: DecoratedBox(
+        decoration: const BoxDecoration(
+          color: AppColors.background,
+          boxShadow: [AppShadows.floating],
+        ),
         child: Padding(
           padding: const EdgeInsetsDirectional.fromSTEB(12, 10, 12, 12),
           child: Column(
@@ -690,7 +722,7 @@ class _BookingRequestScreenState extends ConsumerState<BookingRequestScreen> {
                     key: Key('remove-parcel-$luggageType-$index'),
                     tooltip: strings.removeParcel,
                     onPressed: () => _removeParcel(luggageType, index),
-                    icon: const Icon(Icons.delete_outline),
+                    icon: const Icon(AppIcons.delete),
                   ),
               ],
             ),
@@ -707,6 +739,7 @@ class _BookingRequestScreenState extends ConsumerState<BookingRequestScreen> {
             DropdownButtonFormField<String>(
               key: Key('parcel-category-$luggageType-$index'),
               initialValue: parcel.category,
+              isExpanded: true,
               decoration: InputDecoration(labelText: strings.parcelCategory),
               items: categories
                   .map(

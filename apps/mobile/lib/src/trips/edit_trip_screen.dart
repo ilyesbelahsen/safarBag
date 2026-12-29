@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/generated/app_localizations.dart';
+import '../common/app_icons.dart';
 import '../bookings/booking.dart';
 import '../bookings/bookings_repository.dart';
 import '../core/api_failure.dart';
@@ -413,7 +414,7 @@ class _EditTripFormState extends ConsumerState<_EditTripForm> {
           leading: IconButton(
             tooltip: strings.publishWizardBack,
             onPressed: _confirmClose,
-            icon: const Icon(Icons.arrow_back),
+            icon: Icon(AppIcons.back(context)),
           ),
         ),
         body: Form(
@@ -442,7 +443,7 @@ class _EditTripFormState extends ConsumerState<_EditTripForm> {
                         CitySelectorField(
                           fieldKey: const Key('edit-trip-origin'),
                           label: strings.departureCity,
-                          icon: Icons.trip_origin,
+                          icon: AppIcons.location,
                           city: _origin,
                           onSelected: (city) => setState(() {
                             _origin = city;
@@ -453,7 +454,7 @@ class _EditTripFormState extends ConsumerState<_EditTripForm> {
                         CitySelectorField(
                           fieldKey: const Key('edit-trip-destination'),
                           label: strings.arrivalCity,
-                          icon: Icons.location_on_outlined,
+                          icon: AppIcons.location,
                           city: _destination,
                           onSelected: (city) => setState(() {
                             _destination = city;
@@ -555,7 +556,7 @@ class _EditTripFormState extends ConsumerState<_EditTripForm> {
                               next.enabled = true;
                               _dirty = true;
                             }),
-                      icon: const Icon(Icons.add),
+                      icon: const Icon(AppIcons.add),
                       label: Text(strings.addLuggageOption),
                     ),
                   ],
@@ -614,7 +615,7 @@ class _EditTripFormState extends ConsumerState<_EditTripForm> {
     contentPadding: EdgeInsets.zero,
     title: Text(label),
     subtitle: Text(value),
-    trailing: const Icon(Icons.edit_calendar_outlined),
+    trailing: const Icon(AppIcons.calendar),
     onTap: onPressed,
   );
 
@@ -669,6 +670,7 @@ class _EditTripFormState extends ConsumerState<_EditTripForm> {
                   DropdownButtonFormField<String>(
                     key: Key('edit-luggage-mode-${option.luggageType}'),
                     initialValue: option.pricingMode,
+                    isExpanded: true,
                     decoration: InputDecoration(labelText: strings.luggageType),
                     items: [
                       DropdownMenuItem(

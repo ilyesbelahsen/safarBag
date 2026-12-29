@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../common/app_avatar.dart';
 import 'public_traveler_repository.dart';
 
 class PublicTravelerAvatar extends ConsumerWidget {
@@ -9,6 +10,7 @@ class PublicTravelerAvatar extends ConsumerWidget {
     required this.firstName,
     required this.radius,
     required this.photoAvailable,
+    this.identityVerified = false,
     super.key,
   });
 
@@ -16,24 +18,20 @@ class PublicTravelerAvatar extends ConsumerWidget {
   final String? firstName;
   final double radius;
   final bool photoAvailable;
+  final bool identityVerified;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final photo = photoAvailable
         ? ref.watch(publicTravelerPhotoProvider(travelerId)).value
         : null;
-    return CircleAvatar(
+    return AppAvatar(
       radius: radius,
-      backgroundColor: const Color(0xFFFFE2D8),
-      backgroundImage: photo == null ? null : MemoryImage(photo),
-      child: photo == null
-          ? Text(
-              firstName?.trim().isNotEmpty == true
-                  ? firstName!.trim()[0].toUpperCase()
-                  : '?',
-              style: Theme.of(context).textTheme.titleLarge,
-            )
+      image: photo == null ? null : MemoryImage(photo),
+      initial: firstName?.trim().isNotEmpty == true
+          ? firstName!.trim()[0]
           : null,
+      verified: identityVerified,
     );
   }
 }

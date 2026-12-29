@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/generated/app_localizations.dart';
+import '../common/app_icons.dart';
 import '../auth/login_prompt.dart';
 import '../settings/locale_controller.dart';
 import 'city_picker_screen.dart';
@@ -329,7 +330,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     }
                   }
                 },
-                icon: const Icon(Icons.delete_outline),
+                icon: const Icon(AppIcons.delete),
               ),
             ),
           ),
@@ -352,7 +353,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           PopupMenuButton<String>(
             key: const Key('guest-language-menu'),
             tooltip: strings.language,
-            icon: const Icon(Icons.translate),
+            icon: const Icon(AppIcons.languages),
             onSelected: (languageCode) => ref
                 .read(localeControllerProvider.notifier)
                 .setLanguage(languageCode),
@@ -368,7 +369,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               if (!context.mounted || !signedIn) return;
               context.go('/profile');
             },
-            icon: const Icon(Icons.person_outline),
+            icon: const Icon(AppIcons.profile),
           ),
         ],
       ),
@@ -385,7 +386,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Icon(
-                      Icons.luggage_outlined,
+                      AppIcons.luggage,
                       size: 52,
                       color: Theme.of(context).colorScheme.primary,
                     ),
@@ -400,7 +401,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     _cityField(
                       key: const Key('departure-city'),
                       label: strings.departureCity,
-                      icon: Icons.trip_origin,
+                      icon: AppIcons.location,
                       city: _originCity,
                       onSelected: (city) => _originCity = city,
                     ),
@@ -408,7 +409,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     _cityField(
                       key: const Key('arrival-city'),
                       label: strings.arrivalCity,
-                      icon: Icons.location_on_outlined,
+                      icon: AppIcons.location,
                       city: _destinationCity,
                       onSelected: (city) => _destinationCity = city,
                     ),
@@ -420,7 +421,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       decoration: InputDecoration(
                         labelText: strings.travelDate,
                         hintText: strings.anyDate,
-                        prefixIcon: const Icon(Icons.calendar_month_outlined),
+                        prefixIcon: const Icon(AppIcons.calendar),
                         suffixIcon: _travelDate == null
                             ? null
                             : IconButton(
@@ -429,7 +430,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                   _travelDate = null;
                                   _dateController.clear();
                                 }),
-                                icon: const Icon(Icons.close),
+                                icon: const Icon(AppIcons.close),
                               ),
                       ),
                       controller: _dateController,
@@ -438,7 +439,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     OutlinedButton.icon(
                       key: const Key('choose-search-luggage'),
                       onPressed: _chooseLuggage,
-                      icon: const Icon(Icons.luggage_outlined),
+                      icon: const Icon(AppIcons.luggage),
                       label: Text(
                         _luggageSelections.isEmpty
                             ? strings.searchWhatToSend
@@ -453,7 +454,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     ElevatedButton.icon(
                       key: const Key('search-trips'),
                       onPressed: _search,
-                      icon: const Icon(Icons.search),
+                      icon: const Icon(AppIcons.search),
                       label: Text(strings.searchTrips),
                     ),
                     const SizedBox(height: 24),

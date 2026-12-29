@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/generated/app_localizations.dart';
+import '../common/app_icons.dart';
+import '../theme/colors.dart';
 import '../core/api_failure.dart';
 import 'auth_controller.dart';
 import 'auth_repository.dart';
@@ -240,7 +242,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           tooltip: strings.authBack,
           onPressed: _step == _LoginStep.welcome ? widget.onClose : _back,
           icon: Icon(
-            _step == _LoginStep.welcome ? Icons.close : Icons.arrow_back,
+            _step == _LoginStep.welcome
+                ? AppIcons.close
+                : AppIcons.back(context),
           ),
         ),
         title: Text(
@@ -311,7 +315,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   Widget _buildWelcome(AppLocalizations strings) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      const Icon(Icons.luggage_outlined, color: Color(0xFFE8603C), size: 52),
+      const Icon(AppIcons.luggage, color: AppColors.accent, size: 52),
       const SizedBox(height: 12),
       Text(
         strings.appName,
@@ -446,6 +450,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           DropdownButtonFormField<String>(
             key: const Key('registration-salutation'),
             initialValue: _salutation,
+            isExpanded: true,
             decoration: InputDecoration(labelText: strings.authSalutation),
             items: [
               DropdownMenuItem(
@@ -510,7 +515,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         autofillHints: const [AutofillHints.email],
         decoration: InputDecoration(
           labelText: strings.emailLabel,
-          prefixIcon: const Icon(Icons.email_outlined),
+          prefixIcon: const Icon(AppIcons.mail),
         ),
         validator: (value) {
           final email = value?.trim() ?? '';
@@ -527,7 +532,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     autofillHints: const [AutofillHints.password],
     decoration: InputDecoration(
       labelText: strings.authPassword,
-      prefixIcon: const Icon(Icons.lock_outline),
+      prefixIcon: const Icon(AppIcons.lock),
     ),
     validator: (value) {
       if (value == null || value.length < 10) {
