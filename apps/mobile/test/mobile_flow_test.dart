@@ -14,7 +14,6 @@ import 'package:safarbag_mobile/src/auth/user_profile.dart';
 import 'package:safarbag_mobile/src/core/providers.dart';
 import 'package:safarbag_mobile/src/core/token_store.dart';
 import 'package:safarbag_mobile/src/bookings/booking.dart';
-import 'package:safarbag_mobile/src/bookings/booking_price.dart';
 import 'package:safarbag_mobile/src/bookings/booking_request_screen.dart';
 import 'package:safarbag_mobile/src/bookings/bookings_repository.dart';
 import 'package:safarbag_mobile/src/messages/messages_repository.dart';
@@ -35,18 +34,7 @@ import 'package:safarbag_mobile/src/trips/trip.dart';
 import 'package:safarbag_mobile/src/trips/trips_repository.dart';
 
 void main() {
-  test('booking amount preview rounds positive half cents up', () {
-    final quote = calculateBookingPriceBreakdown(
-      pricePerKgCents: 1,
-      grams: 500,
-      feeRateBasisPoints: 5_000,
-    );
-    expect(quote?.transportAmountCents, 1);
-    expect(quote?.serviceFeeCents, 1);
-    expect(quote?.totalAmountCents, 2);
-  });
-
-  testWidgets('trip cards show fee-inclusive prices for and without weight', (
+  testWidgets('trip cards show only the API fee-inclusive prices', (
     tester,
   ) async {
     final overrides = [
@@ -62,7 +50,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.textContaining('34,50'), findsOneWidget);
-    expect(find.textContaining('3 kg'), findsOneWidget);
+    expect(find.textContaining('pour 3 kg'), findsNothing);
 
     await tester.pumpWidget(
       ProviderScope(
@@ -72,10 +60,11 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.textContaining('11,50'), findsOneWidget);
-    expect(find.textContaining('/ kg'), findsOneWidget);
+    expect(find.textContaining('Dès'), findsOneWidget);
+    expect(find.textContaining('/ kg'), findsNothing);
   });
 
-  testWidgets('trip detail shows the fee-inclusive breakdown for search weight', (
+  testWidgets('trip detail shows only the API fee-inclusive price', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -84,7 +73,8 @@ void main() {
           authControllerProvider.overrideWith(
             () => _SignedInController(_profile),
           ),
-          tripDetailProvider('trip-1').overrideWith((ref) async => _trip),
+          tripDetailForWeightProvider(('trip-1', 3_000))
+              .overrideWith((ref) async => _trip),
           geoCityCatalogProvider.overrideWith(
             (ref) async => _testCityCatalog(),
           ),
@@ -96,9 +86,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Prix du voyageur par kilo'), findsOneWidget);
-    expect(find.text('Frais SafarBag (15 %)'), findsOneWidget);
-    expect(find.textContaining('3 kg ×'), findsOneWidget);
+    expect(find.text('Prix du voyageur par kilo'), findsNothing);
+    expect(find.textContaining('Frais SafarBag'), findsNothing);
+    expect(find.textContaining('3 kg ×'), findsNothing);
     expect(find.textContaining('34,50'), findsOneWidget);
   });
 
@@ -461,7 +451,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('publish-wizard-step')), findsOneWidget);
-    expect(find.text('Étape 1 sur 8'), findsOneWidget);
+    expect(find.text('Étape 1 sur 7'), findsOneWidget);
     expect(find.byType(LinearProgressIndicator), findsOneWidget);
     expect(find.byKey(const Key('trip-destination')), findsNothing);
 
@@ -477,19 +467,37 @@ void main() {
       find.text('Les villes de départ et d’arrivée doivent être différentes.'),
       findsOneWidget,
     );
-    expect(find.text('Étape 2 sur 8'), findsOneWidget);
+    expect(find.text('Étape 2 sur 7'), findsOneWidget);
 
     await _selectCity(tester, 'trip-destination', 'Lyon', 2_996_944);
     await _continueWizard(tester);
-    expect(find.text('Étape 3 sur 8'), findsOneWidget);
+    expect(find.text('Étape 3 sur 7'), findsOneWidget);
     await _continueWizard(tester);
     expect(find.byKey(const Key('trip-time')), findsOneWidget);
-    expect(find.byKey(const Key('trip-capacity')), findsNothing);
+    expect(find.byKey(const Key('trip-luggage-available-HOLD')), findsNothing);
 
     await _chooseTime(tester, 'trip-time');
     await _chooseTime(tester, 'trip-arrival-time', hour: 13);
     await _continueWizard(tester);
-    expect(find.byKey(const Key('trip-capacity')), findsOneWidget);
+    expect(
+      find.byKey(const Key('trip-luggage-available-HOLD')),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key('trip-luggage-available-CABIN')), findsNothing);
+    expect(
+      find.byKey(const Key('trip-luggage-available-BACKPACK')),
+      findsNothing,
+    );
+    await tester.enterText(
+      find.byKey(const Key('trip-luggage-available-HOLD')),
+      '12',
+    );
+    await tester.enterText(
+      find.byKey(const Key('trip-luggage-price-HOLD')),
+      '12.50',
+    );
+    await _continueWizard(tester);
+    expect(find.text('Étape 5 sur 7'), findsOneWidget);
   });
 
   testWidgets('publish wizard remains right-to-left in Arabic', (tester) async {
@@ -511,7 +519,7 @@ void main() {
       ),
       TextDirection.rtl,
     );
-    expect(find.text('الخطوة 1 من 8'), findsOneWidget);
+    expect(find.text('الخطوة 1 من 7'), findsOneWidget);
   });
 
   testWidgets(
@@ -547,14 +555,11 @@ void main() {
 
       await tester.tap(find.byKey(const Key('publish-edit-step-4')));
       await tester.pumpAndSettle();
-      expect(find.text('Étape 5 sur 8'), findsOneWidget);
+      expect(find.text('Étape 5 sur 7'), findsOneWidget);
       expect(find.text('AF1234'), findsOneWidget);
       await tester.tap(find.byKey(const Key('publish-wizard-next')));
       await tester.pumpAndSettle();
-      expect(find.text('Étape 6 sur 8'), findsOneWidget);
-      await tester.tap(find.byKey(const Key('publish-wizard-next')));
-      await tester.pumpAndSettle();
-      expect(find.text('Étape 7 sur 8'), findsOneWidget);
+      expect(find.text('Étape 6 sur 7'), findsOneWidget);
       expect(
         tester
             .widget<CheckboxListTile>(
@@ -686,6 +691,7 @@ void main() {
           authControllerProvider.overrideWith(
             () => _SignedInController(_profile),
           ),
+          tripsRepositoryProvider.overrideWithValue(_FakeTripsRepository()),
           bookingsRepositoryProvider.overrideWithValue(repository),
           tripDetailProvider('trip-1').overrideWith((ref) async => _trip),
         ],
@@ -695,6 +701,8 @@ void main() {
 
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('booking-grams')), '1000');
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pumpAndSettle();
     await tester.enterText(
       find.byKey(const Key('parcel-description-0')),
       'Books',
@@ -727,7 +735,9 @@ void main() {
           authControllerProvider.overrideWith(
             () => _SignedInController(_profile),
           ),
-          tripDetailProvider('trip-1').overrideWith((ref) async => _trip),
+          tripsRepositoryProvider.overrideWithValue(_FakeTripsRepository()),
+          tripDetailForWeightProvider(('trip-1', 3_000))
+              .overrideWith((ref) async => _trip),
           geoCityCatalogProvider.overrideWith(
             (ref) async => _testCityCatalog(),
           ),
@@ -737,6 +747,8 @@ void main() {
         ),
       ),
     );
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 350));
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('booking-grams')), findsNothing);
@@ -823,6 +835,7 @@ void main() {
               () => _SignInController(_profile),
             ),
             authRepositoryProvider.overrideWithValue(authRepository),
+            tripsRepositoryProvider.overrideWithValue(_FakeTripsRepository()),
             tripDetailProvider('trip-1').overrideWith((ref) async => _trip),
             bookingsRepositoryProvider.overrideWithValue(bookingsRepository),
           ],
@@ -844,7 +857,8 @@ void main() {
       expect(find.byKey(const Key('payment-paypal')), findsNothing);
 
       await tester.enterText(find.byKey(const Key('booking-grams')), '1000');
-      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      await tester.pumpAndSettle();
       expect(
         tester.widget<Text>(find.byKey(const Key('booking-total-price'))).data,
         contains('11,50'),
@@ -1308,7 +1322,9 @@ void main() {
     expect(attempts, 1);
     expect(find.byType(CircularProgressIndicator), findsNothing);
     expect(
-      find.text('Une erreur est survenue. Vérifiez votre connexion et réessayez.'),
+      find.text(
+        'Une erreur est survenue. Vérifiez votre connexion et réessayez.',
+      ),
       findsOneWidget,
     );
     expect(find.text('Réessayer'), findsOneWidget);
@@ -1570,20 +1586,21 @@ Future<void> _advancePublishWizardToReview(WidgetTester tester) async {
   await _chooseTime(tester, 'trip-arrival-time', hour: 13);
   await _continueWizard(tester);
 
-  await tester.enterText(find.byKey(const Key('trip-capacity')), '12000');
+  await tester.enterText(
+    find.byKey(const Key('trip-luggage-available-HOLD')),
+    '12',
+  );
+  await tester.enterText(
+    find.byKey(const Key('trip-luggage-price-HOLD')),
+    '12.50',
+  );
   await _continueWizard(tester);
   await tester.enterText(find.byKey(const Key('trip-flight-number')), 'AF1234');
-  await _continueWizard(tester);
-  await tester.enterText(find.byKey(const Key('trip-price')), '12.50');
   await _continueWizard(tester);
   await _continueWizard(tester);
 }
 
-Future<void> _chooseTime(
-  WidgetTester tester,
-  String key, {
-  int? hour,
-}) async {
+Future<void> _chooseTime(WidgetTester tester, String key, {int? hour}) async {
   await tester.tap(find.byKey(Key(key)));
   await tester.pumpAndSettle();
   if (hour != null) {
@@ -1699,10 +1716,24 @@ final _trip = Trip(
   destinationCityId: 2_996_944,
   departureAt: DateTime.utc(2030, 1, 1),
   bookingFeeRateBasisPoints: 1_500,
+  startingPriceCents: 1_150,
+  startingPriceOptionId: 'option-1',
+  searchPriceCents: 3_450,
+  searchPriceOptionId: 'option-1',
   totalGrams: 10_000,
   remainingGrams: 8_000,
   luggageType: 'HOLD',
   pricePerKgCents: 1_000,
+  luggageOptions: [
+    TripLuggageOption(
+      id: 'option-1',
+      luggageType: 'HOLD',
+      pricingMode: 'PER_KILO',
+      totalGrams: 10_000,
+      remainingGrams: 8_000,
+      pricePerKgCents: 1_000,
+    ),
+  ],
 );
 
 final _booking = Booking(
@@ -1924,7 +1955,14 @@ class _FakeTripsRepository implements TripsRepository {
   }
 
   @override
-  Future<Trip> getById(String id) async => _trip;
+  Future<Trip> getById(String id, {int? grams}) async => _trip;
+
+  @override
+  Future<int> quoteOption(String tripId, String optionId, int grams) async {
+    final transport = (1_000 * grams + 500) ~/ 1_000;
+    final fee = (transport * 1_500 + 5_000) ~/ 10_000;
+    return transport + fee;
+  }
 
   @override
   Future<MyTripsPage> findMine(TripListFilter filter) async {

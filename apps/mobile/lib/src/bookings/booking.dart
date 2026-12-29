@@ -257,6 +257,7 @@ class BookingParcelDraft {
 class BookingRequestDraft {
   const BookingRequestDraft({
     required this.tripId,
+    required this.luggageOptionId,
     required this.grams,
     required this.items,
     required this.recipient,
@@ -264,6 +265,7 @@ class BookingRequestDraft {
   });
 
   final String tripId;
+  final String luggageOptionId;
   final int grams;
   final List<BookingParcelDraft> items;
   final BookingRecipient recipient;
@@ -271,6 +273,7 @@ class BookingRequestDraft {
 
   Map<String, dynamic> toJson() => {
     'tripId': tripId,
+    'luggageOptionId': luggageOptionId,
     'grams': grams,
     'items': items.map((item) => item.toJson()).toList(growable: false),
     if (message != null) 'message': message,

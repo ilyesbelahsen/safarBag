@@ -3,6 +3,7 @@ import { ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import {
   BookingStatus,
+  LuggagePricingMode,
   LuggageType,
   TripStatus,
   UserIdentityStatus,
@@ -158,6 +159,15 @@ describe('Trips API (PostgreSQL)', () => {
         luggageType: LuggageType.HOLD,
         pricePerKgCents: overrides.pricePerKgCents ?? 1_000,
         status: overrides.status ?? TripStatus.PUBLISHED,
+        luggageOptions: {
+          create: {
+            luggageType: LuggageType.HOLD,
+            pricingMode: LuggagePricingMode.PER_KILO,
+            totalGrams: overrides.totalGrams ?? 10_000,
+            remainingGrams: overrides.remainingGrams ?? 10_000,
+            pricePerKgCents: overrides.pricePerKgCents ?? 1_000,
+          },
+        },
       },
     });
     tripIds.push(trip.id);
@@ -200,9 +210,26 @@ describe('Trips API (PostgreSQL)', () => {
       departureLocalAt: '2030-01-02T12:30',
       arrivalLocalAt: '2030-01-02T18:45',
       flightNumber: 'AF1234',
-      totalGrams: 12_500,
-      luggageType: LuggageType.HOLD,
-      pricePerKgCents: 1_250,
+      luggageOptions: [
+        {
+          luggageType: LuggageType.HOLD,
+          pricingMode: LuggagePricingMode.PER_KILO,
+          totalGrams: 12_500,
+          pricePerKgCents: 1_250,
+        },
+        {
+          luggageType: LuggageType.CABIN,
+          pricingMode: LuggagePricingMode.FULL,
+          maxGrams: 12_000,
+          pricePerBagCents: 7_000,
+        },
+        {
+          luggageType: LuggageType.BACKPACK,
+          pricingMode: LuggagePricingMode.PER_KILO,
+          totalGrams: 10_000,
+          pricePerKgCents: 2_000,
+        },
+      ],
     };
 
     await api().post('/api/v1/trips').send(payload).expect(401);
@@ -235,6 +262,49 @@ describe('Trips API (PostgreSQL)', () => {
       luggageType: LuggageType.HOLD,
       pricePerKgCents: 1_250,
       status: TripStatus.PUBLISHED,
+    });
+    expect(response.body.luggageOptions).toHaveLength(3);
+    expect(response.body.luggageOptions).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          luggageType: LuggageType.HOLD,
+          pricingMode: LuggagePricingMode.PER_KILO,
+          totalGrams: 12_500,
+          remainingGrams: 12_500,
+          pricePerKgCents: 1_250,
+        }),
+        expect.objectContaining({
+          luggageType: LuggageType.CABIN,
+          pricingMode: LuggagePricingMode.FULL,
+          maxGrams: 12_000,
+          pricePerBagCents: 7_000,
+          isBooked: false,
+        }),
+        expect.objectContaining({
+          luggageType: LuggageType.BACKPACK,
+          pricingMode: LuggagePricingMode.PER_KILO,
+        }),
+      ]),
+    );
+    const cabinOptionId = response.body.luggageOptions.find(
+      (option: { luggageType: LuggageType }) =>
+        option.luggageType === LuggageType.CABIN,
+    ).id as string;
+    const fixedQuote = await api()
+      .get(`/api/v1/trips/${response.body.id}/quote`)
+      .query({ luggageOptionId: cabinOptionId, grams: 5_000 })
+      .expect(200);
+    expect(fixedQuote.body).toEqual({
+      luggageOptionId: cabinOptionId,
+      amountCents: 8_050,
+    });
+    const weightSearchPrice = await api()
+      .get(`/api/v1/trips/${response.body.id}`)
+      .query({ grams: 5_000 })
+      .expect(200);
+    expect(weightSearchPrice.body).toMatchObject({
+      startingPriceCents: 1_438,
+      searchPriceCents: 7_188,
     });
 
     await api()
@@ -293,17 +363,30 @@ describe('Trips API (PostgreSQL)', () => {
     await api()
       .post('/api/v1/trips')
       .set('Authorization', `Bearer ${tokens.verified}`)
-      .send({ ...payload, totalGrams: -1 })
+      .send({
+        ...payload,
+        luggageOptions: [
+          {
+            luggageType: LuggageType.HOLD,
+            pricingMode: LuggagePricingMode.PER_KILO,
+            totalGrams: -1,
+            pricePerKgCents: 1_000,
+          },
+        ],
+      })
       .expect(400);
     await api()
       .post('/api/v1/trips')
       .set('Authorization', `Bearer ${tokens.verified}`)
-      .send({ ...payload, pricePerKgCents: -1 })
+      .send({ ...payload, luggageOptions: [] })
       .expect(400);
     await api()
       .post('/api/v1/trips')
       .set('Authorization', `Bearer ${tokens.verified}`)
-      .send({ ...payload, totalGrams: 0 })
+      .send({
+        ...payload,
+        luggageOptions: [...payload.luggageOptions, payload.luggageOptions[0]],
+      })
       .expect(400);
     await api()
       .post('/api/v1/trips')
@@ -362,6 +445,16 @@ describe('Trips API (PostgreSQL)', () => {
     });
     expect(firstPage.body.data).toHaveLength(1);
     expect(firstPage.body.data[0].id).toBe(first.id);
+    expect(firstPage.body.data[0]).toMatchObject({
+      startingPriceCents: 1_150,
+      searchPriceCents: 5_750,
+      luggageOptions: [
+        expect.objectContaining({
+          luggageType: LuggageType.HOLD,
+          pricingMode: LuggagePricingMode.PER_KILO,
+        }),
+      ],
+    });
     expect(Object.keys(firstPage.body.data[0]).sort()).toEqual(
       [
         'id',
@@ -376,10 +469,15 @@ describe('Trips API (PostgreSQL)', () => {
         'remainingGrams',
         'luggageType',
         'pricePerKgCents',
+        'luggageOptions',
         'instantBooking',
         'status',
         'traveler',
         'bookingFeeRateBasisPoints',
+        'startingPriceCents',
+        'startingPriceOptionId',
+        'searchPriceCents',
+        'searchPriceOptionId',
       ].sort(),
     );
     expect(firstPage.body.data[0]).not.toHaveProperty('travelerId');
@@ -465,6 +563,7 @@ describe('Trips API (PostgreSQL)', () => {
     expect(detail.body.bookingFeeRateBasisPoints).toBe(
       Number(process.env.BOOKING_FEE_RATE_BASIS_POINTS ?? 1_500),
     );
+    expect(detail.body.startingPriceCents).toBe(1_150);
     expect(detail.body).not.toHaveProperty('travelerId');
     expect(detail.body).not.toHaveProperty('email');
     expect(detail.body).not.toHaveProperty('identityStatus');
@@ -483,10 +582,15 @@ describe('Trips API (PostgreSQL)', () => {
         'remainingGrams',
         'luggageType',
         'pricePerKgCents',
+        'luggageOptions',
         'instantBooking',
         'status',
         'traveler',
         'bookingFeeRateBasisPoints',
+        'startingPriceCents',
+        'startingPriceOptionId',
+        'searchPriceCents',
+        'searchPriceOptionId',
       ].sort(),
     );
     expect(detail.body.traveler).toMatchObject({

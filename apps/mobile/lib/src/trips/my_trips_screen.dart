@@ -590,7 +590,27 @@ class _MyTripCardState extends ConsumerState<_MyTripCard> {
       'PAUSED' => strings.tripStatusPaused,
       _ => strings.tripStatusDraft,
     };
-    final remaining = (trip.remainingGrams / 1000).toStringAsFixed(1);
+    String weight(int? grams) => ((grams ?? 0) / 1000).toStringAsFixed(1);
+    String luggageTypeLabel(String type) => switch (type) {
+      'HOLD' => strings.holdLuggage,
+      'CABIN' => strings.cabinLuggage,
+      'BACKPACK' => strings.backpackLuggage,
+      _ => type,
+    };
+    final luggageCapacitySummaries = trip.luggageOptions.isEmpty
+        ? [strings.remainingCapacity(weight(trip.remainingGrams))]
+        : trip.luggageOptions
+              .map((option) {
+                final capacity = option.pricingMode == 'FULL'
+                    ? option.isBooked
+                          ? strings.luggageOptionUnavailable
+                          : strings.maxWeightSummary(weight(option.maxGrams))
+                    : strings.remainingWeightSummary(
+                        weight(option.remainingGrams),
+                      );
+                return '${luggageTypeLabel(option.luggageType)} · $capacity';
+              })
+              .toList(growable: false);
 
     return Card(
       child: Padding(
@@ -622,7 +642,7 @@ class _MyTripCardState extends ConsumerState<_MyTripCard> {
             ),
             const SizedBox(height: 8),
             Text(strings.tripDate(departure)),
-            Text(strings.remainingCapacity('$remaining kg')),
+            for (final summary in luggageCapacitySummaries) Text(summary),
             Text('${strings.tripStatus}: $status'),
             if (trip.instantBooking) Text(strings.instantBooking),
             const SizedBox(height: 8),

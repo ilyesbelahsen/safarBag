@@ -167,6 +167,42 @@
   },
   "holdLuggage": "Soute",
   "cabinLuggage": "Cabine",
+  "backpackLuggage": "Sac à dos",
+  "fullLuggageOption": "Bagage complet",
+  "perKiloLuggageOption": "Au kilo",
+  "enableLuggageOption": "Proposer cette option",
+  "enableAtLeastOneLuggageOption": "Activez au moins une option de bagage.",
+  "maxBagWeightKg": "Poids maximal autorisé (kg)",
+  "availableBagWeightKg": "Kilos disponibles (kg)",
+  "maxWeightSummary": "Max. {weight} kg",
+  "@maxWeightSummary": {
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "remainingWeightSummary": "{weight} kg disponibles",
+  "@remainingWeightSummary": {
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "fullBagPrice": "Prix du bagage entier",
+  "bookingLuggageOption": "Choisissez une option de bagage",
+  "reserveBooking": "Réserver",
+  "luggageOptionUnavailable": "Cette option ne peut plus être réservée.",
+  "bookingQuoteUnavailable": "Impossible de calculer le prix. Vérifiez votre connexion et réessayez.",
+  "fromPrice": "Dès {price}",
+  "@fromPrice": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
   "tripDetails": "Détail du trajet",
   "notSpecified": "Non précisée",
   "arrivalDate": "Date d’arrivée",

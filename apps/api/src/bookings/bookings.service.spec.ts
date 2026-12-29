@@ -19,6 +19,7 @@ describe('BookingsService request validation', () => {
   function input(
     overrides: Partial<{
       grams: number;
+      luggageOptionId: string;
       items: Array<{
         description: string;
         category: ParcelCategory;
@@ -29,6 +30,7 @@ describe('BookingsService request validation', () => {
   ) {
     return {
       tripId: '4c16d7df-c181-4f36-96f3-76a42cebe08a',
+      luggageOptionId: '36bc7db8-fcb7-42f9-97e0-e9ca42386123',
       grams: 2_500,
       items: [
         {

@@ -1,5 +1,8 @@
 import { BadRequestException } from '@nestjs/common';
-import { calculateBookingAmounts } from './booking-pricing.js';
+import {
+  calculateBookingAmounts,
+  calculateFixedBookingAmounts,
+} from './booking-pricing.js';
 
 describe('calculateBookingAmounts', () => {
   it('calculates transport, configurable fee, and total in cents', () => {
@@ -20,6 +23,19 @@ describe('calculateBookingAmounts', () => {
       transportAmountCents: 1,
       serviceFeeCents: 1,
       totalAmountCents: 2,
+    });
+  });
+
+  it('calculates a fixed full-bag price and rounds its service fee in cents', () => {
+    expect(calculateFixedBookingAmounts(7_000, 1_500)).toEqual({
+      transportAmountCents: 7_000,
+      serviceFeeCents: 1_050,
+      totalAmountCents: 8_050,
+    });
+    expect(calculateFixedBookingAmounts(2, 2_500)).toEqual({
+      transportAmountCents: 2,
+      serviceFeeCents: 1,
+      totalAmountCents: 3,
     });
   });
 

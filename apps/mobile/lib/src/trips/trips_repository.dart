@@ -80,7 +80,8 @@ class MyTripsPage {
 
 abstract interface class TripsRepository {
   Future<TripSearchPage> search(TripSearchQuery query);
-  Future<Trip> getById(String id);
+  Future<Trip> getById(String id, {int? grams});
+  Future<int> quoteOption(String tripId, String optionId, int grams);
   Future<Trip> create(TripDraft draft);
   Future<MyTripsPage> findMine(TripListFilter filter);
   Future<Trip> cancel(String id);
@@ -127,14 +128,36 @@ class ApiTripsRepository implements TripsRepository {
   }
 
   @override
-  Future<Trip> getById(String id) async {
+  Future<Trip> getById(String id, {int? grams}) async {
     try {
-      final response = await _client.dio.get<dynamic>('trips/$id');
+      final response = await _client.dio.get<dynamic>(
+        'trips/$id',
+        queryParameters: {'grams': ?grams},
+      );
       final body = response.data;
       if (body is! Map<String, dynamic>) {
         throw const FormatException('The server returned an invalid trip.');
       }
       return Trip.fromJson(body);
+    } on DioException catch (error) {
+      throw ApiFailure.fromDio(error);
+    }
+  }
+
+  @override
+  Future<int> quoteOption(String tripId, String optionId, int grams) async {
+    try {
+      final response = await _client.dio.get<dynamic>(
+        'trips/$tripId/quote',
+        queryParameters: {'luggageOptionId': optionId, 'grams': grams},
+      );
+      final body = response.data;
+      if (body is! Map<String, dynamic> || body['amountCents'] is! int) {
+        throw const FormatException(
+          'The server returned an invalid luggage option quote.',
+        );
+      }
+      return body['amountCents'] as int;
     } on DioException catch (error) {
       throw ApiFailure.fromDio(error);
     }
@@ -196,6 +219,12 @@ final tripSearchProvider = FutureProvider.autoDispose
 final tripDetailProvider = FutureProvider.autoDispose.family<Trip, String>(
   (ref, id) => ref.watch(tripsRepositoryProvider).getById(id),
 );
+
+final tripDetailForWeightProvider = FutureProvider.autoDispose
+    .family<Trip, (String, int)>(
+      (ref, key) =>
+          ref.watch(tripsRepositoryProvider).getById(key.$1, grams: key.$2),
+    );
 
 final myTripsProvider = FutureProvider.autoDispose
     .family<MyTripsPage, TripListFilter>(

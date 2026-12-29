@@ -9,6 +9,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import {
   BookingStatus,
+  LuggagePricingMode,
   Prisma,
   TripStatus,
   UserIdentityStatus,
@@ -18,7 +19,12 @@ import { CreateTripDto } from './dto/create-trip.dto.js';
 import { localDateTimeInTimeZoneToUtc } from './local-date-time.js';
 import { MyTripsQueryDto } from './dto/my-trips-query.dto.js';
 import { SearchTripsDto } from './dto/search-trips.dto.js';
-import { bookingFeeRateBasisPoints } from '../config/booking-pricing.js';
+import { TripOptionQuoteDto } from './dto/trip-price-query.dto.js';
+import {
+  bookingFeeRateBasisPoints,
+  calculateBookingAmounts,
+  calculateFixedBookingAmounts,
+} from '../config/booking-pricing.js';
 
 const PUBLIC_TRIP_SELECT = {
   id: true,
@@ -33,6 +39,20 @@ const PUBLIC_TRIP_SELECT = {
   remainingGrams: true,
   luggageType: true,
   pricePerKgCents: true,
+  luggageOptions: {
+    select: {
+      id: true,
+      luggageType: true,
+      pricingMode: true,
+      maxGrams: true,
+      totalGrams: true,
+      remainingGrams: true,
+      pricePerBagCents: true,
+      pricePerKgCents: true,
+      isBooked: true,
+    },
+    orderBy: { luggageType: 'asc' },
+  },
   instantBooking: true,
   status: true,
   traveler: {
@@ -141,6 +161,13 @@ export class TripsService {
         throw new BadRequestException('departureAt must be in the future.');
       }
 
+      this.validateLuggageOptions(input.luggageOptions);
+      const firstOption = input.luggageOptions[0];
+      const legacyCapacity =
+        firstOption.pricingMode === LuggagePricingMode.FULL
+          ? firstOption.maxGrams!
+          : firstOption.totalGrams!;
+
       return transaction.trip.create({
         data: {
           travelerId,
@@ -152,13 +179,32 @@ export class TripsService {
           departureLocalAt,
           arrivalLocalAt: input.arrivalLocalAt,
           flightNumber: input.flightNumber,
-          totalGrams: input.totalGrams,
-          remainingGrams: input.totalGrams,
-          luggageType: input.luggageType,
-          pricePerKgCents: input.pricePerKgCents,
+          totalGrams: legacyCapacity,
+          remainingGrams: legacyCapacity,
+          luggageType: firstOption.luggageType,
+          pricePerKgCents: firstOption.pricePerKgCents ?? 0,
+          luggageOptions: {
+            create: input.luggageOptions.map((option) =>
+              option.pricingMode === LuggagePricingMode.FULL
+                ? {
+                    luggageType: option.luggageType,
+                    pricingMode: option.pricingMode,
+                    maxGrams: option.maxGrams,
+                    pricePerBagCents: option.pricePerBagCents,
+                  }
+                : {
+                    luggageType: option.luggageType,
+                    pricingMode: option.pricingMode,
+                    totalGrams: option.totalGrams,
+                    remainingGrams: option.totalGrams,
+                    pricePerKgCents: option.pricePerKgCents,
+                  },
+            ),
+          },
           instantBooking: input.instantBooking ?? false,
           status: TripStatus.PUBLISHED,
         },
+        include: { luggageOptions: { orderBy: { luggageType: 'asc' } } },
       });
     });
   }
@@ -177,7 +223,29 @@ export class TripsService {
       status: TripStatus.PUBLISHED,
       originCityId: input.originCityId,
       destinationCityId: input.destinationCityId,
-      ...(input.grams ? { remainingGrams: { gte: input.grams } } : {}),
+      luggageOptions: {
+        some: {
+          OR: input.grams
+            ? [
+                {
+                  pricingMode: LuggagePricingMode.FULL,
+                  isBooked: false,
+                  maxGrams: { gte: input.grams },
+                },
+                {
+                  pricingMode: LuggagePricingMode.PER_KILO,
+                  remainingGrams: { gte: input.grams },
+                },
+              ]
+            : [
+                { pricingMode: LuggagePricingMode.FULL, isBooked: false },
+                {
+                  pricingMode: LuggagePricingMode.PER_KILO,
+                  remainingGrams: { gt: 0 },
+                },
+              ],
+        },
+      },
       AND: input.date
         ? [
             {
@@ -201,7 +269,7 @@ export class TripsService {
     ]);
 
     return {
-      data: data.map((trip) => this.toPublicTrip(trip)),
+      data: data.map((trip) => this.toPublicTrip(trip, input.grams)),
       pagination: {
         page: input.page,
         limit: input.limit,
@@ -211,7 +279,7 @@ export class TripsService {
     };
   }
 
-  async getPublicById(id: string) {
+  async getPublicById(id: string, grams?: number) {
     const trip = await this.prisma.trip.findFirst({
       where: { id, status: TripStatus.PUBLISHED },
       select: PUBLIC_TRIP_SELECT,
@@ -221,7 +289,39 @@ export class TripsService {
       throw new NotFoundException('Trip not found.');
     }
 
-    return this.toPublicTrip(trip);
+    return this.toPublicTrip(trip, grams);
+  }
+
+  async quoteOption(id: string, input: TripOptionQuoteDto) {
+    const trip = await this.prisma.trip.findFirst({
+      where: { id, status: TripStatus.PUBLISHED },
+      select: {
+        luggageOptions: {
+          where: { id: input.luggageOptionId },
+          select: {
+            id: true,
+            pricingMode: true,
+            maxGrams: true,
+            remainingGrams: true,
+            pricePerBagCents: true,
+            pricePerKgCents: true,
+            isBooked: true,
+          },
+        },
+      },
+    });
+    const option = trip?.luggageOptions[0];
+    if (!option || !this.isOptionAvailableForWeight(option, input.grams)) {
+      throw new ConflictException('The luggage option is unavailable.');
+    }
+    return {
+      luggageOptionId: option.id,
+      amountCents: this.optionAmountCents(
+        option,
+        input.grams,
+        bookingFeeRateBasisPoints(this.config),
+      ),
+    };
   }
 
   async getPublicTraveler(id: string) {
@@ -260,13 +360,148 @@ export class TripsService {
 
   private toPublicTrip(
     trip: Prisma.TripGetPayload<{ select: typeof PUBLIC_TRIP_SELECT }>,
+    grams?: number,
   ) {
     const { traveler, ...publicTrip } = trip;
+    const feeRate = bookingFeeRateBasisPoints(this.config);
+    const availableOptions = trip.luggageOptions.filter((option) =>
+      this.isOptionAvailable(option),
+    );
+    const startingPrice = this.lowestOptionPrice(
+      availableOptions,
+      1_000,
+      feeRate,
+    );
+    const compatibleOptions =
+      grams === undefined
+        ? []
+        : availableOptions.filter((option) =>
+            this.isOptionAvailableForWeight(option, grams),
+          );
+    const searchPrice =
+      grams === undefined
+        ? null
+        : this.lowestOptionPrice(compatibleOptions, grams, feeRate);
     return {
       ...publicTrip,
-      bookingFeeRateBasisPoints: bookingFeeRateBasisPoints(this.config),
+      luggageOptions: availableOptions,
+      startingPriceCents: startingPrice?.amountCents ?? null,
+      startingPriceOptionId: startingPrice?.optionId ?? null,
+      searchPriceCents: searchPrice?.amountCents ?? null,
+      searchPriceOptionId: searchPrice?.optionId ?? null,
+      bookingFeeRateBasisPoints: feeRate,
       traveler: this.toPublicTraveler(traveler),
     };
+  }
+
+  private validateLuggageOptions(
+    options: CreateTripDto['luggageOptions'],
+  ): void {
+    if (!Array.isArray(options) || options.length === 0 || options.length > 3) {
+      throw new BadRequestException(
+        'At least one luggage option must be provided.',
+      );
+    }
+    if (
+      new Set(options.map((option) => option.luggageType)).size !==
+      options.length
+    ) {
+      throw new BadRequestException(
+        'Only one option per luggage type can be published.',
+      );
+    }
+    for (const option of options) {
+      const validFull =
+        option.pricingMode === LuggagePricingMode.FULL &&
+        Number.isSafeInteger(option.maxGrams) &&
+        option.maxGrams! > 0 &&
+        option.maxGrams! <= 2_147_483_647 &&
+        Number.isSafeInteger(option.pricePerBagCents) &&
+        option.pricePerBagCents! >= 0 &&
+        option.totalGrams === undefined &&
+        option.pricePerKgCents === undefined;
+      const validPerKilo =
+        option.pricingMode === LuggagePricingMode.PER_KILO &&
+        Number.isSafeInteger(option.totalGrams) &&
+        option.totalGrams! > 0 &&
+        option.totalGrams! <= 2_147_483_647 &&
+        Number.isSafeInteger(option.pricePerKgCents) &&
+        option.pricePerKgCents! >= 0 &&
+        option.maxGrams === undefined &&
+        option.pricePerBagCents === undefined;
+      if (!validFull && !validPerKilo) {
+        throw new BadRequestException(
+          'The luggage option fields do not match its pricing mode.',
+        );
+      }
+    }
+  }
+
+  private isOptionAvailable(option: {
+    pricingMode: LuggagePricingMode;
+    isBooked: boolean;
+    remainingGrams: number | null;
+  }): boolean {
+    return option.pricingMode === LuggagePricingMode.FULL
+      ? !option.isBooked
+      : (option.remainingGrams ?? 0) > 0;
+  }
+
+  private isOptionAvailableForWeight(
+    option: {
+      pricingMode: LuggagePricingMode;
+      maxGrams: number | null;
+      remainingGrams: number | null;
+      isBooked: boolean;
+    },
+    grams: number,
+  ): boolean {
+    return option.pricingMode === LuggagePricingMode.FULL
+      ? !option.isBooked && (option.maxGrams ?? 0) >= grams
+      : (option.remainingGrams ?? 0) >= grams;
+  }
+
+  private optionAmountCents(
+    option: {
+      pricingMode: LuggagePricingMode;
+      pricePerBagCents: number | null;
+      pricePerKgCents: number | null;
+    },
+    grams: number,
+    feeRateBasisPoints: number,
+  ): number {
+    return option.pricingMode === LuggagePricingMode.FULL
+      ? calculateFixedBookingAmounts(
+          option.pricePerBagCents!,
+          feeRateBasisPoints,
+        ).totalAmountCents
+      : calculateBookingAmounts(
+          option.pricePerKgCents!,
+          grams,
+          feeRateBasisPoints,
+        ).totalAmountCents;
+  }
+
+  private lowestOptionPrice(
+    options: Prisma.TripGetPayload<{
+      select: typeof PUBLIC_TRIP_SELECT;
+    }>['luggageOptions'],
+    grams: number,
+    feeRateBasisPoints: number,
+  ): { optionId: string; amountCents: number } | null {
+    let lowest: { optionId: string; amountCents: number } | null = null;
+    for (const option of options) {
+      if (!this.isOptionAvailableForWeight(option, grams)) continue;
+      const amountCents = this.optionAmountCents(
+        option,
+        grams,
+        feeRateBasisPoints,
+      );
+      if (lowest === null || amountCents < lowest.amountCents) {
+        lowest = { optionId: option.id, amountCents };
+      }
+    }
+    return lowest;
   }
 
   private toPublicTraveler(traveler: {
@@ -314,6 +549,9 @@ export class TripsService {
     const [data, totalTrips, earnings] = await Promise.all([
       this.prisma.trip.findMany({
         where,
+        include: {
+          luggageOptions: { orderBy: { luggageType: 'asc' } },
+        },
         orderBy: [
           { departureAt: query.filter === 'UPCOMING' ? 'asc' : 'desc' },
           { id: 'asc' },
@@ -321,12 +559,12 @@ export class TripsService {
       }),
       this.prisma.trip.count({ where: { travelerId } }),
       this.prisma.$queryRaw<Array<{ total: bigint }>>`
-        SELECT COALESCE(
-          SUM(ROUND(
+        SELECT COALESCE(SUM(COALESCE(
+          booking.transport_amount_cents,
+          ROUND(
             booking.grams::numeric * trip.price_per_kg_cents::numeric / 1000
-          )),
-          0
-        )::bigint AS total
+          )
+        )), 0)::bigint AS total
         FROM bookings AS booking
         INNER JOIN trips AS trip ON trip.id = booking.trip_id
         WHERE trip.traveler_id = ${travelerId}::uuid
