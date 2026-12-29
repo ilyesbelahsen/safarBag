@@ -688,6 +688,59 @@ describe('Bookings API (PostgreSQL)', () => {
     ).toEqual({ isBooked: false });
   });
 
+  it('accepts a full-bag-only reservation without inventing an aggregate weight', async () => {
+    if (!prisma) throw new Error('Prisma is not initialized.');
+    const trip = await createTrip({
+      totalGrams: 1_000,
+      instantBooking: true,
+      pricingMode: LuggagePricingMode.FULL,
+      price: 2_001,
+    });
+    const optionId = luggageOptionIds.get(trip.id)!;
+    const selection = {
+      luggageType: LuggageType.HOLD,
+      pricingMode: LuggagePricingMode.FULL,
+    };
+    const lines = [
+      {
+        luggageOptionId: optionId,
+        ...selection,
+        items: [
+          {
+            description: 'Valise',
+            category: ParcelCategory.CLOTHING,
+            declaredValueCents: 0,
+          },
+        ],
+      },
+    ];
+    const quote = await api()
+      .post(`/api/v1/trips/${trip.id}/quote`)
+      .send({ lines: [selection] })
+      .expect(200);
+
+    const booking = await requestBooking(trip.id, tokens.sender, {
+      luggageLines: lines,
+      expectedTotalAmountCents: quote.body.totalAmountCents,
+    }).expect(201);
+
+    expect(booking.body).toMatchObject({
+      grams: 0,
+      status: BookingStatus.ACCEPTED,
+      luggageLines: [{ grams: null, pricingMode: LuggagePricingMode.FULL }],
+    });
+    await api()
+      .post(`/api/v1/bookings/${booking.body.id}/cancel`)
+      .set('Authorization', `Bearer ${tokens.sender}`)
+      .expect(200);
+    expect(
+      await prisma.tripLuggageOption.findUniqueOrThrow({
+        where: { id: optionId },
+        select: { isBooked: true },
+      }),
+    ).toEqual({ isBooked: false });
+  });
+
   it('requires a verified traveler and rejects prohibited categories and values over 300 euros', async () => {
     const unverifiedTrip = await createTrip({
       travelerId: users.unverified.id,
