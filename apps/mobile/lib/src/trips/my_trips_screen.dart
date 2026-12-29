@@ -1,6 +1,6 @@
 import 'dart:async';
-import 'dart:developer' as developer;
 
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -30,27 +30,49 @@ class MyJourneysPage {
   final MyTripsSummary summary;
 }
 
+Future<T> _logJourneyLoad<T>(String source, Future<T> request) async {
+  try {
+    return await request;
+  } catch (error, stackTrace) {
+    final reason = _journeyFailureDetails(error);
+    debugPrint('Failed to load $source: $reason\n$stackTrace');
+    Error.throwWithStackTrace(error, stackTrace);
+  }
+}
+
+String _journeyFailureDetails(Object error) => switch (error) {
+  ApiFailure(:final statusCode, :final dioType, :final responseMessage) => [
+    if (statusCode != null) 'HTTP $statusCode',
+    if (statusCode == null && dioType != null) 'network ${dioType.name}',
+    ?responseMessage,
+  ].join('; '),
+  FormatException(:final message) => message,
+  _ => '${error.runtimeType}: $error',
+};
+
 final myJourneysProvider = FutureProvider.autoDispose
     .family<MyJourneysPage, TripListFilter>((ref, filter) async {
       final stopwatch = Stopwatch()..start();
-      developer.log(
-        'Loading journeys for filter=${filter.apiValue}',
-        name: 'safarbag.my_trips',
-      );
+      debugPrint('Loading journeys for filter=${filter.apiValue}');
 
       try {
         final (tripPage, bookings) = await (
-          ref.watch(myTripsProvider(filter).future),
-          ref.watch(myBookingsProvider.future),
+          _logJourneyLoad(
+            'GET me/trips filter=${filter.apiValue}',
+            ref.watch(myTripsProvider(filter).future),
+          ),
+          _logJourneyLoad(
+            'GET me/bookings/sent+received',
+            ref.watch(myBookingsProvider.future),
+          ),
         ).wait;
         final now = DateTime.now();
         final sent = _filterBookings(bookings.sent, filter, now);
         final received = _filterBookings(bookings.received, filter, now);
-        developer.log(
+        debugPrint(
           'Loaded journeys filter=${filter.apiValue} '
           'trips=${tripPage.trips.length} sent=${sent.length} '
           'received=${received.length} durationMs=${stopwatch.elapsedMilliseconds}',
-          name: 'safarbag.my_trips',
         );
         return MyJourneysPage(
           trips: tripPage.trips,
@@ -60,18 +82,23 @@ final myJourneysProvider = FutureProvider.autoDispose
         );
       } catch (error, stackTrace) {
         final reason = switch (error) {
-          ApiFailure(statusCode: final statusCode?) => 'HTTP $statusCode',
-          ApiFailure(dioType: final dioType?) => 'network ${dioType.name}',
+          ApiFailure(
+            :final statusCode,
+            :final dioType,
+            :final responseMessage,
+          ) =>
+            [
+              if (statusCode != null) 'HTTP $statusCode',
+              if (statusCode == null && dioType != null)
+                'network ${dioType.name}',
+              ?responseMessage,
+            ].join('; '),
           FormatException(:final message) => message,
-          _ => error.runtimeType.toString(),
+          _ => '${error.runtimeType}: $error',
         };
-        developer.log(
+        debugPrint(
           'Failed to load journeys filter=${filter.apiValue} '
-          'after ${stopwatch.elapsedMilliseconds}ms: $reason',
-          name: 'safarbag.my_trips',
-          level: 1_000,
-          error: error,
-          stackTrace: stackTrace,
+          'after ${stopwatch.elapsedMilliseconds}ms: $reason\n$stackTrace',
         );
         rethrow;
       }
@@ -351,8 +378,9 @@ class _MyTripsScreenState extends ConsumerState<MyTripsScreen> {
                   child: const CircularProgressIndicator(),
                 ),
               ),
-              error: (_, _) => _TripsMessage(
+              error: (error, _) => _TripsMessage(
                 message: strings.genericError,
+                debugDetails: kDebugMode ? _journeyFailureDetails(error) : null,
                 action: TextButton(
                   onPressed: () {
                     ref.invalidate(myTripsProvider(_filter));
@@ -590,7 +618,27 @@ class _MyTripCardState extends ConsumerState<_MyTripCard> {
       'PAUSED' => strings.tripStatusPaused,
       _ => strings.tripStatusDraft,
     };
-    final remaining = (trip.remainingGrams / 1000).toStringAsFixed(1);
+    String weight(int? grams) => ((grams ?? 0) / 1000).toStringAsFixed(1);
+    String luggageTypeLabel(String type) => switch (type) {
+      'HOLD' => strings.holdLuggage,
+      'CABIN' => strings.cabinLuggage,
+      'BACKPACK' => strings.backpackLuggage,
+      _ => type,
+    };
+    final luggageCapacitySummaries = trip.luggageOptions.isEmpty
+        ? [strings.remainingCapacity(weight(trip.remainingGrams))]
+        : trip.luggageOptions
+              .map((option) {
+                final capacity = option.pricingMode == 'FULL'
+                    ? option.isBooked
+                          ? strings.luggageOptionUnavailable
+                          : strings.maxWeightSummary(weight(option.maxGrams))
+                    : strings.remainingWeightSummary(
+                        weight(option.remainingGrams),
+                      );
+                return '${luggageTypeLabel(option.luggageType)} · $capacity';
+              })
+              .toList(growable: false);
 
     return Card(
       child: Padding(
@@ -622,7 +670,7 @@ class _MyTripCardState extends ConsumerState<_MyTripCard> {
             ),
             const SizedBox(height: 8),
             Text(strings.tripDate(departure)),
-            Text(strings.remainingCapacity('$remaining kg')),
+            for (final summary in luggageCapacitySummaries) Text(summary),
             Text('${strings.tripStatus}: $status'),
             if (trip.instantBooking) Text(strings.instantBooking),
             const SizedBox(height: 8),
@@ -655,9 +703,10 @@ class _MyTripCardState extends ConsumerState<_MyTripCard> {
 }
 
 class _TripsMessage extends StatelessWidget {
-  const _TripsMessage({required this.message, this.action});
+  const _TripsMessage({required this.message, this.debugDetails, this.action});
 
   final String message;
+  final String? debugDetails;
   final Widget? action;
 
   @override
@@ -668,6 +717,14 @@ class _TripsMessage extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(message, textAlign: TextAlign.center),
+          if (debugDetails != null) ...[
+            const SizedBox(height: 8),
+            SelectableText(
+              debugDetails!,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ],
           if (action != null) ...[const SizedBox(height: 16), action!],
         ],
       ),

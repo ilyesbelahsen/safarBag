@@ -18,6 +18,10 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
 import { CreateTripDto } from './dto/create-trip.dto.js';
 import { MyTripsQueryDto } from './dto/my-trips-query.dto.js';
 import { SearchTripsDto } from './dto/search-trips.dto.js';
+import {
+  TripOptionQuoteDto,
+  TripPriceQueryDto,
+} from './dto/trip-price-query.dto.js';
 import { TripsService } from './trips.service.js';
 
 @Controller('trips')
@@ -27,6 +31,14 @@ export class TripsController {
   @Get('search')
   search(@Query() query: SearchTripsDto) {
     return this.trips.search(query);
+  }
+
+  @Get(':id/quote')
+  quoteOption(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Query() query: TripOptionQuoteDto,
+  ) {
+    return this.trips.quoteOption(id, query);
   }
 
   @Post()
@@ -46,8 +58,11 @@ export class TripsController {
   }
 
   @Get(':id')
-  getById(@Param('id', new ParseUUIDPipe()) id: string) {
-    return this.trips.getPublicById(id);
+  getById(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Query() query: TripPriceQueryDto,
+  ) {
+    return this.trips.getPublicById(id, query.grams);
   }
 }
 

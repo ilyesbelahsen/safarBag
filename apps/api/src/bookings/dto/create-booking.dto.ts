@@ -55,6 +55,9 @@ export class CreateBookingDto {
   @IsUUID('4')
   tripId!: string;
 
+  @IsUUID('4')
+  luggageOptionId!: string;
+
   @IsOptional()
   @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   @IsString()

@@ -3,12 +3,14 @@ import { ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import {
   BookingStatus,
+  LuggagePricingMode,
   LuggageType,
   ParcelCategory,
   TripStatus,
   UserIdentityStatus,
 } from '@prisma/client';
 import { JwtService } from '@nestjs/jwt';
+import { APP_GUARD } from '@nestjs/core';
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
@@ -23,6 +25,7 @@ describe('Bookings API (PostgreSQL)', () => {
   let prisma: PrismaService | undefined;
   const userIds: string[] = [];
   const tripIds: string[] = [];
+  const luggageOptionIds = new Map<string, string>();
   const users: Record<
     'traveler' | 'sender' | 'other' | 'unverified',
     { id: string; email: string }
@@ -48,7 +51,10 @@ describe('Bookings API (PostgreSQL)', () => {
 
     const moduleFixture = await Test.createTestingModule({
       imports: [AppModule],
-    }).compile();
+    })
+      .overrideProvider(APP_GUARD)
+      .useValue({ canActivate: () => true })
+      .compile();
 
     app = moduleFixture.createNestApplication();
     app.setGlobalPrefix('api/v1');
@@ -112,12 +118,16 @@ describe('Bookings API (PostgreSQL)', () => {
     totalGrams = 10_000,
     remainingGrams = totalGrams,
     instantBooking = false,
+    pricingMode = LuggagePricingMode.PER_KILO,
+    price = 1_000,
   }: {
     travelerId?: string;
     luggageType?: LuggageType;
     totalGrams?: number;
     remainingGrams?: number;
     instantBooking?: boolean;
+    pricingMode?: LuggagePricingMode;
+    price?: number;
   } = {}) {
     if (!prisma) {
       throw new Error(
@@ -135,13 +145,44 @@ describe('Bookings API (PostgreSQL)', () => {
         totalGrams,
         remainingGrams,
         luggageType,
-        pricePerKgCents: 1_000,
+        pricePerKgCents:
+          pricingMode === LuggagePricingMode.PER_KILO ? price : 0,
         instantBooking,
         status: TripStatus.PUBLISHED,
+        luggageOptions: {
+          create:
+            pricingMode === LuggagePricingMode.FULL
+              ? {
+                  luggageType,
+                  pricingMode,
+                  maxGrams: totalGrams,
+                  pricePerBagCents: price,
+                }
+              : {
+                  luggageType,
+                  pricingMode,
+                  totalGrams,
+                  remainingGrams,
+                  pricePerKgCents: price,
+                },
+        },
       },
+      include: { luggageOptions: { select: { id: true } } },
     });
     tripIds.push(trip.id);
+    luggageOptionIds.set(trip.id, trip.luggageOptions[0].id);
     return trip;
+  }
+
+  async function optionRemainingGrams(tripId: string): Promise<number | null> {
+    if (!prisma) throw new Error('Prisma is not initialized.');
+    const optionId = luggageOptionIds.get(tripId);
+    if (!optionId) throw new Error('The trip luggage option is unavailable.');
+    const option = await prisma.tripLuggageOption.findUniqueOrThrow({
+      where: { id: optionId },
+      select: { remainingGrams: true },
+    });
+    return option.remainingGrams;
   }
 
   function api() {
@@ -154,6 +195,7 @@ describe('Bookings API (PostgreSQL)', () => {
   function payload(tripId: string, overrides: Record<string, unknown> = {}) {
     return {
       tripId,
+      luggageOptionId: luggageOptionIds.get(tripId),
       grams: 2_500,
       items: [
         {
@@ -230,10 +272,7 @@ describe('Bookings API (PostgreSQL)', () => {
       serviceFeeCents: 375,
       totalAmountCents: 2_875,
     });
-    expect(
-      (await prisma.trip.findUniqueOrThrow({ where: { id: trip.id } }))
-        .remainingGrams,
-    ).toBe(trip.totalGrams);
+    expect(await optionRemainingGrams(trip.id)).toBe(trip.totalGrams);
 
     await requestBooking(trip.id, tokens.sender, {
       recipient: { name: 'No contact' },
@@ -291,10 +330,7 @@ describe('Bookings API (PostgreSQL)', () => {
       totalAmountCents: 863,
     });
     expect(booking.body.expiresAt).toBeNull();
-    expect(
-      (await prisma.trip.findUniqueOrThrow({ where: { id: trip.id } }))
-        .remainingGrams,
-    ).toBe(250);
+    expect(await optionRemainingGrams(trip.id)).toBe(250);
   });
 
   it('allows only one concurrent instant booking to consume the remaining capacity', async () => {
@@ -315,15 +351,64 @@ describe('Bookings API (PostgreSQL)', () => {
       (response) => response.status === 201,
     );
     expect(successfulBooking?.body.status).toBe(BookingStatus.ACCEPTED);
-    expect(
-      (await prisma.trip.findUniqueOrThrow({ where: { id: trip.id } }))
-        .remainingGrams,
-    ).toBe(250);
+    expect(await optionRemainingGrams(trip.id)).toBe(250);
     expect(
       await prisma.booking.count({
         where: { tripId: trip.id, status: BookingStatus.ACCEPTED },
       }),
     ).toBe(1);
+  });
+
+  it('claims a full-bag option once under concurrent requests and restores it on cancellation', async () => {
+    if (!prisma) throw new Error('Prisma is not initialized.');
+    const trip = await createTrip({
+      totalGrams: 1_000,
+      instantBooking: true,
+      pricingMode: LuggagePricingMode.FULL,
+      price: 2_001,
+    });
+    const attempts = await Promise.all([
+      requestBooking(trip.id, tokens.sender, { grams: 750 }),
+      requestBooking(trip.id, tokens.other, { grams: 750 }),
+    ]);
+
+    expect(attempts.map((response) => response.status).sort()).toEqual([
+      201, 409,
+    ]);
+    const successfulBooking = attempts.find(
+      (response) => response.status === 201,
+    )!;
+    expect(successfulBooking.body).toMatchObject({
+      status: BookingStatus.ACCEPTED,
+      transportAmountCents: 2_001,
+      serviceFeeCents: 300,
+      totalAmountCents: 2_301,
+    });
+    expect(
+      await prisma.tripLuggageOption.findUniqueOrThrow({
+        where: { id: luggageOptionIds.get(trip.id) },
+        select: { isBooked: true },
+      }),
+    ).toEqual({ isBooked: true });
+
+    const senderToken =
+      successfulBooking.body.senderId === users.sender.id
+        ? tokens.sender
+        : tokens.other;
+    await api()
+      .post(`/api/v1/bookings/${successfulBooking.body.id}/cancel`)
+      .set('Authorization', `Bearer ${senderToken}`)
+      .expect(200);
+    await api()
+      .post(`/api/v1/bookings/${successfulBooking.body.id}/cancel`)
+      .set('Authorization', `Bearer ${senderToken}`)
+      .expect(409);
+    expect(
+      await prisma.tripLuggageOption.findUniqueOrThrow({
+        where: { id: luggageOptionIds.get(trip.id) },
+        select: { isBooked: true },
+      }),
+    ).toEqual({ isBooked: false });
   });
 
   it('requires a verified traveler and rejects prohibited categories and values over 300 euros', async () => {
@@ -472,10 +557,7 @@ describe('Bookings API (PostgreSQL)', () => {
       .post(`/api/v1/bookings/${expired.body.id}/accept`)
       .set('Authorization', `Bearer ${tokens.traveler}`)
       .expect(409);
-    expect(
-      (await prisma.trip.findUniqueOrThrow({ where: { id: trip.id } }))
-        .remainingGrams,
-    ).toBe(trip.totalGrams);
+    expect(await optionRemainingGrams(trip.id)).toBe(trip.totalGrams);
   });
 
   it('serializes concurrent acceptances and restores accepted capacity only once on cancellation', async () => {
@@ -500,10 +582,7 @@ describe('Bookings API (PostgreSQL)', () => {
     expect(
       acceptances.filter((result) => result.status === 'rejected'),
     ).toHaveLength(1);
-    expect(
-      (await prisma.trip.findUniqueOrThrow({ where: { id: trip.id } }))
-        .remainingGrams,
-    ).toBe(2_500);
+    expect(await optionRemainingGrams(trip.id)).toBe(2_500);
 
     const cancellations = await Promise.allSettled([
       api()
@@ -522,13 +601,10 @@ describe('Bookings API (PostgreSQL)', () => {
       cancellations.filter((result) => result.status === 'rejected'),
     ).toHaveLength(1);
 
-    const finalTrip = await prisma.trip.findUniqueOrThrow({
-      where: { id: trip.id },
-    });
     const finalBooking = await prisma.booking.findUniqueOrThrow({
       where: { id },
     });
-    expect(finalTrip.remainingGrams).toBe(trip.totalGrams);
+    expect(await optionRemainingGrams(trip.id)).toBe(trip.totalGrams);
     expect(finalBooking.status).toBe(BookingStatus.CANCELLED);
   });
 
@@ -543,10 +619,7 @@ describe('Bookings API (PostgreSQL)', () => {
     }).expect(201);
     const id = created.body.id as string;
 
-    expect(
-      (await prisma.trip.findUniqueOrThrow({ where: { id: trip.id } }))
-        .remainingGrams,
-    ).toBe(3_000);
+    expect(await optionRemainingGrams(trip.id)).toBe(3_000);
     await api()
       .post(`/api/v1/bookings/${id}/refuse-at-inspection`)
       .set('Authorization', `Bearer ${tokens.sender}`)
@@ -572,10 +645,7 @@ describe('Bookings API (PostgreSQL)', () => {
       .set('Authorization', `Bearer ${tokens.traveler}`)
       .send({ reason: 'Second attempt.' })
       .expect(409);
-    expect(
-      (await prisma.trip.findUniqueOrThrow({ where: { id: trip.id } }))
-        .remainingGrams,
-    ).toBe(trip.totalGrams);
+    expect(await optionRemainingGrams(trip.id)).toBe(trip.totalGrams);
   });
 
   it('summarizes pending requests, unread messages, and unseen sender responses', async () => {

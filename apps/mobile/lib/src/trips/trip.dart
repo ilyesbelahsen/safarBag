@@ -17,6 +17,11 @@ class Trip {
     this.flightNumber,
     this.status = 'PUBLISHED',
     this.bookingFeeRateBasisPoints,
+    this.luggageOptions = const [],
+    this.startingPriceCents,
+    this.startingPriceOptionId,
+    this.searchPriceCents,
+    this.searchPriceOptionId,
   });
 
   final String id;
@@ -36,6 +41,11 @@ class Trip {
   final String? flightNumber;
   final String status;
   final int? bookingFeeRateBasisPoints;
+  final List<TripLuggageOption> luggageOptions;
+  final int? startingPriceCents;
+  final String? startingPriceOptionId;
+  final int? searchPriceCents;
+  final String? searchPriceOptionId;
 
   factory Trip.fromJson(Map<String, dynamic> json) {
     final id = json['id'];
@@ -55,6 +65,11 @@ class Trip {
     final flightNumber = json['flightNumber'];
     final status = json['status'];
     final bookingFeeRateBasisPoints = json['bookingFeeRateBasisPoints'];
+    final luggageOptions = json['luggageOptions'];
+    final startingPriceCents = json['startingPriceCents'];
+    final startingPriceOptionId = json['startingPriceOptionId'];
+    final searchPriceCents = json['searchPriceCents'];
+    final searchPriceOptionId = json['searchPriceOptionId'];
     if (id is! String ||
         originCity is! String ||
         destinationCity is! String ||
@@ -74,7 +89,12 @@ class Trip {
         (bookingFeeRateBasisPoints != null &&
             (bookingFeeRateBasisPoints is! int ||
                 bookingFeeRateBasisPoints < 0 ||
-                bookingFeeRateBasisPoints > 10_000))) {
+                bookingFeeRateBasisPoints > 10_000)) ||
+        (luggageOptions != null && luggageOptions is! List<dynamic>) ||
+        (startingPriceCents != null && startingPriceCents is! int) ||
+        (startingPriceOptionId != null && startingPriceOptionId is! String) ||
+        (searchPriceCents != null && searchPriceCents is! int) ||
+        (searchPriceOptionId != null && searchPriceOptionId is! String)) {
       throw const FormatException('The server returned an invalid trip.');
     }
 
@@ -98,8 +118,114 @@ class Trip {
       flightNumber: flightNumber as String?,
       status: status as String? ?? 'PUBLISHED',
       bookingFeeRateBasisPoints: bookingFeeRateBasisPoints as int?,
+      luggageOptions: luggageOptions == null
+          ? [
+              TripLuggageOption.legacy(
+                luggageType: luggageType,
+                totalGrams: totalGrams,
+                remainingGrams: remainingGrams,
+                pricePerKgCents: pricePerKgCents,
+              ),
+            ]
+          : luggageOptions
+                .map<TripLuggageOption>(
+                  (option) => TripLuggageOption.fromJson(
+                    option as Map<String, dynamic>,
+                  ),
+                )
+                .toList(growable: false),
+      startingPriceCents: startingPriceCents as int?,
+      startingPriceOptionId: startingPriceOptionId as String?,
+      searchPriceCents: searchPriceCents as int?,
+      searchPriceOptionId: searchPriceOptionId as String?,
     );
   }
+}
+
+class TripLuggageOption {
+  const TripLuggageOption({
+    required this.luggageType,
+    required this.pricingMode,
+    this.id,
+    this.maxGrams,
+    this.totalGrams,
+    this.remainingGrams,
+    this.pricePerBagCents,
+    this.pricePerKgCents,
+    this.isBooked = false,
+  });
+
+  final String? id;
+  final String luggageType;
+  final String pricingMode;
+  final int? maxGrams;
+  final int? totalGrams;
+  final int? remainingGrams;
+  final int? pricePerBagCents;
+  final int? pricePerKgCents;
+  final bool isBooked;
+
+  bool get isAvailable =>
+      pricingMode == 'FULL' ? !isBooked : (remainingGrams ?? 0) > 0;
+
+  bool supports(int grams) =>
+      isAvailable &&
+      (pricingMode == 'FULL'
+          ? (maxGrams ?? 0) >= grams
+          : (remainingGrams ?? 0) >= grams);
+
+  factory TripLuggageOption.fromJson(Map<String, dynamic> json) {
+    final id = json['id'];
+    final luggageType = json['luggageType'];
+    final pricingMode = json['pricingMode'];
+    final maxGrams = json['maxGrams'];
+    final totalGrams = json['totalGrams'];
+    final remainingGrams = json['remainingGrams'];
+    final pricePerBagCents = json['pricePerBagCents'];
+    final pricePerKgCents = json['pricePerKgCents'];
+    final isBooked = json['isBooked'];
+    if (id is! String ||
+        luggageType is! String ||
+        pricingMode is! String ||
+        (maxGrams != null && maxGrams is! int) ||
+        (totalGrams != null && totalGrams is! int) ||
+        (remainingGrams != null && remainingGrams is! int) ||
+        (pricePerBagCents != null && pricePerBagCents is! int) ||
+        (pricePerKgCents != null && pricePerKgCents is! int) ||
+        isBooked is! bool ||
+        (pricingMode != 'FULL' && pricingMode != 'PER_KILO') ||
+        (luggageType != 'HOLD' &&
+            luggageType != 'CABIN' &&
+            luggageType != 'BACKPACK')) {
+      throw const FormatException(
+        'The server returned an invalid luggage option.',
+      );
+    }
+    return TripLuggageOption(
+      id: id,
+      luggageType: luggageType,
+      pricingMode: pricingMode,
+      maxGrams: maxGrams as int?,
+      totalGrams: totalGrams as int?,
+      remainingGrams: remainingGrams as int?,
+      pricePerBagCents: pricePerBagCents as int?,
+      pricePerKgCents: pricePerKgCents as int?,
+      isBooked: isBooked,
+    );
+  }
+
+  factory TripLuggageOption.legacy({
+    required String luggageType,
+    required int totalGrams,
+    required int remainingGrams,
+    required int pricePerKgCents,
+  }) => TripLuggageOption(
+    luggageType: luggageType,
+    pricingMode: 'PER_KILO',
+    totalGrams: totalGrams,
+    remainingGrams: remainingGrams,
+    pricePerKgCents: pricePerKgCents,
+  );
 }
 
 class PublicTraveler {
@@ -128,7 +254,7 @@ class PublicTraveler {
     final identityVerified = json['identityVerified'];
     final profilePhotoAvailable = json['profilePhotoAvailable'];
     final rating = json['rating'];
-    final reviewCount = json['reviewCount'];
+    final reviewCount = json['reviewCount'] ?? 0;
     if (id is! String ||
         (firstName != null && firstName is! String) ||
         (description != null && description is! String) ||
@@ -159,9 +285,7 @@ class TripDraft {
     required this.destinationCityId,
     required this.departureAt,
     required this.arrivalAt,
-    required this.totalGrams,
-    required this.luggageType,
-    required this.pricePerKgCents,
+    required this.luggageOptions,
     required this.flightNumber,
     this.instantBooking = false,
   });
@@ -170,9 +294,7 @@ class TripDraft {
   final int destinationCityId;
   final DateTime departureAt;
   final DateTime arrivalAt;
-  final int totalGrams;
-  final String luggageType;
-  final int pricePerKgCents;
+  final List<TripLuggageOptionDraft> luggageOptions;
   final String flightNumber;
   final bool instantBooking;
 
@@ -183,9 +305,9 @@ class TripDraft {
     'departureLocalAt': _formatLocalDateTime(departureAt),
     'arrivalLocalAt': _formatLocalDateTime(arrivalAt),
     'flightNumber': flightNumber,
-    'totalGrams': totalGrams,
-    'luggageType': luggageType,
-    'pricePerKgCents': pricePerKgCents,
+    'luggageOptions': luggageOptions
+        .map((option) => option.toJson())
+        .toList(growable: false),
     'instantBooking': instantBooking,
   };
 
@@ -195,6 +317,33 @@ class TripDraft {
       '${dateTime.day.toString().padLeft(2, '0')}T'
       '${dateTime.hour.toString().padLeft(2, '0')}:'
       '${dateTime.minute.toString().padLeft(2, '0')}';
+}
+
+class TripLuggageOptionDraft {
+  const TripLuggageOptionDraft({
+    required this.luggageType,
+    required this.pricingMode,
+    this.maxGrams,
+    this.totalGrams,
+    this.pricePerBagCents,
+    this.pricePerKgCents,
+  });
+
+  final String luggageType;
+  final String pricingMode;
+  final int? maxGrams;
+  final int? totalGrams;
+  final int? pricePerBagCents;
+  final int? pricePerKgCents;
+
+  Map<String, dynamic> toJson() => {
+    'luggageType': luggageType,
+    'pricingMode': pricingMode,
+    if (maxGrams != null) 'maxGrams': maxGrams,
+    if (totalGrams != null) 'totalGrams': totalGrams,
+    if (pricePerBagCents != null) 'pricePerBagCents': pricePerBagCents,
+    if (pricePerKgCents != null) 'pricePerKgCents': pricePerKgCents,
+  };
 }
 
 DateTime? _parseLocalTime(String? value) {

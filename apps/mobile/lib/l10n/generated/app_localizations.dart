@@ -640,6 +640,96 @@ abstract class AppLocalizations {
   /// **'Cabine'**
   String get cabinLuggage;
 
+  /// No description provided for @backpackLuggage.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sac à dos'**
+  String get backpackLuggage;
+
+  /// No description provided for @fullLuggageOption.
+  ///
+  /// In fr, this message translates to:
+  /// **'Bagage complet'**
+  String get fullLuggageOption;
+
+  /// No description provided for @perKiloLuggageOption.
+  ///
+  /// In fr, this message translates to:
+  /// **'Au kilo'**
+  String get perKiloLuggageOption;
+
+  /// No description provided for @enableLuggageOption.
+  ///
+  /// In fr, this message translates to:
+  /// **'Proposer cette option'**
+  String get enableLuggageOption;
+
+  /// No description provided for @enableAtLeastOneLuggageOption.
+  ///
+  /// In fr, this message translates to:
+  /// **'Activez au moins une option de bagage.'**
+  String get enableAtLeastOneLuggageOption;
+
+  /// No description provided for @maxBagWeightKg.
+  ///
+  /// In fr, this message translates to:
+  /// **'Poids maximal autorisé (kg)'**
+  String get maxBagWeightKg;
+
+  /// No description provided for @availableBagWeightKg.
+  ///
+  /// In fr, this message translates to:
+  /// **'Kilos disponibles (kg)'**
+  String get availableBagWeightKg;
+
+  /// No description provided for @maxWeightSummary.
+  ///
+  /// In fr, this message translates to:
+  /// **'Max. {weight} kg'**
+  String maxWeightSummary(String weight);
+
+  /// No description provided for @remainingWeightSummary.
+  ///
+  /// In fr, this message translates to:
+  /// **'{weight} kg disponibles'**
+  String remainingWeightSummary(String weight);
+
+  /// No description provided for @fullBagPrice.
+  ///
+  /// In fr, this message translates to:
+  /// **'Prix du bagage entier'**
+  String get fullBagPrice;
+
+  /// No description provided for @bookingLuggageOption.
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisissez une option de bagage'**
+  String get bookingLuggageOption;
+
+  /// No description provided for @reserveBooking.
+  ///
+  /// In fr, this message translates to:
+  /// **'Réserver'**
+  String get reserveBooking;
+
+  /// No description provided for @luggageOptionUnavailable.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette option ne peut plus être réservée.'**
+  String get luggageOptionUnavailable;
+
+  /// No description provided for @bookingQuoteUnavailable.
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible de calculer le prix. Vérifiez votre connexion et réessayez.'**
+  String get bookingQuoteUnavailable;
+
+  /// No description provided for @fromPrice.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dès {price}'**
+  String fromPrice(String price);
+
   /// No description provided for @tripDetails.
   ///
   /// In fr, this message translates to:

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -16,6 +17,25 @@ import 'geo_city_catalog.dart';
 import 'trip.dart';
 import 'trips_repository.dart';
 
+class _LuggageOptionForm {
+  _LuggageOptionForm(this.luggageType, {this.enabled = false});
+
+  final String luggageType;
+  bool enabled;
+  String pricingMode = 'PER_KILO';
+  final maxGramsController = TextEditingController();
+  final totalGramsController = TextEditingController();
+  final pricePerBagController = TextEditingController();
+  final pricePerKgController = TextEditingController();
+
+  void dispose() {
+    maxGramsController.dispose();
+    totalGramsController.dispose();
+    pricePerBagController.dispose();
+    pricePerKgController.dispose();
+  }
+}
+
 class PublishTripScreen extends ConsumerStatefulWidget {
   const PublishTripScreen({super.key});
 
@@ -24,14 +44,18 @@ class PublishTripScreen extends ConsumerStatefulWidget {
 }
 
 class _PublishTripScreenState extends ConsumerState<PublishTripScreen> {
-  static const _stepCount = 8;
+  static const _stepCount = 7;
   static final _flightNumberPattern = RegExp(r'^[A-Z0-9]{2,3}\d{1,4}[A-Z]?$');
   static final _pricePattern = RegExp(r'^\d+(?:[,.]\d{1,2})?$');
+  static final _weightPattern = RegExp(r'^\d+(?:[,.]\d{1,3})?$');
 
   final _formKey = GlobalKey<FormState>();
   final _flightController = TextEditingController();
-  final _gramsController = TextEditingController();
-  final _priceController = TextEditingController();
+  final List<_LuggageOptionForm> _luggageOptions = [
+    _LuggageOptionForm('HOLD', enabled: true),
+    _LuggageOptionForm('CABIN'),
+    _LuggageOptionForm('BACKPACK'),
+  ];
   DateTime _departureDate = DateUtils.dateOnly(
     DateTime.now().add(const Duration(days: 1)),
   );
@@ -40,7 +64,6 @@ class _PublishTripScreenState extends ConsumerState<PublishTripScreen> {
   TimeOfDay? _arrivalTime;
   GeoCity? _originCity;
   GeoCity? _destinationCity;
-  String _luggageType = 'HOLD';
   bool _instantBooking = false;
   int _step = 0;
   bool _dateTouched = false;
@@ -54,8 +77,9 @@ class _PublishTripScreenState extends ConsumerState<PublishTripScreen> {
   @override
   void dispose() {
     _flightController.dispose();
-    _gramsController.dispose();
-    _priceController.dispose();
+    for (final option in _luggageOptions) {
+      option.dispose();
+    }
     super.dispose();
   }
 
@@ -67,10 +91,9 @@ class _PublishTripScreenState extends ConsumerState<PublishTripScreen> {
       _arrivalTime != null ||
       _arrivalDateTouched ||
       _luggageTouched ||
+      _luggageOptions.any((option) => option.enabled) ||
       _instantBooking ||
-      _flightController.text.trim().isNotEmpty ||
-      _gramsController.text.trim().isNotEmpty ||
-      _priceController.text.trim().isNotEmpty;
+      _flightController.text.trim().isNotEmpty;
 
   DateTime? get _departureAt {
     final departureTime = _departureTime;
@@ -161,16 +184,19 @@ class _PublishTripScreenState extends ConsumerState<PublishTripScreen> {
 
   bool _validateStep() {
     final strings = AppLocalizations.of(context);
-    if (_step == 0 ||
-        _step == 1 ||
-        _step == 3 ||
-        _step == 4 ||
-        _step == 5) {
+    if (_step == 0 || _step == 1 || _step == 4) {
       if (!(_formKey.currentState?.validate() ?? false)) return false;
     }
 
-    if (_step == 2 &&
-        (_departureTime == null || _arrivalTime == null)) {
+    if (_step == 3) {
+      if (!_luggageOptions.any((option) => option.enabled)) {
+        setState(() => _stepError = strings.enableAtLeastOneLuggageOption);
+        return false;
+      }
+      if (!(_formKey.currentState?.validate() ?? false)) return false;
+    }
+
+    if (_step == 2 && (_departureTime == null || _arrivalTime == null)) {
       setState(() => _stepError = strings.tripTimesRequired);
       return false;
     }
@@ -266,9 +292,27 @@ class _PublishTripScreenState extends ConsumerState<PublishTripScreen> {
               destinationCityId: _destinationCity!.id,
               departureAt: _departureAt!,
               flightNumber: _normalizedFlightNumber,
-              totalGrams: int.parse(_gramsController.text.trim()),
-              luggageType: _luggageType,
-              pricePerKgCents: _parseCents(_priceController.text.trim()),
+              luggageOptions: _luggageOptions
+                  .where((option) => option.enabled)
+                  .map(
+                    (option) => TripLuggageOptionDraft(
+                      luggageType: option.luggageType,
+                      pricingMode: option.pricingMode,
+                      maxGrams: option.pricingMode == 'FULL'
+                          ? _parseKilograms(option.maxGramsController.text)
+                          : null,
+                      totalGrams: option.pricingMode == 'PER_KILO'
+                          ? _parseKilograms(option.totalGramsController.text)
+                          : null,
+                      pricePerBagCents: option.pricingMode == 'FULL'
+                          ? _parseCents(option.pricePerBagController.text)
+                          : null,
+                      pricePerKgCents: option.pricingMode == 'PER_KILO'
+                          ? _parseCents(option.pricePerKgController.text)
+                          : null,
+                    ),
+                  )
+                  .toList(growable: false),
               arrivalAt: _arrivalAt!,
               instantBooking: _instantBooking,
             ),
@@ -278,15 +322,35 @@ class _PublishTripScreenState extends ConsumerState<PublishTripScreen> {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(strings.tripPublished)));
       context.go('/my-trips');
-    } catch (error) {
+    } catch (error, stackTrace) {
       if (mounted) {
-        if (error is ApiFailure && error.statusCode == 400) {
-          setState(() => _step = 2);
+        if (error is! ApiFailure) {
+          debugPrint(
+            'Trip publication failed before a valid API response: '
+            '${error.runtimeType}: $error\n$stackTrace',
+          );
         }
+        final message = error is ApiFailure && error.statusCode == 403
+            ? strings.publishIdentityNotice
+            : strings.tripPublishFailed;
+        final diagnostic = switch (error) {
+          ApiFailure(
+            :final statusCode,
+            :final dioType,
+            :final responseMessage,
+          ) =>
+            [
+              if (statusCode != null) 'HTTP $statusCode',
+              if (statusCode == null && dioType != null)
+                'network ${dioType.name}',
+              ?responseMessage,
+            ].join('\n'),
+          _ => error.runtimeType.toString(),
+        };
         _showMessage(
-          error is ApiFailure && error.statusCode == 403
-              ? strings.publishIdentityNotice
-              : strings.tripPublishFailed,
+          kDebugMode && diagnostic.isNotEmpty
+              ? '$message\n$diagnostic'
+              : message,
         );
       }
     } finally {
@@ -298,30 +362,179 @@ class _PublishTripScreenState extends ConsumerState<PublishTripScreen> {
     final validFlightNumber = _flightNumberPattern.hasMatch(
       _normalizedFlightNumber,
     );
-    final grams = int.tryParse(_gramsController.text.trim());
-    final price = _priceController.text.trim();
     if (_originCity == null) return 0;
     if (_destinationCity == null || _originCity!.id == _destinationCity!.id) {
       return 1;
     }
     if (_departureTime == null || _arrivalTime == null) return 2;
 
-    if (grams == null || grams <= 0 || grams > 2_147_483_647) return 3;
+    if (!_hasValidLuggageOptions) return 3;
     if (!validFlightNumber) return 4;
-    if (!_pricePattern.hasMatch(price)) return 5;
     return null;
   }
 
+  bool get _hasValidLuggageOptions {
+    final enabled = _luggageOptions.where((option) => option.enabled);
+    if (enabled.isEmpty) return false;
+    return enabled.every((option) {
+      final weight = option.pricingMode == 'FULL'
+          ? option.maxGramsController.text
+          : option.totalGramsController.text;
+      final price = option.pricingMode == 'FULL'
+          ? option.pricePerBagController.text
+          : option.pricePerKgController.text;
+      return _parseKilograms(weight) != null && _tryParseCents(price) != null;
+    });
+  }
+
+  int? _parseKilograms(String value) {
+    final normalized = value.trim().replaceAll(',', '.');
+    if (!_weightPattern.hasMatch(normalized)) return null;
+    final parts = normalized.split('.');
+    final kilograms = int.tryParse(parts[0]);
+    final grams = parts.length == 1
+        ? 0
+        : int.tryParse(parts[1].padRight(3, '0'));
+    if (kilograms == null || grams == null) return null;
+    final totalGrams = kilograms * 1_000 + grams;
+    return totalGrams > 0 && totalGrams <= 2_147_483_647 ? totalGrams : null;
+  }
+
   int _parseCents(String value) {
-    final parts = value.replaceAll(',', '.').split('.');
-    final euros = int.parse(parts[0]);
-    final cents = parts.length == 1 ? 0 : int.parse(parts[1].padRight(2, '0'));
-    return euros * 100 + cents;
+    return _tryParseCents(value)!;
+  }
+
+  int? _tryParseCents(String value) {
+    final normalized = value.trim().replaceAll(',', '.');
+    if (!_pricePattern.hasMatch(normalized)) return null;
+    final parts = normalized.split('.');
+    final euros = int.tryParse(parts[0]);
+    final cents = parts.length == 1
+        ? 0
+        : int.tryParse(parts[1].padRight(2, '0'));
+    if (euros == null || cents == null) return null;
+    final amount = euros * 100 + cents;
+    return amount <= 2_147_483_647 ? amount : null;
   }
 
   void _showMessage(String message) {
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  String _luggageTypeLabel(AppLocalizations strings, String type) =>
+      switch (type) {
+        'HOLD' => strings.holdLuggage,
+        'CABIN' => strings.cabinLuggage,
+        'BACKPACK' => strings.backpackLuggage,
+        _ => type,
+      };
+
+  Widget _buildLuggageOptionCard(
+    AppLocalizations strings,
+    _LuggageOptionForm option,
+  ) {
+    final typeLabel = _luggageTypeLabel(strings, option.luggageType);
+    return Card(
+      key: Key('trip-luggage-card-${option.luggageType}'),
+      margin: const EdgeInsets.only(bottom: 12),
+      child: Column(
+        children: [
+          SwitchListTile(
+            key: Key('trip-luggage-enabled-${option.luggageType}'),
+            value: option.enabled,
+            title: Text(typeLabel),
+            subtitle: Text(strings.enableLuggageOption),
+            onChanged: (enabled) => setState(() {
+              option.enabled = enabled;
+              _luggageTouched = true;
+              _stepError = null;
+            }),
+          ),
+          if (option.enabled)
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  DropdownButtonFormField<String>(
+                    key: Key('trip-luggage-mode-${option.luggageType}'),
+                    initialValue: option.pricingMode,
+                    decoration: InputDecoration(labelText: strings.luggageType),
+                    items: [
+                      DropdownMenuItem(
+                        value: 'FULL',
+                        child: Text(strings.fullLuggageOption),
+                      ),
+                      DropdownMenuItem(
+                        value: 'PER_KILO',
+                        child: Text(strings.perKiloLuggageOption),
+                      ),
+                    ],
+                    onChanged: (mode) {
+                      if (mode != null) {
+                        setState(() {
+                          option.pricingMode = mode;
+                          _luggageTouched = true;
+                        });
+                      }
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    key: Key(
+                      option.pricingMode == 'FULL'
+                          ? 'trip-luggage-max-${option.luggageType}'
+                          : 'trip-luggage-available-${option.luggageType}',
+                    ),
+                    controller: option.pricingMode == 'FULL'
+                        ? option.maxGramsController
+                        : option.totalGramsController,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    inputFormatters: [
+                      FilteringTextInputFormatter.allow(RegExp(r'[0-9,.]')),
+                    ],
+                    decoration: InputDecoration(
+                      labelText: option.pricingMode == 'FULL'
+                          ? strings.maxBagWeightKg
+                          : strings.availableBagWeightKg,
+                    ),
+                    onChanged: (_) => setState(() {}),
+                    validator: (value) => _parseKilograms(value ?? '') == null
+                        ? strings.invalidWeight
+                        : null,
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    key: Key('trip-luggage-price-${option.luggageType}'),
+                    controller: option.pricingMode == 'FULL'
+                        ? option.pricePerBagController
+                        : option.pricePerKgController,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    inputFormatters: [
+                      FilteringTextInputFormatter.allow(RegExp(r'[0-9,.]')),
+                    ],
+                    decoration: InputDecoration(
+                      labelText: option.pricingMode == 'FULL'
+                          ? strings.fullBagPrice
+                          : strings.pricePerKgLabel,
+                      prefixText: '€ ',
+                    ),
+                    onChanged: (_) => setState(() {}),
+                    validator: (value) => _tryParseCents(value ?? '') == null
+                        ? strings.invalidPrice
+                        : null,
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
   }
 
   Widget _buildStep(
@@ -429,45 +642,15 @@ class _PublishTripScreenState extends ConsumerState<PublishTripScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              DropdownButtonFormField<String>(
-                key: const Key('trip-luggage-type'),
-                initialValue: _luggageType,
-                decoration: InputDecoration(labelText: strings.luggageType),
-                items: [
-                  DropdownMenuItem(
-                    value: 'HOLD',
-                    child: Text(strings.holdLuggage),
-                  ),
-                  DropdownMenuItem(
-                    value: 'CABIN',
-                    child: Text(strings.cabinLuggage),
-                  ),
-                ],
-                onChanged: (value) {
-                  if (value != null) {
-                    setState(() {
-                      _luggageType = value;
-                      _luggageTouched = true;
-                    });
-                  }
-                },
-              ),
-              const SizedBox(height: 16),
-              TextFormField(
-                key: const Key('trip-capacity'),
-                controller: _gramsController,
-                keyboardType: TextInputType.number,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                decoration: InputDecoration(
-                  labelText: strings.totalCapacityGrams,
+              for (final option in _luggageOptions)
+                _buildLuggageOptionCard(strings, option),
+              if (_stepError != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  _stepError!,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
                 ),
-                validator: (value) {
-                  final grams = int.tryParse(value?.trim() ?? '');
-                  return grams == null || grams <= 0 || grams > 2_147_483_647
-                      ? strings.invalidWeight
-                      : null;
-                },
-              ),
+              ],
             ],
           ),
         );
@@ -499,25 +682,6 @@ class _PublishTripScreenState extends ConsumerState<PublishTripScreen> {
           ),
         );
       case 5:
-        return Form(
-          key: _formKey,
-          child: TextFormField(
-            key: const Key('trip-price'),
-            controller: _priceController,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            inputFormatters: [
-              FilteringTextInputFormatter.allow(RegExp(r'[0-9,.]')),
-            ],
-            decoration: InputDecoration(
-              labelText: strings.pricePerKgLabel,
-              prefixText: '€ ',
-            ),
-            validator: (value) => _pricePattern.hasMatch(value?.trim() ?? '')
-                ? null
-                : strings.invalidPrice,
-          ),
-        );
-      case 6:
         return CheckboxListTile(
           key: const Key('trip-instant-booking'),
           contentPadding: EdgeInsets.zero,
@@ -545,14 +709,35 @@ class _PublishTripScreenState extends ConsumerState<PublishTripScreen> {
     final arrival = _arrivalAt == null
         ? strings.notSpecified
         : DateFormat.yMMMd(locale).add_jm().format(_arrivalAt!);
-    final capacityKg = (int.tryParse(_gramsController.text.trim()) ?? 0) / 1000;
-    final priceCents = _priceController.text.trim().isEmpty
-        ? 0
-        : _parseCents(_priceController.text.trim());
-    final price = NumberFormat.currency(
-      locale: locale,
-      symbol: '€',
-    ).format(priceCents / 100);
+    final luggageSummary = _luggageOptions
+        .where((option) => option.enabled)
+        .map((option) {
+          final weight = _parseKilograms(
+            option.pricingMode == 'FULL'
+                ? option.maxGramsController.text
+                : option.totalGramsController.text,
+          )!;
+          final price = NumberFormat.currency(locale: locale, symbol: '€')
+              .format(
+                _parseCents(
+                      option.pricingMode == 'FULL'
+                          ? option.pricePerBagController.text
+                          : option.pricePerKgController.text,
+                    ) /
+                    100,
+              );
+          final mode = option.pricingMode == 'FULL'
+              ? strings.fullLuggageOption
+              : strings.perKiloLuggageOption;
+          final weightLabel = NumberFormat.decimalPattern(locale)
+              .format(weight / 1_000);
+          final priceLabel = option.pricingMode == 'FULL'
+              ? price
+              : '$price / kg';
+          return '${_luggageTypeLabel(strings, option.luggageType)} · '
+              '$mode · $weightLabel kg · $priceLabel';
+        })
+        .join('\n');
     final origin = _originCity?.displayName(languageCode) ?? '';
     final destination = _destinationCity?.displayName(languageCode) ?? '';
 
@@ -605,17 +790,7 @@ class _PublishTripScreenState extends ConsumerState<PublishTripScreen> {
               _reviewLine(
                 key: const Key('publish-edit-step-3-luggage'),
                 label: strings.luggageType,
-                value: _luggageType == 'HOLD'
-                    ? strings.holdLuggage
-                    : strings.cabinLuggage,
-                step: 3,
-              ),
-              _reviewLine(
-                key: const Key('publish-edit-step-3-capacity'),
-                label: strings.available,
-                value:
-                    '${capacityKg.toStringAsFixed(1)} kg '
-                    '(${_gramsController.text.trim()} g)',
+                value: luggageSummary,
                 step: 3,
               ),
               _reviewLine(
@@ -626,15 +801,9 @@ class _PublishTripScreenState extends ConsumerState<PublishTripScreen> {
               ),
               _reviewLine(
                 key: const Key('publish-edit-step-5'),
-                label: strings.pricePerKgLabel,
-                value: '$price / kg',
-                step: 5,
-              ),
-              _reviewLine(
-                key: const Key('publish-edit-step-6'),
                 label: strings.instantBooking,
                 value: _instantBooking ? strings.enabled : strings.disabled,
-                step: 6,
+                step: 5,
               ),
             ],
           ),

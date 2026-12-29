@@ -311,6 +311,59 @@ class AppLocalizationsAr extends AppLocalizations {
   String get cabinLuggage => 'أمتعة المقصورة';
 
   @override
+  String get backpackLuggage => 'حقيبة ظهر';
+
+  @override
+  String get fullLuggageOption => 'أمتعة كاملة';
+
+  @override
+  String get perKiloLuggageOption => 'حسب الكيلوغرام';
+
+  @override
+  String get enableLuggageOption => 'اقتراح هذا الخيار';
+
+  @override
+  String get enableAtLeastOneLuggageOption =>
+      'فعّل خيارًا واحدًا على الأقل للأمتعة.';
+
+  @override
+  String get maxBagWeightKg => 'الوزن الأقصى المسموح به (كغ)';
+
+  @override
+  String get availableBagWeightKg => 'الكيلوغرامات المتاحة (كغ)';
+
+  @override
+  String maxWeightSummary(String weight) {
+    return 'الحد الأقصى $weight كغ';
+  }
+
+  @override
+  String remainingWeightSummary(String weight) {
+    return '$weight كغ متاحة';
+  }
+
+  @override
+  String get fullBagPrice => 'سعر الأمتعة كاملة';
+
+  @override
+  String get bookingLuggageOption => 'اختر خيار الأمتعة';
+
+  @override
+  String get reserveBooking => 'احجز';
+
+  @override
+  String get luggageOptionUnavailable => 'لم يعد هذا الخيار متاحًا للحجز.';
+
+  @override
+  String get bookingQuoteUnavailable =>
+      'تعذر حساب السعر. تحقق من اتصالك وحاول مجددًا.';
+
+  @override
+  String fromPrice(String price) {
+    return 'ابتداءً من $price';
+  }
+
+  @override
   String get tripDetails => 'تفاصيل الرحلة';
 
   @override

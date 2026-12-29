@@ -36,6 +36,12 @@ enum TripStatus {
 enum LuggageType {
   HOLD
   CABIN
+  BACKPACK
+}
+
+enum LuggagePricingMode {
+  FULL
+  PER_KILO
 }
 
 enum BookingStatus {
@@ -82,36 +88,36 @@ enum ParcelCategory {
 }
 
 model User {
-  email               String?            @unique @db.VarChar(254)
-  id                  String             @id @default(uuid()) @db.Uuid
-  name                String?            @db.VarChar(120)
-  firstName           String?            @map("first_name") @db.VarChar(80)
-  lastName            String?            @map("last_name") @db.VarChar(80)
-  birthDate           DateTime?          @map("birth_date") @db.Date
-  salutation          UserSalutation?
-  passwordHash        String?            @map("password_hash") @db.VarChar(255)
-  emailVerifiedAt     DateTime?          @map("email_verified_at") @db.Timestamptz(3)
-  phone               String?            @db.VarChar(20)
-  postalAddress       String?            @map("postal_address") @db.VarChar(500)
-  description         String?            @db.VarChar(500)
-  profilePhoto        Bytes?             @map("profile_photo") @db.ByteA
-  photoContentType    String?            @map("photo_content_type") @db.VarChar(32)
-  emailProductUpdates Boolean            @default(false) @map("email_product_updates")
-  emailPromotions     Boolean            @default(false) @map("email_promotions")
-  deletedAt           DateTime?          @map("deleted_at") @db.Timestamptz(3)
-  identityStatus      UserIdentityStatus @default(UNVERIFIED) @map("identity_status")
-  createdAt           DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt           DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
-  trips               Trip[]             @relation("TravelerTrips")
-  bookings            Booking[]          @relation("SenderBookings")
-  refreshTokens       RefreshToken[]
-  openedDisputes      BookingDispute[]   @relation("BookingDisputesOpenedBy")
-  messages            Message[]          @relation("MessageAuthor")
-  messageReports      MessageReport[]    @relation("MessageReportReporter")
-  sentConversations    Conversation[]     @relation("ConversationSender")
-  receivedConversations Conversation[]    @relation("ConversationTraveler")
-  blocksMade           UserBlock[]        @relation("UserBlocker")
-  blocksReceived       UserBlock[]        @relation("UserBlocked")
+  email                 String?            @unique @db.VarChar(254)
+  id                    String             @id @default(uuid()) @db.Uuid
+  name                  String?            @db.VarChar(120)
+  firstName             String?            @map("first_name") @db.VarChar(80)
+  lastName              String?            @map("last_name") @db.VarChar(80)
+  birthDate             DateTime?          @map("birth_date") @db.Date
+  salutation            UserSalutation?
+  passwordHash          String?            @map("password_hash") @db.VarChar(255)
+  emailVerifiedAt       DateTime?          @map("email_verified_at") @db.Timestamptz(3)
+  phone                 String?            @db.VarChar(20)
+  postalAddress         String?            @map("postal_address") @db.VarChar(500)
+  description           String?            @db.VarChar(500)
+  profilePhoto          Bytes?             @map("profile_photo") @db.ByteA
+  photoContentType      String?            @map("photo_content_type") @db.VarChar(32)
+  emailProductUpdates   Boolean            @default(false) @map("email_product_updates")
+  emailPromotions       Boolean            @default(false) @map("email_promotions")
+  deletedAt             DateTime?          @map("deleted_at") @db.Timestamptz(3)
+  identityStatus        UserIdentityStatus @default(UNVERIFIED) @map("identity_status")
+  createdAt             DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+  trips                 Trip[]             @relation("TravelerTrips")
+  bookings              Booking[]          @relation("SenderBookings")
+  refreshTokens         RefreshToken[]
+  openedDisputes        BookingDispute[]   @relation("BookingDisputesOpenedBy")
+  messages              Message[]          @relation("MessageAuthor")
+  messageReports        MessageReport[]    @relation("MessageReportReporter")
+  sentConversations     Conversation[]     @relation("ConversationSender")
+  receivedConversations Conversation[]     @relation("ConversationTraveler")
+  blocksMade            UserBlock[]        @relation("UserBlocker")
+  blocksReceived        UserBlock[]        @relation("UserBlocked")
 
   @@map("users")
 }
@@ -185,34 +191,56 @@ model RefreshToken {
 }
 
 model Trip {
-  id                    String      @id @default(uuid()) @db.Uuid
-  travelerId            String      @map("traveler_id") @db.Uuid
-  originCity            String      @map("origin_city") @db.VarChar(120)
-  destinationCity       String      @map("destination_city") @db.VarChar(120)
-  originCityId          Int?        @map("origin_city_id")
-  destinationCityId     Int?        @map("destination_city_id")
-  departureAt           DateTime    @map("departure_at") @db.Timestamptz(3)
-  departureLocalAt      String?     @map("departure_local_at") @db.VarChar(16)
-  arrivalLocalAt        String?     @map("arrival_local_at") @db.VarChar(16)
-  flightNumber          String?     @map("flight_number") @db.VarChar(20)
-  totalGrams            Int         @map("total_grams")
-  remainingGrams        Int         @map("remaining_grams")
-  luggageType           LuggageType @map("luggage_type")
-  pricePerKgCents       Int         @map("price_per_kg_cents")
-  instantBooking        Boolean     @default(false) @map("instant_booking")
-  status                TripStatus  @default(DRAFT)
-  createdAt             DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt             DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
-  traveler              User        @relation("TravelerTrips", fields: [travelerId], references: [id], onDelete: Restrict)
-  originCityRecord      City?       @relation("TripOriginCity", fields: [originCityId], references: [id], onDelete: Restrict)
-  destinationCityRecord City?       @relation("TripDestinationCity", fields: [destinationCityId], references: [id], onDelete: Restrict)
+  id                    String              @id @default(uuid()) @db.Uuid
+  travelerId            String              @map("traveler_id") @db.Uuid
+  originCity            String              @map("origin_city") @db.VarChar(120)
+  destinationCity       String              @map("destination_city") @db.VarChar(120)
+  originCityId          Int?                @map("origin_city_id")
+  destinationCityId     Int?                @map("destination_city_id")
+  departureAt           DateTime            @map("departure_at") @db.Timestamptz(3)
+  departureLocalAt      String?             @map("departure_local_at") @db.VarChar(16)
+  arrivalLocalAt        String?             @map("arrival_local_at") @db.VarChar(16)
+  flightNumber          String?             @map("flight_number") @db.VarChar(20)
+  totalGrams            Int                 @map("total_grams")
+  remainingGrams        Int                 @map("remaining_grams")
+  luggageType           LuggageType         @map("luggage_type")
+  pricePerKgCents       Int                 @map("price_per_kg_cents")
+  instantBooking        Boolean             @default(false) @map("instant_booking")
+  status                TripStatus          @default(DRAFT)
+  createdAt             DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+  traveler              User                @relation("TravelerTrips", fields: [travelerId], references: [id], onDelete: Restrict)
+  originCityRecord      City?               @relation("TripOriginCity", fields: [originCityId], references: [id], onDelete: Restrict)
+  destinationCityRecord City?               @relation("TripDestinationCity", fields: [destinationCityId], references: [id], onDelete: Restrict)
   bookings              Booking[]
+  luggageOptions        TripLuggageOption[]
   conversations         Conversation[]
 
   @@index([status, departureAt])
   @@index([originCityId, destinationCityId, departureAt])
   @@index([travelerId, status])
   @@map("trips")
+}
+
+model TripLuggageOption {
+  id               String             @id @default(uuid()) @db.Uuid
+  tripId           String             @map("trip_id") @db.Uuid
+  luggageType      LuggageType        @map("luggage_type")
+  pricingMode      LuggagePricingMode @map("pricing_mode")
+  maxGrams         Int?               @map("max_grams")
+  totalGrams       Int?               @map("total_grams")
+  remainingGrams   Int?               @map("remaining_grams")
+  pricePerBagCents Int?               @map("price_per_bag_cents")
+  pricePerKgCents  Int?               @map("price_per_kg_cents")
+  isBooked         Boolean            @default(false) @map("is_booked")
+  createdAt        DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+  trip             Trip               @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  bookings         Booking[]
+
+  @@unique([tripId, luggageType])
+  @@index([tripId, pricingMode])
+  @@map("trip_luggage_options")
 }
 
 model City {
@@ -229,30 +257,33 @@ model City {
 }
 
 model Booking {
-  id                 String               @id @default(uuid()) @db.Uuid
-  tripId             String               @map("trip_id") @db.Uuid
-  senderId           String               @map("sender_id") @db.Uuid
-  conversationId     String               @map("conversation_id") @db.Uuid
-  grams              Int
-  declaredValueCents Int                  @map("declared_value_cents")
-  transportAmountCents Int?               @map("transport_amount_cents")
-  serviceFeeCents     Int?                 @map("service_fee_cents")
-  totalAmountCents    Int?                 @map("total_amount_cents")
-  status             BookingStatus        @default(REQUESTED)
-  expiresAt          DateTime?            @map("expires_at") @db.Timestamptz(3)
-  senderViewedAt     DateTime?            @map("sender_viewed_at") @db.Timestamptz(3)
-  inspectionRefusalReason String?          @map("inspection_refusal_reason") @db.VarChar(1000)
-  createdAt          DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt          DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
-  trip               Trip                 @relation(fields: [tripId], references: [id], onDelete: Restrict)
-  sender             User                 @relation("SenderBookings", fields: [senderId], references: [id], onDelete: Restrict)
-  conversation       Conversation         @relation(fields: [conversationId], references: [id], onDelete: Restrict)
-  recipient          Recipient?
-  parcelItems        ParcelItem[]
-  deliveryCode       BookingDeliveryCode?
-  dispute            BookingDispute?
+  id                      String               @id @default(uuid()) @db.Uuid
+  tripId                  String               @map("trip_id") @db.Uuid
+  senderId                String               @map("sender_id") @db.Uuid
+  conversationId          String               @map("conversation_id") @db.Uuid
+  grams                   Int
+  declaredValueCents      Int                  @map("declared_value_cents")
+  transportAmountCents    Int?                 @map("transport_amount_cents")
+  serviceFeeCents         Int?                 @map("service_fee_cents")
+  totalAmountCents        Int?                 @map("total_amount_cents")
+  luggageOptionId         String?              @map("luggage_option_id") @db.Uuid
+  status                  BookingStatus        @default(REQUESTED)
+  expiresAt               DateTime?            @map("expires_at") @db.Timestamptz(3)
+  senderViewedAt          DateTime?            @map("sender_viewed_at") @db.Timestamptz(3)
+  inspectionRefusalReason String?              @map("inspection_refusal_reason") @db.VarChar(1000)
+  createdAt               DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt               DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+  trip                    Trip                 @relation(fields: [tripId], references: [id], onDelete: Restrict)
+  luggageOption           TripLuggageOption?   @relation(fields: [luggageOptionId], references: [id], onDelete: Restrict)
+  sender                  User                 @relation("SenderBookings", fields: [senderId], references: [id], onDelete: Restrict)
+  conversation            Conversation         @relation(fields: [conversationId], references: [id], onDelete: Restrict)
+  recipient               Recipient?
+  parcelItems             ParcelItem[]
+  deliveryCode            BookingDeliveryCode?
+  dispute                 BookingDispute?
 
   @@index([tripId, status])
+  @@index([luggageOptionId])
   @@index([senderId, createdAt])
   @@index([conversationId])
   @@index([status, expiresAt])
@@ -326,15 +357,15 @@ model ParcelItem {
 }
 
 model Message {
-  id        String          @id @default(uuid()) @db.Uuid
-  conversationId String     @map("conversation_id") @db.Uuid
-  authorId  String          @map("author_id") @db.Uuid
-  content   String          @db.VarChar(2000)
-  readAt    DateTime?       @map("read_at") @db.Timestamptz(3)
-  createdAt DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
-  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
-  author    User            @relation("MessageAuthor", fields: [authorId], references: [id], onDelete: Restrict)
-  reports   MessageReport[]
+  id             String          @id @default(uuid()) @db.Uuid
+  conversationId String          @map("conversation_id") @db.Uuid
+  authorId       String          @map("author_id") @db.Uuid
+  content        String          @db.VarChar(2000)
+  readAt         DateTime?       @map("read_at") @db.Timestamptz(3)
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  conversation   Conversation    @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  author         User            @relation("MessageAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+  reports        MessageReport[]
 
   @@unique([id, conversationId])
   @@index([conversationId, createdAt, id])
@@ -344,17 +375,17 @@ model Message {
 }
 
 model MessageReport {
-  id         String              @id @default(uuid()) @db.Uuid
-  conversationId String          @map("conversation_id") @db.Uuid
-  messageId  String?             @map("message_id") @db.Uuid
-  reporterId String              @map("reporter_id") @db.Uuid
-  reason     MessageReportReason
-  comment    String?             @db.VarChar(500)
-  createdAt  DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
-  handledAt  DateTime?           @map("handled_at") @db.Timestamptz(3)
-  conversation Conversation      @relation(fields: [conversationId], references: [id], onDelete: Cascade)
-  message    Message?            @relation(fields: [messageId, conversationId], references: [id, conversationId], onDelete: Cascade)
-  reporter   User                @relation("MessageReportReporter", fields: [reporterId], references: [id], onDelete: Restrict)
+  id             String              @id @default(uuid()) @db.Uuid
+  conversationId String              @map("conversation_id") @db.Uuid
+  messageId      String?             @map("message_id") @db.Uuid
+  reporterId     String              @map("reporter_id") @db.Uuid
+  reason         MessageReportReason
+  comment        String?             @db.VarChar(500)
+  createdAt      DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  handledAt      DateTime?           @map("handled_at") @db.Timestamptz(3)
+  conversation   Conversation        @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  message        Message?            @relation(fields: [messageId, conversationId], references: [id, conversationId], onDelete: Cascade)
+  reporter       User                @relation("MessageReportReporter", fields: [reporterId], references: [id], onDelete: Restrict)
 
   @@index([conversationId, reporterId])
   @@index([messageId, reporterId])
@@ -362,17 +393,17 @@ model MessageReport {
 }
 
 model Conversation {
-  id        String    @id @default(uuid()) @db.Uuid
-  tripId    String    @map("trip_id") @db.Uuid
-  senderId  String    @map("sender_id") @db.Uuid
-  travelerId String  @map("traveler_id") @db.Uuid
-  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-  trip      Trip      @relation(fields: [tripId], references: [id], onDelete: Restrict)
-  sender    User      @relation("ConversationSender", fields: [senderId], references: [id], onDelete: Restrict)
-  traveler  User      @relation("ConversationTraveler", fields: [travelerId], references: [id], onDelete: Restrict)
-  bookings  Booking[]
-  messages  Message[]
-  reports   MessageReport[]
+  id         String          @id @default(uuid()) @db.Uuid
+  tripId     String          @map("trip_id") @db.Uuid
+  senderId   String          @map("sender_id") @db.Uuid
+  travelerId String          @map("traveler_id") @db.Uuid
+  createdAt  DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  trip       Trip            @relation(fields: [tripId], references: [id], onDelete: Restrict)
+  sender     User            @relation("ConversationSender", fields: [senderId], references: [id], onDelete: Restrict)
+  traveler   User            @relation("ConversationTraveler", fields: [travelerId], references: [id], onDelete: Restrict)
+  bookings   Booking[]
+  messages   Message[]
+  reports    MessageReport[]
 
   @@unique([tripId, senderId])
   @@index([senderId, createdAt])

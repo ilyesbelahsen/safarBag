@@ -1,6 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { ParcelCategory } from '@prisma/client';
+import { ParcelCategory, UserIdentityStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { BookingExpirationService } from './booking-expiration.service.js';
 import { BookingsService } from './bookings.service.js';
@@ -14,11 +14,56 @@ describe('BookingsService request validation', () => {
   const config = new ConfigService({
     BOOKING_FEE_RATE_BASIS_POINTS: '1500',
   });
+
+  describe('BookingsService participant response', () => {
+    it('includes the public traveler rating fields expected by mobile clients', async () => {
+      const booking = {
+        id: 'booking-1',
+        tripId: 'trip-1',
+        trip: { travelerId: 'traveler-1' },
+        sender: {
+          id: 'sender-1',
+          firstName: 'Sender',
+          name: null,
+          description: null,
+          identityStatus: UserIdentityStatus.VERIFIED,
+          photoContentType: null,
+          deletedAt: null,
+        },
+        deliveryCode: null,
+      };
+      const prisma = {
+        $transaction: vi.fn().mockResolvedValue([1, [booking]]),
+        booking: {
+          count: vi.fn().mockResolvedValue(1),
+          findMany: vi.fn().mockResolvedValue([booking]),
+        },
+      } as unknown as PrismaService;
+      const expiration = {
+        expireSentBookingsIfDue: vi.fn().mockResolvedValue(undefined),
+      } as unknown as BookingExpirationService;
+      const service = new BookingsService(
+        prisma,
+        expiration,
+        {} as MessagesService,
+        new ConfigService(),
+      );
+
+      const result = await service.findSent('sender-1', { page: 1, limit: 10 });
+
+      expect(result.data[0].sender).toMatchObject({
+        id: 'sender-1',
+        rating: null,
+        reviewCount: 0,
+      });
+    });
+  });
   const service = new BookingsService(prisma, expiration, messages, config);
 
   function input(
     overrides: Partial<{
       grams: number;
+      luggageOptionId: string;
       items: Array<{
         description: string;
         category: ParcelCategory;
@@ -29,6 +74,7 @@ describe('BookingsService request validation', () => {
   ) {
     return {
       tripId: '4c16d7df-c181-4f36-96f3-76a42cebe08a',
+      luggageOptionId: '36bc7db8-fcb7-42f9-97e0-e9ca42386123',
       grams: 2_500,
       items: [
         {

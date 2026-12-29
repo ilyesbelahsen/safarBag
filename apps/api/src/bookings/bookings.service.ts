@@ -8,6 +8,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import {
   BookingStatus,
+  LuggagePricingMode,
   ParcelCategory,
   Prisma,
   TripStatus,
@@ -25,6 +26,7 @@ import { ListBookingsDto } from './dto/list-bookings.dto.js';
 import {
   bookingFeeRateBasisPoints,
   calculateBookingAmounts,
+  calculateFixedBookingAmounts,
 } from '../config/booking-pricing.js';
 
 const MAX_GRAMS = 2_147_483_647;
@@ -55,6 +57,19 @@ const BOOKING_INCLUDE = {
       instantBooking: true,
       luggageType: true,
       pricePerKgCents: true,
+    },
+  },
+  luggageOption: {
+    select: {
+      id: true,
+      luggageType: true,
+      pricingMode: true,
+      maxGrams: true,
+      totalGrams: true,
+      remainingGrams: true,
+      pricePerBagCents: true,
+      pricePerKgCents: true,
+      isBooked: true,
     },
   },
   sender: {
@@ -170,11 +185,22 @@ export class BookingsService {
             select: {
               travelerId: true,
               departureAt: true,
-              remainingGrams: true,
-              luggageType: true,
-              pricePerKgCents: true,
               instantBooking: true,
               status: true,
+              luggageOptions: {
+                where: { id: input.luggageOptionId },
+                select: {
+                  id: true,
+                  luggageType: true,
+                  pricingMode: true,
+                  maxGrams: true,
+                  totalGrams: true,
+                  remainingGrams: true,
+                  pricePerBagCents: true,
+                  pricePerKgCents: true,
+                  isBooked: true,
+                },
+              },
               traveler: { select: { identityStatus: true } },
             },
           }),
@@ -200,24 +226,35 @@ export class BookingsService {
         if (trip.departureAt <= now) {
           throw new ConflictException('The trip departure date has passed.');
         }
-        if (trip.remainingGrams < input.grams) {
+        const luggageOption = trip.luggageOptions[0];
+        if (
+          !luggageOption ||
+          !this.isOptionAvailableForWeight(luggageOption, input.grams)
+        ) {
           throw new ConflictException(
-            'The trip does not have enough remaining capacity.',
+            'The selected luggage option is unavailable.',
           );
         }
-        const bookingAmounts = calculateBookingAmounts(
-          trip.pricePerKgCents,
-          input.grams,
-          bookingFeeRateBasisPoints(this.config),
-        );
         if (
-          trip.luggageType === 'HOLD' &&
+          luggageOption.luggageType === 'HOLD' &&
           input.items.some((item) => item.category === ParcelCategory.BATTERIES)
         ) {
           throw new BadRequestException(
             'Batteries are prohibited in checked luggage.',
           );
         }
+        const feeRate = bookingFeeRateBasisPoints(this.config);
+        const bookingAmounts =
+          luggageOption.pricingMode === LuggagePricingMode.FULL
+            ? calculateFixedBookingAmounts(
+                luggageOption.pricePerBagCents!,
+                feeRate,
+              )
+            : calculateBookingAmounts(
+                luggageOption.pricePerKgCents!,
+                input.grams,
+                feeRate,
+              );
 
         const conversation = await this.messages.getOrCreateForBooking(
           transaction,
@@ -228,24 +265,18 @@ export class BookingsService {
 
         const instantBooking = trip.instantBooking;
         if (instantBooking) {
-          const capacity = await transaction.trip.updateMany({
-            where: {
-              id: input.tripId,
-              status: TripStatus.PUBLISHED,
-              remainingGrams: { gte: input.grams },
-            },
-            data: { remainingGrams: { decrement: input.grams } },
-          });
-          if (capacity.count !== 1) {
-            throw new ConflictException(
-              'The trip is unavailable or does not have enough capacity.',
-            );
-          }
+          await this.claimOptionCapacity(
+            transaction,
+            luggageOption.id,
+            luggageOption.pricingMode,
+            input.grams,
+          );
         }
 
         const booking = await transaction.booking.create({
           data: {
             tripId: input.tripId,
+            luggageOptionId: luggageOption.id,
             senderId,
             conversationId: conversation.id,
             grams: input.grams,
@@ -396,6 +427,9 @@ export class BookingsService {
                 traveler: { select: { identityStatus: true } },
               },
             },
+            luggageOption: {
+              select: { id: true, pricingMode: true, totalGrams: true },
+            },
             sender: { select: { identityStatus: true } },
           },
         });
@@ -446,20 +480,7 @@ export class BookingsService {
           );
         }
 
-        const capacity = await transaction.trip.updateMany({
-          where: {
-            id: current.tripId,
-            travelerId,
-            status: TripStatus.PUBLISHED,
-            remainingGrams: { gte: current.grams },
-          },
-          data: { remainingGrams: { decrement: current.grams } },
-        });
-        if (capacity.count !== 1) {
-          throw new ConflictException(
-            'The trip is unavailable or does not have enough capacity.',
-          );
-        }
+        await this.claimBookingCapacity(transaction, current);
 
         return transaction.booking.findUniqueOrThrow({
           where: { id },
@@ -570,6 +591,9 @@ export class BookingsService {
             trip: {
               select: { travelerId: true, totalGrams: true },
             },
+            luggageOption: {
+              select: { id: true, pricingMode: true, totalGrams: true },
+            },
           },
         });
         if (!current) {
@@ -616,20 +640,7 @@ export class BookingsService {
         }
 
         if (current.status === BookingStatus.ACCEPTED) {
-          const restored = await transaction.trip.updateMany({
-            where: {
-              id: current.tripId,
-              remainingGrams: {
-                lte: current.trip.totalGrams - current.grams,
-              },
-            },
-            data: { remainingGrams: { increment: current.grams } },
-          });
-          if (restored.count !== 1) {
-            throw new ConflictException(
-              'The trip capacity could not be restored safely.',
-            );
-          }
+          await this.restoreBookingCapacity(transaction, current);
         }
 
         return transaction.booking.findUniqueOrThrow({
@@ -678,6 +689,9 @@ export class BookingsService {
             trip: {
               select: { travelerId: true, totalGrams: true },
             },
+            luggageOption: {
+              select: { id: true, pricingMode: true, totalGrams: true },
+            },
           },
         });
         if (!current) {
@@ -708,20 +722,7 @@ export class BookingsService {
           );
         }
 
-        const restored = await transaction.trip.updateMany({
-          where: {
-            id: current.tripId,
-            remainingGrams: {
-              lte: current.trip.totalGrams - current.grams,
-            },
-          },
-          data: { remainingGrams: { increment: current.grams } },
-        });
-        if (restored.count !== 1) {
-          throw new ConflictException(
-            'The trip capacity could not be restored safely.',
-          );
-        }
+        await this.restoreBookingCapacity(transaction, current);
 
         const booking = await transaction.booking.findUniqueOrThrow({
           where: { id },
@@ -771,6 +772,8 @@ export class BookingsService {
       identityVerified:
         active && sender.identityStatus === UserIdentityStatus.VERIFIED,
       profilePhotoAvailable: active && sender.photoContentType !== null,
+      rating: null,
+      reviewCount: 0,
     };
   }
 
@@ -820,5 +823,135 @@ export class BookingsService {
       WHERE id = ${tripId}::uuid
       FOR UPDATE
     `;
+  }
+
+  private isOptionAvailableForWeight(
+    option: {
+      pricingMode: LuggagePricingMode;
+      maxGrams: number | null;
+      remainingGrams: number | null;
+      isBooked: boolean;
+    },
+    grams: number,
+  ): boolean {
+    return option.pricingMode === LuggagePricingMode.FULL
+      ? !option.isBooked && (option.maxGrams ?? 0) >= grams
+      : (option.remainingGrams ?? 0) >= grams;
+  }
+
+  private async claimOptionCapacity(
+    transaction: Prisma.TransactionClient,
+    optionId: string,
+    pricingMode: LuggagePricingMode,
+    grams: number,
+  ): Promise<void> {
+    const claimed =
+      pricingMode === LuggagePricingMode.FULL
+        ? await transaction.tripLuggageOption.updateMany({
+            where: { id: optionId, isBooked: false },
+            data: { isBooked: true },
+          })
+        : await transaction.tripLuggageOption.updateMany({
+            where: { id: optionId, remainingGrams: { gte: grams } },
+            data: { remainingGrams: { decrement: grams } },
+          });
+    if (claimed.count !== 1) {
+      throw new ConflictException(
+        'The selected luggage option is unavailable.',
+      );
+    }
+  }
+
+  private async claimBookingCapacity(
+    transaction: Prisma.TransactionClient,
+    booking: {
+      tripId: string;
+      grams: number;
+      luggageOptionId: string | null;
+      luggageOption: {
+        id: string;
+        pricingMode: LuggagePricingMode;
+      } | null;
+      trip: { remainingGrams: number };
+    },
+  ): Promise<void> {
+    if (booking.luggageOptionId && booking.luggageOption) {
+      await this.claimOptionCapacity(
+        transaction,
+        booking.luggageOption.id,
+        booking.luggageOption.pricingMode,
+        booking.grams,
+      );
+      return;
+    }
+    const capacity = await transaction.trip.updateMany({
+      where: {
+        id: booking.tripId,
+        status: TripStatus.PUBLISHED,
+        remainingGrams: { gte: booking.grams },
+      },
+      data: { remainingGrams: { decrement: booking.grams } },
+    });
+    if (capacity.count !== 1) {
+      throw new ConflictException(
+        'The trip is unavailable or does not have enough capacity.',
+      );
+    }
+  }
+
+  private async restoreBookingCapacity(
+    transaction: Prisma.TransactionClient,
+    booking: {
+      tripId: string;
+      grams: number;
+      luggageOptionId: string | null;
+      luggageOption: {
+        id: string;
+        pricingMode: LuggagePricingMode;
+        totalGrams: number | null;
+      } | null;
+      trip: { totalGrams: number };
+    },
+  ): Promise<void> {
+    if (booking.luggageOptionId && booking.luggageOption) {
+      const restored =
+        booking.luggageOption.pricingMode === LuggagePricingMode.FULL
+          ? await transaction.tripLuggageOption.updateMany({
+              where: {
+                id: booking.luggageOption.id,
+                isBooked: true,
+              },
+              data: { isBooked: false },
+            })
+          : await transaction.tripLuggageOption.updateMany({
+              where: {
+                id: booking.luggageOption.id,
+                remainingGrams: {
+                  lte: booking.luggageOption.totalGrams! - booking.grams,
+                },
+              },
+              data: { remainingGrams: { increment: booking.grams } },
+            });
+      if (restored.count !== 1) {
+        throw new ConflictException(
+          'The luggage option capacity could not be restored safely.',
+        );
+      }
+      return;
+    }
+    const restored = await transaction.trip.updateMany({
+      where: {
+        id: booking.tripId,
+        remainingGrams: {
+          lte: booking.trip.totalGrams - booking.grams,
+        },
+      },
+      data: { remainingGrams: { increment: booking.grams } },
+    });
+    if (restored.count !== 1) {
+      throw new ConflictException(
+        'The trip capacity could not be restored safely.',
+      );
+    }
   }
 }

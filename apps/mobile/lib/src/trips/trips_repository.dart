@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/api_client.dart';
@@ -80,8 +81,9 @@ class MyTripsPage {
 
 abstract interface class TripsRepository {
   Future<TripSearchPage> search(TripSearchQuery query);
-  Future<Trip> getById(String id);
-  Future<Trip> create(TripDraft draft);
+  Future<Trip> getById(String id, {int? grams});
+  Future<int> quoteOption(String tripId, String optionId, int grams);
+  Future<void> create(TripDraft draft);
   Future<MyTripsPage> findMine(TripListFilter filter);
   Future<Trip> cancel(String id);
 }
@@ -127,9 +129,12 @@ class ApiTripsRepository implements TripsRepository {
   }
 
   @override
-  Future<Trip> getById(String id) async {
+  Future<Trip> getById(String id, {int? grams}) async {
     try {
-      final response = await _client.dio.get<dynamic>('trips/$id');
+      final response = await _client.dio.get<dynamic>(
+        'trips/$id',
+        queryParameters: {'grams': ?grams},
+      );
       final body = response.data;
       if (body is! Map<String, dynamic>) {
         throw const FormatException('The server returned an invalid trip.');
@@ -141,19 +146,38 @@ class ApiTripsRepository implements TripsRepository {
   }
 
   @override
-  Future<Trip> create(TripDraft draft) async {
+  Future<int> quoteOption(String tripId, String optionId, int grams) async {
     try {
-      final response = await _client.dio.post<dynamic>(
-        'trips',
-        data: draft.toJson(),
+      final response = await _client.dio.get<dynamic>(
+        'trips/$tripId/quote',
+        queryParameters: {'luggageOptionId': optionId, 'grams': grams},
       );
       final body = response.data;
-      if (body is! Map<String, dynamic>) {
-        throw const FormatException('The server returned an invalid trip.');
+      if (body is! Map<String, dynamic> || body['amountCents'] is! int) {
+        throw const FormatException(
+          'The server returned an invalid luggage option quote.',
+        );
       }
-      return Trip.fromJson(body);
+      return body['amountCents'] as int;
     } on DioException catch (error) {
       throw ApiFailure.fromDio(error);
+    }
+  }
+
+  @override
+  Future<void> create(TripDraft draft) async {
+    try {
+      await _client.dio.post<dynamic>('trips', data: draft.toJson());
+    } on DioException catch (error, stackTrace) {
+      final failure = ApiFailure.fromDio(error);
+      debugPrint(
+        'Trip publication request failed: '
+        'status=${failure.statusCode ?? 'network'} '
+        'type=${error.type.name}'
+        '${failure.responseMessage == null ? '' : ' details=${failure.responseMessage}'}',
+      );
+      debugPrintStack(stackTrace: stackTrace);
+      throw failure;
     }
   }
 
@@ -196,6 +220,12 @@ final tripSearchProvider = FutureProvider.autoDispose
 final tripDetailProvider = FutureProvider.autoDispose.family<Trip, String>(
   (ref, id) => ref.watch(tripsRepositoryProvider).getById(id),
 );
+
+final tripDetailForWeightProvider = FutureProvider.autoDispose
+    .family<Trip, (String, int)>(
+      (ref, key) =>
+          ref.watch(tripsRepositoryProvider).getById(key.$1, grams: key.$2),
+    );
 
 final myTripsProvider = FutureProvider.autoDispose
     .family<MyTripsPage, TripListFilter>(

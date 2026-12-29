@@ -315,6 +315,60 @@ class AppLocalizationsFr extends AppLocalizations {
   String get cabinLuggage => 'Cabine';
 
   @override
+  String get backpackLuggage => 'Sac à dos';
+
+  @override
+  String get fullLuggageOption => 'Bagage complet';
+
+  @override
+  String get perKiloLuggageOption => 'Au kilo';
+
+  @override
+  String get enableLuggageOption => 'Proposer cette option';
+
+  @override
+  String get enableAtLeastOneLuggageOption =>
+      'Activez au moins une option de bagage.';
+
+  @override
+  String get maxBagWeightKg => 'Poids maximal autorisé (kg)';
+
+  @override
+  String get availableBagWeightKg => 'Kilos disponibles (kg)';
+
+  @override
+  String maxWeightSummary(String weight) {
+    return 'Max. $weight kg';
+  }
+
+  @override
+  String remainingWeightSummary(String weight) {
+    return '$weight kg disponibles';
+  }
+
+  @override
+  String get fullBagPrice => 'Prix du bagage entier';
+
+  @override
+  String get bookingLuggageOption => 'Choisissez une option de bagage';
+
+  @override
+  String get reserveBooking => 'Réserver';
+
+  @override
+  String get luggageOptionUnavailable =>
+      'Cette option ne peut plus être réservée.';
+
+  @override
+  String get bookingQuoteUnavailable =>
+      'Impossible de calculer le prix. Vérifiez votre connexion et réessayez.';
+
+  @override
+  String fromPrice(String price) {
+    return 'Dès $price';
+  }
+
+  @override
   String get tripDetails => 'Détail du trajet';
 
   @override

@@ -4,7 +4,6 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/generated/app_localizations.dart';
-import '../bookings/booking_price.dart';
 import 'geo_city_catalog.dart';
 import 'trip.dart';
 import 'trip_search_query.dart';
@@ -116,7 +115,9 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
                   key: const Key('trip-results'),
                   padding: const EdgeInsets.all(16),
                   itemCount:
-                      trips.length + 1 + (hasMore || _loadMoreError != null ? 1 : 0),
+                      trips.length +
+                      1 +
+                      (hasMore || _loadMoreError != null ? 1 : 0),
                   separatorBuilder: (context, index) =>
                       const SizedBox(height: 12),
                   itemBuilder: (context, index) {
@@ -141,7 +142,9 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
                     }
                     return Center(
                       child: TextButton(
-                        onPressed: _loadingMore ? null : () => _loadMore(hasMore),
+                        onPressed: _loadingMore
+                            ? null
+                            : () => _loadMore(hasMore),
                         child: _loadingMore
                             ? const CircularProgressIndicator()
                             : Text(strings.loadMore),
@@ -178,11 +181,7 @@ class _SearchSummaryBanner extends ConsumerWidget {
         query.destinationCityId.toString();
     final selectedDate = query.date == null
         ? null
-        : DateTime(
-            query.date!.year,
-            query.date!.month,
-            query.date!.day,
-          );
+        : DateTime(query.date!.year, query.date!.month, query.date!.day);
     final today = DateUtils.dateOnly(DateTime.now());
     final dateLabel = selectedDate == null
         ? strings.anyDate
@@ -210,7 +209,12 @@ class _SearchSummaryBanner extends ConsumerWidget {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    strings.searchSummary(origin, destination, dateLabel, weight),
+                    strings.searchSummary(
+                      origin,
+                      destination,
+                      dateLabel,
+                      weight,
+                    ),
                     style: Theme.of(context).textTheme.titleSmall,
                   ),
                 ),
@@ -236,27 +240,32 @@ class TripCard extends ConsumerWidget {
     final locale = Localizations.localeOf(context).toLanguageTag();
     final cityCatalog = ref.watch(geoCityCatalogProvider).value;
     final languageCode = Localizations.localeOf(context).languageCode;
-    final capacity = (trip.remainingGrams / 1_000).toStringAsFixed(1);
-    final currency = NumberFormat.currency(
-      locale: locale,
-      symbol: '€',
-    );
-    final displayGrams = grams ?? 1_000;
-    final quote = trip.bookingFeeRateBasisPoints == null
-        ? null
-        : calculateBookingPriceBreakdown(
-            pricePerKgCents: trip.pricePerKgCents,
-            grams: displayGrams,
-            feeRateBasisPoints: trip.bookingFeeRateBasisPoints!,
-          );
-    final price = quote == null
+    final currency = NumberFormat.currency(locale: locale, symbol: '€');
+    final priceCents = grams == null
+        ? trip.startingPriceCents
+        : trip.searchPriceCents;
+    final formattedPrice = priceCents == null
         ? '—'
-        : grams == null
-        ? '${currency.format(quote.totalAmountCents / 100)} / kg'
-        : strings.forWeight(
-            currency.format(quote.totalAmountCents / 100),
-            '${NumberFormat.decimalPattern(locale).format(grams! / 1_000)} kg',
-          );
+        : currency.format(priceCents / 100);
+    final price = grams == null
+        ? strings.fromPrice(formattedPrice)
+        : formattedPrice;
+    final luggageOptions = trip.luggageOptions
+        .where((option) => option.isAvailable)
+        .map((option) {
+          final label = _luggageTypeLabel(strings, option.luggageType);
+          final weightGrams = option.pricingMode == 'FULL'
+              ? option.maxGrams
+              : option.remainingGrams;
+          if (weightGrams == null) return label;
+          final weight = NumberFormat.decimalPattern(locale)
+              .format(weightGrams / 1_000);
+          final capacity = option.pricingMode == 'FULL'
+              ? strings.maxWeightSummary(weight)
+              : strings.remainingWeightSummary(weight);
+          return '$label · $capacity';
+        })
+        .join(' · ');
 
     final traveler = trip.traveler;
     return Card(
@@ -300,14 +309,12 @@ class TripCard extends ConsumerWidget {
                 ],
               ),
               const SizedBox(height: 10),
-              Text(strings.remainingCapacity('$capacity kg')),
+              if (luggageOptions.isNotEmpty) Text(luggageOptions),
               const Divider(height: 24),
               if (traveler != null)
                 InkWell(
                   key: Key('trip-traveler-${trip.id}'),
-                  onTap: () => context.push(
-                    '/travelers/${traveler.id}',
-                  ),
+                  onTap: () => context.push('/travelers/${traveler.id}'),
                   child: Row(
                     children: [
                       PublicTravelerAvatar(
@@ -319,8 +326,7 @@ class TripCard extends ConsumerWidget {
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text(
-                          traveler.firstName ??
-                              strings.travelerNameUnavailable,
+                          traveler.firstName ?? strings.travelerNameUnavailable,
                           style: Theme.of(context).textTheme.titleSmall,
                         ),
                       ),
@@ -342,6 +348,14 @@ class TripCard extends ConsumerWidget {
     );
   }
 }
+
+String _luggageTypeLabel(AppLocalizations strings, String type) =>
+    switch (type) {
+      'HOLD' => strings.holdLuggage,
+      'CABIN' => strings.cabinLuggage,
+      'BACKPACK' => strings.backpackLuggage,
+      _ => type,
+    };
 
 class _EmptyResults extends StatelessWidget {
   const _EmptyResults({required this.title, required this.description});

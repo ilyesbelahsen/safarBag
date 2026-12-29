@@ -2,6 +2,7 @@ import 'dotenv/config';
 import { ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import {
+  LuggagePricingMode,
   LuggageType,
   MessageReportReason,
   ParcelCategory,
@@ -116,7 +117,17 @@ describe('Messages API (PostgreSQL)', () => {
         luggageType: LuggageType.HOLD,
         pricePerKgCents: 1_000,
         status: TripStatus.PUBLISHED,
+        luggageOptions: {
+          create: {
+            luggageType: LuggageType.HOLD,
+            pricingMode: LuggagePricingMode.PER_KILO,
+            totalGrams: 10_000,
+            remainingGrams: 10_000,
+            pricePerKgCents: 1_000,
+          },
+        },
       },
+      include: { luggageOptions: { select: { id: true } } },
     });
     tripIds.push(trip.id);
     return trip;
@@ -129,6 +140,7 @@ describe('Messages API (PostgreSQL)', () => {
       .set('Authorization', `Bearer ${tokens.sender}`)
       .send({
         tripId: trip.id,
+        luggageOptionId: trip.luggageOptions[0].id,
         grams: 1_000,
         items: [
           {
@@ -265,6 +277,7 @@ describe('Messages API (PostgreSQL)', () => {
       .set('Authorization', as('sender'))
       .send({
         tripId: trip.id,
+        luggageOptionId: trip.luggageOptions[0].id,
         grams: 1_000,
         message: 'Je souhaite envoyer cette valise, merci.',
         items: [

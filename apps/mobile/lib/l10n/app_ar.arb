@@ -167,6 +167,42 @@
   },
   "holdLuggage": "الأمتعة المشحونة",
   "cabinLuggage": "أمتعة المقصورة",
+  "backpackLuggage": "حقيبة ظهر",
+  "fullLuggageOption": "أمتعة كاملة",
+  "perKiloLuggageOption": "حسب الكيلوغرام",
+  "enableLuggageOption": "اقتراح هذا الخيار",
+  "enableAtLeastOneLuggageOption": "فعّل خيارًا واحدًا على الأقل للأمتعة.",
+  "maxBagWeightKg": "الوزن الأقصى المسموح به (كغ)",
+  "availableBagWeightKg": "الكيلوغرامات المتاحة (كغ)",
+  "maxWeightSummary": "الحد الأقصى {weight} كغ",
+  "@maxWeightSummary": {
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "remainingWeightSummary": "{weight} كغ متاحة",
+  "@remainingWeightSummary": {
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "fullBagPrice": "سعر الأمتعة كاملة",
+  "bookingLuggageOption": "اختر خيار الأمتعة",
+  "reserveBooking": "احجز",
+  "luggageOptionUnavailable": "لم يعد هذا الخيار متاحًا للحجز.",
+  "bookingQuoteUnavailable": "تعذر حساب السعر. تحقق من اتصالك وحاول مجددًا.",
+  "fromPrice": "ابتداءً من {price}",
+  "@fromPrice": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
   "tripDetails": "تفاصيل الرحلة",
   "notSpecified": "غير محدد",
   "arrivalDate": "تاريخ الوصول",

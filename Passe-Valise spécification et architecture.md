@@ -56,18 +56,26 @@ Un même compte peut être voyageur et expéditeur.
   Une identité `VERIFIED` est toujours requise pour publier et réserver, et
   cette règle est appliquée par l’API comme par l’application mobile.
 
-1. Le voyageur publie : villes, date, numéro de vol, kilos, type (soute ou cabine), prix au kilo, catégories acceptées, lieux de remise et, facultativement, l’option « Réservation instantanée » (désactivée par défaut).
-2. L’expéditeur cherche, puis demande des kilos en déclarant le contenu (photos, valeur) et le récepteur.
+1. Le voyageur publie : villes, date, numéro de vol, catégories acceptées,
+   lieux de remise et, facultativement, l’option « Réservation instantanée »
+   (désactivée par défaut). Il active au moins une des trois options de bagage
+   (soute, cabine, sac à dos). Chaque option activée est soit un bagage complet
+   (poids maximal et prix fixe), soit une capacité au kilo (kilos disponibles
+   et prix au kilo).
+2. L’expéditeur choisit une option disponible du trajet et son poids, puis
+   déclare le contenu (photos, valeur) et le récepteur. Un bagage complet se
+   réserve en une seule fois ; les options au kilo partagent leur capacité.
 3. Si l’option instantanée est activée, la réservation est acceptée immédiatement
    et la capacité est débitée dans la même transaction. Sinon, la demande reste
    en attente pendant 24 h ; le voyageur peut l’accepter ou la refuser. La
-   capacité n’est débitée qu’à l’acceptation. La réservation enregistre si la
-   réponse du voyageur a été consultée par l’expéditeur.
+   capacité de l’option choisie n’est débitée qu’à l’acceptation. La réservation
+   enregistre si la réponse du voyageur a été consultée par l’expéditeur.
 4. Le récapitulatif propose Apple Pay, carte bancaire et PayPal, mais aucun
    moyen de paiement n’est activé et aucune donnée bancaire n’est collectée.
-   « Réserver » crée la réservation sans débit : le message indique que le
-   paiement n’est pas encore activé. L’annulation d’une réservation acceptée
-   restitue les kilos une seule fois, dans la même transaction.
+   « Réserver » crée la réservation sans débit : le message indique « Aucun
+   montant débité ». En instantané, elle est confirmée ; sinon elle est en
+   attente d’acceptation. L’annulation d’une réservation acceptée restitue la
+   capacité de l’option une seule fois, dans la même transaction.
 5. À la remise, y compris pour une réservation instantanée, le voyageur inspecte
    le colis ouvert et peut le refuser avec un motif obligatoire. Le refus annule
    la réservation et restitue atomiquement la capacité. Sinon, il confirme la prise en
@@ -99,7 +107,7 @@ Sorties : `REFUSÉE`, `EXPIRÉE`, `ANNULÉE`, `REFUSED_AT_INSPECTION`, `LITIGE`,
 
 | Sujet | Règle proposée |
 | --- | --- |
-| Commission | 15 % ajoutés au prix, payés par l’expéditeur |
+| Commission | Taux configurable (15 % par défaut), ajouté au prix de transport et payé par l’expéditeur |
 | Date de vol | 75 jours maximum après le paiement |
 | Annulation par l’expéditeur | Plus de 48 h avant la remise : remboursement hors commission. Ensuite : 50 % du prix au voyageur |
 | Annulation par le voyageur ou vol annulé | Remboursement intégral |
@@ -107,8 +115,13 @@ Sorties : `REFUSÉE`, `EXPIRÉE`, `ANNULÉE`, `REFUSED_AT_INSPECTION`, `LITIGE`,
 | Récepteur absent | Relances, puis litige après 72 h |
 | Code non saisi | Pas de versement automatique, examen par le support |
 | Valeur déclarée | 300 € maximum au lancement |
-| Réservation instantanée | Option désactivée par défaut ; si activée sur le trajet, la demande est immédiatement acceptée et les kilos sont décomptés atomiquement |
-| Poids | Pour une demande normale, les kilos sont décomptés à l'acceptation dans une transaction conditionnelle ; une demande en attente ne réserve pas de capacité |
+| Options de bagage | Au plus une option par type et par trajet : soute, cabine ou sac à dos ; au moins une option active à la publication |
+| Mode bagage complet | Un prix fixe et un poids maximal ; une réservation acceptée rend l’option indisponible jusqu’à restitution |
+| Mode au kilo | Un prix au kilo et une capacité ; une réservation acceptée décrémente les kilos de cette option |
+| Réservation instantanée | Option désactivée par défaut ; si activée sur le trajet, la demande est immédiatement acceptée et la capacité de l’option est débitée atomiquement |
+| Poids | Pour une demande normale, la capacité de l’option choisie est débitée à l'acceptation dans une transaction conditionnelle ; une demande en attente ne réserve pas de capacité |
+| Batteries | Interdites pour l’option soute |
+| Calcul des prix | L’API calcule et enregistre transport, frais et total en centimes ; le taux de frais est configurable (15 % par défaut), chaque étape est arrondie au centime |
 | Demande de réservation | L'expéditeur et le voyageur doivent avoir une identité vérifiée ; contenu déclaré et contact du récepteur obligatoires |
 | Expiration, refus et annulation | Une demande normale expire sans réponse sous 24 h ; l'annulation d'une réservation acceptée ou le refus motivé à l'inspection restitue les kilos atomiquement et une seule fois |
 | Paiement | Apple Pay, carte et PayPal sont affichés comme choix, sans collecte de données ni débit tant que le paiement n'est pas activé |
@@ -194,8 +207,11 @@ uniquement pour les trajets passés non annulés. Les réservations
 annulées, refusées, expirées ou remboursées ne contribuent pas au montant.
 
 La publication se fait dans un parcours plein écran, une étape par écran :
-départ, arrivée, date et heure, type et capacité de bagage, numéro de vol, prix
-au kilo, puis récapitulatif modifiable. Les villes de départ et d’arrivée
+départ, arrivée, date et heures obligatoires de départ et d’arrivée, options de
+bagage, numéro de vol, puis récapitulatif modifiable. Les options proposées
+sont « Soute », « Cabine » et « Sac à dos » ; les champs de capacité et de prix
+ne sont affichés que pour les options activées. Chaque option choisit « Bagage
+complet » ou « Au kilo » et renseigne les champs associés. Les villes de départ et d’arrivée
 doivent être différentes. le numéro de vol est obligatoire pour les nouveaux
 trajets et validé avant publication ; l’option « Réservation instantanée » est
 facultative, désactivée par défaut et communiquée avec le trajet public. Une fermeture avec saisie demande confirmation, et
@@ -204,26 +220,29 @@ connexion. Après la connexion, la publication nécessite une nouvelle action
 explicite de l’utilisateur. Les dates passées sont désactivées.
 
 Les résultats affichent un résumé de recherche réouvrant celle-ci avec ses
-critères, le nombre de trajets, puis les cartes avec trajet, prix au kilo,
-capacité et aperçu public du voyageur. Le détail présente la date, les heures
-locales de départ et d’arrivée (ou « non précisée » si absentes), les kilos,
-le prix, le bagage et le voyageur ; les avis inexistants sont affichés comme
-« Nouveau », sans note calculée. La barre d’action fixe propose « Contacter »
-et « Réserver ». Le profil public n’expose que le prénom, la photo, la
+critères, le nombre de trajets, puis les cartes avec trajet, options de bagage
+disponibles et aperçu public du voyageur. Les prix visibles sont les montants
+à payer, frais inclus, sans détail ni prix au kilo du voyageur. Avec un poids
+recherché, la carte et le détail affichent l’option compatible la moins chère ;
+sans poids, ils affichent « Dès X € ». Ce prix indicatif compare chaque option
+sur une base commune de 1 kg : prix au kilo pour 1 kg ou prix fixe du bagage
+complet, frais inclus. Le détail présente la date, les heures locales de départ
+et d’arrivée (ou « non précisée » si absentes), les options de bagage et le
+voyageur ; les avis inexistants sont affichés comme « Nouveau », sans note
+calculée. La barre d’action fixe propose « Contacter » et « Réserver ». Le profil public n’expose que le prénom, la photo, la
 description, le statut de vérification d’identité et les données d’avis. Le
 nom complet, les coordonnées et le numéro de vol ne sont jamais exposés aux
 invités par les routes publiques.
 
-« Réserver » ouvre un écran plein écran récapitulant le trajet, le poids, les
-colis, le récepteur et le prix estimé au prorata du poids, avec un message
-facultatif au voyageur. Ce message est ajouté à la conversation privée du
-trajet, y compris lorsqu’elle existait avant la réservation, sous les mêmes
-limites de fréquence. Apple Pay, carte bancaire et PayPal sont présentés comme
-des choix, sans collecte de données de paiement. Le bouton unique « Réserver »
-ne déclenche aucun paiement ; l’écran affiche « Paiement pas encore activé,
-aucun montant débité ». Le trajet détermine ensuite si la réservation est
-acceptée immédiatement avec débit atomique des kilos, ou créée en attente
-pendant 24 h sans réserver de capacité.
+« Réserver » ouvre un écran plein écran récapitulant le trajet, l’option et le
+poids, les colis, le récepteur et uniquement le prix final calculé par l’API,
+frais inclus. Si un poids a été recherché, il est repris sans le redemander et
+un lien « Modifier » permet de l’ajuster ; sans poids de recherche, l’écran le
+demande. Un message facultatif au voyageur est ajouté à la conversation privée
+du trajet, sous les mêmes limites de fréquence. Aucun moyen de paiement n’est
+collecté ou débité ; l’écran affiche « Aucun montant débité ». Le bouton
+« Réserver » déclenche la réservation, confirmée en instantané ou en attente
+d’acceptation du voyageur.
 
 Les états vides précisent le filtre courant et proposent « Rechercher votre
 prochain trajet ». Les sélecteurs de départ et d’arrivée sont des écrans plein
@@ -298,8 +317,9 @@ Monolithe modulaire : `auth`, `users`, `trips`, `bookings`, `payments`, `messagi
 | otp\_send\_events | clés hachées de l'adresse et de l'IP, date d'envoi |
 | refresh\_tokens | utilisateur, famille, hash, expiration, rotation, révocation |
 | cities | id GeoNames, nom principal, code pays, population, identifiant de fuseau IANA |
-| trips | id, voyageur\_id, départ/arrivée (identifiants de villes), date/heure locale de départ et d’arrivée, date\_vol UTC, numéro\_vol, kg\_total, kg\_restants, type, prix\_kg, instant\_booking (false par défaut), statut |
-| bookings | id, trip\_id, sender\_id, grams, declared\_value\_cents, statut, expires\_at (nul pour une acceptation instantanée), sender\_viewed\_at, inspection\_refusal\_reason |
+| trips | id, voyageur\_id, départ/arrivée (identifiants de villes), date/heure locale de départ et d’arrivée, date\_vol UTC, numéro\_vol, instant\_booking (false par défaut), statut ; les anciens champs de bagage sont conservés pour compatibilité |
+| trip\_luggage\_options | id, trip\_id, type (HOLD/CABIN/BACKPACK), mode (FULL/PER\_KILO), poids maximal ou kilos total/restant, prix fixe ou prix au kilo ; unicité (trip\_id, type) |
+| bookings | id, trip\_id, option\_bagage\_id, sender\_id, grams, transport\_amount\_cents, service\_fee\_cents, total\_amount\_cents, declared\_value\_cents, statut, expires\_at (nul pour une acceptation instantanée), sender\_viewed\_at, inspection\_refusal\_reason |
 | recipients | id, booking\_id, nom, téléphone, email |
 | booking\_delivery\_codes | booking\_id, hash du code, expiration, erreurs cumulées, envois réussis |
 | delivery\_code\_email\_sends | booking\_id, date de chaque envoi réussi |
@@ -314,8 +334,17 @@ Monolithe modulaire : `auth`, `users`, `trips`, `bookings`, `payments`, `messagi
 | disputes | id, booking\_id, motif, preuves, décision |
 | audit\_log | id, acteur, action, objet, date |
 
-Montants en centimes. Les instants de départ sont stockés en UTC ; les chaînes
-de départ et d’arrivée conservent les heures murales locales saisies pour
+Montants en centimes. La migration crée une option « Au kilo » correspondant
+aux champs historiques de chaque trajet et lie les réservations existantes à
+cette option, sans supprimer les colonnes historiques. Le tarif de frais est
+configuré par `BOOKING_FEE_RATE_BASIS_POINTS` (1 500 par défaut). Pour le mode
+au kilo, le transport est arrondi au centime depuis `(prixKgCentimes × grammes
++ 500) / 1 000` ; les frais sont arrondis depuis `(transportCentimes × tauxBps
++ 5 000) / 10 000`. Pour un bagage complet, le prix fixe constitue le transport.
+L’API est l’unique autorité de calcul ; elle enregistre les trois montants dans
+la réservation et fournit le devis affiché par l’application.
+
+Les instants de départ sont stockés en UTC ; les chaînes de départ et d’arrivée conservent les heures murales locales saisies pour
 chaque ville. La conversion du départ utilise le fuseau IANA GeoNames de la
 ville d’origine ; une heure locale inexistante lors d’un changement d’heure
 est refusée.
@@ -333,12 +362,13 @@ est refusée.
 | `POST /identity/session` | Vérification d’identité |
 | `GET /api/v1/trips/search` | Recherche publique par `originCityId` et `destinationCityId`, sans authentification ni données personnelles |
 | `GET /api/v1/trips/{id}` | Détail public, sans authentification ni données personnelles |
+| `GET /api/v1/trips/{id}/quote?grams={grammes}` | Devis serveur pour une option compatible, frais inclus |
 | `GET /api/v1/travelers/{id}`, `GET /api/v1/travelers/{id}/photo` | Profil et photo publics, champs explicitement autorisés uniquement |
-| `POST /api/v1/trips` | Publier un trajet, authentification et identité vérifiée requises ; `instantBooking` est facultatif et désactivé par défaut |
+| `POST /api/v1/trips` | Publier un trajet avec au moins une option de bagage unique par type ; authentification et identité vérifiée requises ; `instantBooking` est facultatif et désactivé par défaut |
 | `GET /api/v1/me/trips?filter=UPCOMING\|PAST\|CANCELLED` | Trajets filtrés et résumé (`estimatedEarningsCents`, `totalTrips`) du voyageur connecté |
 | `GET /api/v1/me/activity-summary` | Compteurs de demandes reçues à traiter, réponses envoyées non consultées et messages non lus |
 | `POST /api/v1/trips/{id}/cancel` | Annuler son trajet s'il n'a pas de réservation acceptée |
-| `POST /api/v1/bookings` | Réserver : authentification et identité vérifiée de l’expéditeur et du voyageur, kilos, contenu et e-mail du récepteur obligatoires ; message facultatif envoyé dans la conversation du trajet ; l’option du trajet décide entre acceptation instantanée et demande de 24 h |
+| `POST /api/v1/bookings` | Réserver une option du trajet : authentification et identité vérifiée de l’expéditeur et du voyageur, option, kilos, contenu et e-mail du récepteur obligatoires ; l’API calcule et persiste les montants ; message facultatif envoyé dans la conversation du trajet ; l’option du trajet décide entre acceptation instantanée et demande de 24 h |
 | `GET /api/v1/me/bookings/sent`, `GET /api/v1/me/bookings/received` | Lister les demandes envoyées ou reçues |
 | `POST /api/v1/me/bookings/sent/mark-responses-seen` | Marquer comme consultées les réponses de réservation visibles par l’expéditeur |
 | `GET /api/v1/bookings/{id}` | Consulter une réservation, participants uniquement |
