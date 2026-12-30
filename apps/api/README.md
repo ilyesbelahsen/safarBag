@@ -39,6 +39,9 @@ Pour appeler l'API depuis un aperçu Flutter Web sur le réseau local, définiss
 Plusieurs origines peuvent être séparées par des virgules. Les jokers (`*`)
 sont refusés.
 
+Le déploiement de bêta avec Docker, proxy HTTPS, migrations et sauvegardes est
+décrit dans [la procédure de déploiement](../../docs/deploiement-beta.md).
+
 ## Authentification
 
 - `POST /api/v1/auth/register/email-code/request` demande un code de vérification.

@@ -1,3 +1,5 @@
+import { isIP } from 'node:net';
+
 export function validateEnvironment(
   config: Record<string, unknown>,
 ): Record<string, unknown> {
@@ -72,6 +74,15 @@ export function validateEnvironment(
     if (!['true', 'false'].includes(String(config.SMTP_SECURE))) {
       throw new Error(
         'SMTP_SECURE must be either true or false in production.',
+      );
+    }
+
+    if (
+      typeof config.TRUSTED_PROXY_IP !== 'string' ||
+      isIP(config.TRUSTED_PROXY_IP) === 0
+    ) {
+      throw new Error(
+        'TRUSTED_PROXY_IP must be the exact IP address of the HTTPS proxy in production.',
       );
     }
   }

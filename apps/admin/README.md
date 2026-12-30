@@ -67,3 +67,6 @@ L’URL côté serveur est configurable avec `SAFARBAG_API_URL` (par défaut
 npm test
 npm run build
 ```
+
+Pour le déploiement de production avec Docker et proxy HTTPS, suivre
+[la procédure de déploiement bêta](../../docs/deploiement-beta.md).

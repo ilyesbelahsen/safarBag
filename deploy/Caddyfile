@@ -1,0 +1,19 @@
+{$DOMAIN} {
+	encode zstd gzip
+
+	handle /api/admin {
+		reverse_proxy admin:3001
+	}
+
+	handle /api/admin/* {
+		reverse_proxy admin:3001
+	}
+
+	handle /api/* {
+		reverse_proxy api:3000
+	}
+
+	handle {
+		reverse_proxy admin:3001
+	}
+}
