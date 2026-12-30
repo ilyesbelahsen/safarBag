@@ -52,6 +52,13 @@ For an iOS simulator, use the host's loopback address
 (`http://127.0.0.1:3000/api/v1/`). For a physical device, use an address
 reachable from that device. Use HTTPS for non-local deployments.
 
+Release APKs must use the beta keystore supplied through the
+`BETA_KEYSTORE_PATH`, `BETA_KEYSTORE_PASSWORD`, `BETA_KEY_ALIAS`, and
+`BETA_KEY_PASSWORD` environment variables. Keep the keystore outside Git.
+The repository `.gitignore` excludes keystores and `key.properties`. See
+[the beta deployment guide](../../docs/deploiement-beta.md) for local and
+GitHub Actions signing setup.
+
 ## Validate
 
 ```sh

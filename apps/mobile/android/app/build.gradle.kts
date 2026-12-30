@@ -4,6 +4,32 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+val betaStoreFile = providers.environmentVariable("BETA_KEYSTORE_PATH").orNull
+val betaStorePassword = providers.environmentVariable("BETA_KEYSTORE_PASSWORD").orNull
+val betaKeyAlias = providers.environmentVariable("BETA_KEY_ALIAS").orNull
+val betaKeyPassword = providers.environmentVariable("BETA_KEY_PASSWORD").orNull
+val betaSigningValues = listOf(
+    betaStoreFile,
+    betaStorePassword,
+    betaKeyAlias,
+    betaKeyPassword,
+)
+val betaSigningConfigured = betaSigningValues.all { !it.isNullOrBlank() }
+val releaseTaskRequested = gradle.startParameter.taskNames.any {
+    it.contains("release", ignoreCase = true)
+}
+
+if (betaSigningValues.any { !it.isNullOrBlank() } && !betaSigningConfigured) {
+    throw GradleException(
+        "Set BETA_KEYSTORE_PATH, BETA_KEYSTORE_PASSWORD, BETA_KEY_ALIAS, and BETA_KEY_PASSWORD together.",
+    )
+}
+if (releaseTaskRequested && !betaSigningConfigured) {
+    throw GradleException(
+        "Release APKs must be signed. Configure the beta signing environment variables; never use the debug key.",
+    )
+}
+
 android {
     namespace = "com.safarbag.safarbag_mobile"
     compileSdk = flutter.compileSdkVersion
@@ -29,11 +55,22 @@ android {
         versionName = flutter.versionName
     }
 
+    if (betaSigningConfigured) {
+        signingConfigs {
+            create("beta") {
+                storeFile = file(requireNotNull(betaStoreFile))
+                storePassword = requireNotNull(betaStorePassword)
+                keyAlias = requireNotNull(betaKeyAlias)
+                keyPassword = requireNotNull(betaKeyPassword)
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            if (betaSigningConfigured) {
+                signingConfig = signingConfigs.getByName("beta")
+            }
         }
     }
 }

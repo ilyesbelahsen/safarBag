@@ -1,0 +1,109 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, "feat/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  api:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/api/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+
+  admin:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/admin
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/admin/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
+  mobile:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/mobile
+    env:
+      BETA_KEYSTORE_BASE64: ${{ secrets.BETA_KEYSTORE_BASE64 }}
+      BETA_KEYSTORE_PASSWORD: ${{ secrets.BETA_KEYSTORE_PASSWORD }}
+      BETA_KEY_ALIAS: ${{ secrets.BETA_KEY_ALIAS }}
+      BETA_KEY_PASSWORD: ${{ secrets.BETA_KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+      - run: flutter build apk --debug
+      - name: Configure beta signing key
+        id: signing
+        shell: bash
+        run: |
+          values=("$BETA_KEYSTORE_BASE64" "$BETA_KEYSTORE_PASSWORD" "$BETA_KEY_ALIAS" "$BETA_KEY_PASSWORD")
+          present=0
+          for value in "${values[@]}"; do
+            [[ -n "$value" ]] && present=$((present + 1))
+          done
+          if [[ "$present" -eq 0 ]]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [[ "$present" -ne 4 ]]; then
+            echo "All four beta signing secrets must be configured." >&2
+            exit 1
+          fi
+          printf '%s' "$BETA_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/safarbag-beta.p12"
+          chmod 600 "$RUNNER_TEMP/safarbag-beta.p12"
+          echo "configured=true" >> "$GITHUB_OUTPUT"
+      - name: Build signed beta APK
+        if: steps.signing.outputs.configured == 'true' && vars.BETA_API_BASE_URL != ''
+        env:
+          BETA_KEYSTORE_PATH: ${{ runner.temp }}/safarbag-beta.p12
+          BETA_API_BASE_URL: ${{ vars.BETA_API_BASE_URL }}
+        run: flutter build apk --release --dart-define="API_BASE_URL=$BETA_API_BASE_URL"
+      - name: Upload signed beta APK
+        if: steps.signing.outputs.configured == 'true' && vars.BETA_API_BASE_URL != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: safarbag-beta-apk
+          path: apps/mobile/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+
+  container-images:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build API runtime image
+        run: docker build --file apps/api/Dockerfile --target runner --tag safarbag-api:ci .
+      - name: Build API migration image
+        run: docker build --file apps/api/Dockerfile --target migrator --tag safarbag-api-migrator:ci .
+      - name: Build admin image
+        run: docker build --file apps/admin/Dockerfile --tag safarbag-admin:ci .

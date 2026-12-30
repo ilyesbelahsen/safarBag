@@ -1,5 +1,6 @@
 import { Logger, ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import { isIP } from 'node:net';
 import helmet from 'helmet';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import type { NextFunction, Request, Response } from 'express';
@@ -12,6 +13,7 @@ async function bootstrap() {
     .split(',')
     .map((origin) => origin.trim())
     .filter(Boolean);
+  const trustedProxyIp = process.env.TRUSTED_PROXY_IP;
   const requestLogger = new Logger('TripRequests');
   const diagnosticRoutes = new Set([
     'POST /api/v1/trips',
@@ -25,6 +27,12 @@ async function bootstrap() {
   }
   if (corsOrigins.includes('*')) {
     throw new Error('CORS_ORIGINS must contain explicit origins, not "*".');
+  }
+  if (trustedProxyIp !== undefined && isIP(trustedProxyIp) === 0) {
+    throw new Error('TRUSTED_PROXY_IP must be one exact IP address.');
+  }
+  if (process.env.NODE_ENV === 'production' && !trustedProxyIp) {
+    throw new Error('TRUSTED_PROXY_IP is required in production.');
   }
 
   app.use((request: Request, response: Response, next: NextFunction) => {
@@ -43,6 +51,9 @@ async function bootstrap() {
 
   app.setGlobalPrefix('api/v1');
   app.use(helmet());
+  if (trustedProxyIp) {
+    app.getHttpAdapter().getInstance().set('trust proxy', trustedProxyIp);
+  }
   if (corsOrigins.length > 0) {
     app.enableCors({ origin: corsOrigins });
   }

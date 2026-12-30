@@ -42,6 +42,36 @@ describe('validateEnvironment', () => {
     ).toThrow('SMTP_HOST is required in production.');
   });
 
+  it('requires the exact trusted HTTPS proxy IP in production', () => {
+    const productionConfig = {
+      ...developmentConfig,
+      NODE_ENV: 'production',
+      SMTP_HOST: 'smtp.example.com',
+      SMTP_USER: 'safarbag',
+      SMTP_PASSWORD: 'smtp-password',
+      SMTP_FROM: 'SafarBag <noreply@example.com>',
+      SMTP_PORT: '587',
+      SMTP_SECURE: 'false',
+    };
+    expect(() => validateEnvironment(productionConfig)).toThrow(
+      'TRUSTED_PROXY_IP must be the exact IP address of the HTTPS proxy in production.',
+    );
+    expect(() =>
+      validateEnvironment({
+        ...productionConfig,
+        TRUSTED_PROXY_IP: '172.30.0.0/24',
+      }),
+    ).toThrow(
+      'TRUSTED_PROXY_IP must be the exact IP address of the HTTPS proxy in production.',
+    );
+    expect(
+      validateEnvironment({
+        ...productionConfig,
+        TRUSTED_PROXY_IP: '172.30.0.2',
+      }).TRUSTED_PROXY_IP,
+    ).toBe('172.30.0.2');
+  });
+
   it('validates the configurable booking fee rate', () => {
     expect(
       validateEnvironment({

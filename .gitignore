@@ -3,4 +3,11 @@ apps/api/.env
 apps/api/dist/
 apps/api/coverage/
 apps/api/*.tsbuildinfo
+deploy/.env.production
+deploy/backups/
+**/key.properties
+*.jks
+*.keystore
+*.p12
+*.pfx
 .github/modernize/.runtime/
