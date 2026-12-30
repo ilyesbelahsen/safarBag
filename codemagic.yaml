@@ -1,0 +1,37 @@
+workflows:
+  safarbag-ios-beta:
+    name: SafarBag iOS beta
+    max_build_duration: 120
+    instance_type: mac_mini_m2
+    working_directory: apps/mobile
+    integrations:
+      app_store_connect: SafarBag App Store Connect
+    environment:
+      flutter: stable
+      xcode: latest
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.safarbag.safarbagMobile
+      vars:
+        BETA_API_BASE_URL: "https://beta.safarbag.fr/api/v1/"
+    scripts:
+      - name: Install Flutter dependencies
+        script: flutter pub get
+      - name: Analyze Dart code
+        script: flutter analyze
+      - name: Run Flutter tests
+        script: flutter test
+      - name: Apply iOS code signing
+        script: xcode-project use-profiles
+      - name: Build signed IPA
+        script: |
+          flutter build ipa --release \
+            --build-number="$BUILD_NUMBER" \
+            --dart-define="API_BASE_URL=$BETA_API_BASE_URL" \
+            --export-options-plist=/Users/builder/export_options.plist
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
