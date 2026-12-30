@@ -8,6 +8,10 @@ import { AppModule } from './app.module.js';
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   const port = Number(process.env.PORT ?? 3000);
+  const corsOrigins = (process.env.CORS_ORIGINS ?? '')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
   const requestLogger = new Logger('TripRequests');
   const diagnosticRoutes = new Set([
     'POST /api/v1/trips',
@@ -18,6 +22,9 @@ async function bootstrap() {
 
   if (!Number.isInteger(port) || port < 1 || port > 65_535) {
     throw new Error('PORT must be an integer between 1 and 65535.');
+  }
+  if (corsOrigins.includes('*')) {
+    throw new Error('CORS_ORIGINS must contain explicit origins, not "*".');
   }
 
   app.use((request: Request, response: Response, next: NextFunction) => {
@@ -36,6 +43,9 @@ async function bootstrap() {
 
   app.setGlobalPrefix('api/v1');
   app.use(helmet());
+  if (corsOrigins.length > 0) {
+    app.enableCors({ origin: corsOrigins });
+  }
   app.useGlobalPipes(
     new ValidationPipe({
       transform: true,

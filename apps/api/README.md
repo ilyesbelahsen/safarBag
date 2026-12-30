@@ -33,6 +33,12 @@ L'URL de santé est `GET http://localhost:3000/api/v1/health`. La documentation
 OpenAPI est exposée en dehors de l'environnement `production` à
 `http://localhost:3000/docs`.
 
+Pour appeler l'API depuis un aperçu Flutter Web sur le réseau local, définissez
+`CORS_ORIGINS` dans `.env` avec l'origine exacte du navigateur, par exemple
+`http://<IP_DU_PC>:8080` (remplacez `<IP_DU_PC>` par l'adresse IPv4 du PC).
+Plusieurs origines peuvent être séparées par des virgules. Les jokers (`*`)
+sont refusés.
+
 ## Authentification
 
 - `POST /api/v1/auth/register/email-code/request` demande un code de vérification.

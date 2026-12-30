@@ -412,6 +412,7 @@ class _MyTripCard extends ConsumerWidget {
                   ),
               ],
             ),
+            const SizedBox(height: AppSpacing.md),
             AppRouteSummary(
               departureTime: localDeparture == null
                   ? strings.notSpecified
@@ -436,13 +437,21 @@ class _MyTripCard extends ConsumerWidget {
             ),
             const SizedBox(height: AppSpacing.sm),
             Text(strings.tripDate(departure)),
-            for (final summary in luggageCapacitySummaries) Text(summary),
+            const SizedBox(height: AppSpacing.xs),
+            for (final summary in luggageCapacitySummaries) ...[
+              Text(summary),
+              const SizedBox(height: AppSpacing.xs),
+            ],
+            const SizedBox(height: AppSpacing.xs),
             AppBadge(
               label: Text('${strings.tripStatus}: $status'),
               tone: _tripBadgeTone(trip.status),
             ),
-            if (trip.instantBooking) Text(strings.instantBooking),
-            const SizedBox(height: 8),
+            if (trip.instantBooking) ...[
+              const SizedBox(height: AppSpacing.sm),
+              Text(strings.instantBooking),
+            ],
+            const SizedBox(height: AppSpacing.md),
             Align(
               alignment: AlignmentDirectional.centerEnd,
               child: FilledButton(
@@ -519,6 +528,7 @@ class _BookingJourneyCard extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             AppBadge(label: Text(strings.senderRole)),
+            const SizedBox(height: AppSpacing.md),
             if (booking.trip.traveler case final traveler?) ...[
               PublicTravelerSummary(traveler: traveler),
               const SizedBox(height: 8),
@@ -532,6 +542,7 @@ class _BookingJourneyCard extends ConsumerWidget {
             ),
             const SizedBox(height: AppSpacing.sm),
             Text(strings.tripDate(date)),
+            const SizedBox(height: AppSpacing.xs),
             Text(
               strings.bookingSummary(
                 bookingLuggageSummary(booking, strings, locale),

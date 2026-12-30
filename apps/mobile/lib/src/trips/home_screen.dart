@@ -7,6 +7,7 @@ import '../../l10n/generated/app_localizations.dart';
 import '../common/app_icons.dart';
 import '../auth/login_prompt.dart';
 import '../settings/locale_controller.dart';
+import '../theme/spacing.dart';
 import 'city_picker_screen.dart';
 import 'geo_city_catalog.dart';
 import 'recent_searches.dart';
@@ -290,47 +291,52 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ],
         ),
         for (final entry in entries)
-          Card(
-            child: ListTile(
-              key: Key('recent-search-${entry.storageKey}'),
-              title: Text(
-                '${catalog.formatCity(entry.originCityId, '', languageCode)}'
-                ' → '
-                '${catalog.formatCity(entry.destinationCityId, '', languageCode)}',
-              ),
-              subtitle: Text(
-                strings.recentSearchDetails(
-                  entry.date == null
-                      ? strings.anyDate
-                      : DateFormat.yMMMd(locale).format(entry.date!),
-                  _searchCriteriaLabel(
-                    strings,
-                    entry.luggageSelections,
-                    entry.mode,
-                    entry.grams,
-                    entry.luggageTypes,
-                    locale,
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+            child: Card(
+              child: ListTile(
+                key: Key('recent-search-${entry.storageKey}'),
+                title: Text(
+                  '${catalog.formatCity(entry.originCityId, '', languageCode)}'
+                  ' → '
+                  '${catalog.formatCity(entry.destinationCityId, '', languageCode)}',
+                ),
+                subtitle: Text(
+                  strings.recentSearchDetails(
+                    entry.date == null
+                        ? strings.anyDate
+                        : DateFormat.yMMMd(locale).format(entry.date!),
+                    _searchCriteriaLabel(
+                      strings,
+                      entry.luggageSelections,
+                      entry.mode,
+                      entry.grams,
+                      entry.luggageTypes,
+                      locale,
+                    ),
                   ),
                 ),
-              ),
-              onTap: () => _openRecentSearch(entry),
-              trailing: IconButton(
-                key: Key('remove-recent-search-${entry.storageKey}'),
-                tooltip: strings.removeRecentSearch,
-                onPressed: () async {
-                  try {
-                    await ref
-                        .read(recentSearchesProvider.notifier)
-                        .remove(entry);
-                  } catch (error) {
-                    if (mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text(strings.recentSearchSaveFailed)),
-                      );
+                onTap: () => _openRecentSearch(entry),
+                trailing: IconButton(
+                  key: Key('remove-recent-search-${entry.storageKey}'),
+                  tooltip: strings.removeRecentSearch,
+                  onPressed: () async {
+                    try {
+                      await ref
+                          .read(recentSearchesProvider.notifier)
+                          .remove(entry);
+                    } catch (error) {
+                      if (mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(strings.recentSearchSaveFailed),
+                          ),
+                        );
+                      }
                     }
-                  }
-                },
-                icon: const Icon(AppIcons.delete),
+                  },
+                  icon: const Icon(AppIcons.delete),
+                ),
               ),
             ),
           ),

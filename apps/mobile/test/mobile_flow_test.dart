@@ -709,7 +709,8 @@ void main() {
       );
       await tester.pumpAndSettle();
       await _selectCity(tester, 'trip-origin', 'Paris', 2_988_507);
-      await tester.tap(find.byKey(const Key('publish-wizard-close')));
+      expect(find.byKey(const Key('publish-wizard-close')), findsNothing);
+      await tester.tap(find.byKey(const Key('publish-wizard-back')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('publish-wizard-discard')), findsOneWidget);
 
@@ -717,7 +718,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('trip-origin')), findsOneWidget);
 
-      await tester.tap(find.byKey(const Key('publish-wizard-close')));
+      await tester.tap(find.byKey(const Key('publish-wizard-back')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('publish-wizard-discard')));
       await tester.pumpAndSettle();

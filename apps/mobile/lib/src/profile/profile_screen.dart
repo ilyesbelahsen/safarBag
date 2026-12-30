@@ -125,7 +125,7 @@ class _AboutProfileTab extends ConsumerWidget {
             ),
           ],
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpacing.xl),
         _SectionTitle(title: strings.personalInformation),
         Card(
           child: Column(
@@ -146,7 +146,7 @@ class _AboutProfileTab extends ConsumerWidget {
             ],
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpacing.xl),
         _SectionTitle(title: strings.verification),
         Card(
           child: Column(
@@ -157,7 +157,10 @@ class _AboutProfileTab extends ConsumerWidget {
                 verified: user.emailVerified,
                 strings: strings,
               ),
-              const Divider(height: 1),
+              const Padding(
+                padding: EdgeInsetsDirectional.only(start: 64),
+                child: Divider(height: 1),
+              ),
               _VerificationRow(
                 icon: AppIcons.phone,
                 label: strings.phoneLabel,
@@ -167,16 +170,16 @@ class _AboutProfileTab extends ConsumerWidget {
             ],
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpacing.md),
         _IdentityVerificationCard(user: user),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpacing.md),
         Card(
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Text(strings.emailAuthenticationNotice),
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpacing.xl),
         _SectionTitle(title: strings.shortDescription),
         Card(
           child: Padding(
@@ -188,7 +191,7 @@ class _AboutProfileTab extends ConsumerWidget {
             ),
           ),
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: AppSpacing.xxl),
       ],
     );
   }
@@ -250,32 +253,46 @@ class _IdentityVerificationCardState
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(AppIcons.badge),
-              title: Text(strings.identityStatus),
-              trailing: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  maxWidth: AppSpacing.trailingBadgeMaxWidth,
-                ),
-                child: AppBadge(
-                  label: Text(
-                    statusLabel,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+              child: Row(
+                children: [
+                  const Icon(AppIcons.badge),
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(child: Text(strings.identityStatus)),
+                  const SizedBox(width: AppSpacing.sm),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      maxWidth: AppSpacing.trailingBadgeMaxWidth,
+                    ),
+                    child: AppBadge(
+                      label: Text(
+                        statusLabel,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                      ),
+                      tone: verified
+                          ? AppBadgeTone.success
+                          : AppBadgeTone.neutral,
+                    ),
                   ),
-                  tone: verified ? AppBadgeTone.success : AppBadgeTone.neutral,
-                ),
+                ],
               ),
-              subtitle: status == 'REJECTED'
-                  ? Text(widget.user.identityReviewReason ?? '')
-                  : null,
             ),
-            if (status == 'PENDING') Text(strings.identityPendingHelp),
+            if (status == 'REJECTED' &&
+                widget.user.identityReviewReason?.isNotEmpty == true) ...[
+              const SizedBox(height: AppSpacing.xs),
+              Text(widget.user.identityReviewReason!),
+            ],
+            if (status == 'PENDING') ...[
+              const SizedBox(height: AppSpacing.sm),
+              Text(strings.identityPendingHelp),
+            ],
             if (canRequest) ...[
+              const SizedBox(height: AppSpacing.sm),
               Text(strings.identityRequestHelp),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpacing.md),
               FilledButton(
                 onPressed: _submitting ? null : _requestVerification,
                 child: _submitting
@@ -288,7 +305,7 @@ class _IdentityVerificationCardState
               ),
             ],
             if (_error != null) ...[
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.sm),
               Text(
                 _error!,
                 style: TextStyle(color: Theme.of(context).colorScheme.error),
@@ -513,7 +530,7 @@ class _SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 8),
+    padding: const EdgeInsets.only(bottom: AppSpacing.md),
     child: Text(title, style: Theme.of(context).textTheme.titleMedium),
   );
 }
@@ -532,24 +549,32 @@ class _VerificationRow extends StatelessWidget {
   final AppLocalizations strings;
 
   @override
-  Widget build(BuildContext context) => ListTile(
-    leading: Icon(icon),
-    title: Text(label),
-    trailing: ConstrainedBox(
-      constraints: const BoxConstraints(
-        maxWidth: AppSpacing.trailingBadgeMaxWidth,
-      ),
-      child: AppBadge(
-        label: Text(
-          verified
-              ? strings.verificationVerified
-              : strings.verificationUnverified,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          textAlign: TextAlign.center,
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(
+      horizontal: AppSpacing.md,
+      vertical: AppSpacing.sm,
+    ),
+    child: Row(
+      children: [
+        Icon(icon),
+        const SizedBox(width: AppSpacing.md),
+        Expanded(child: Text(label)),
+        const SizedBox(width: AppSpacing.sm),
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 132),
+          child: AppBadge(
+            label: Text(
+              verified
+                  ? strings.verificationVerified
+                  : strings.verificationUnverified,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+            ),
+            tone: verified ? AppBadgeTone.success : AppBadgeTone.neutral,
+          ),
         ),
-        tone: verified ? AppBadgeTone.success : AppBadgeTone.neutral,
-      ),
+      ],
     ),
   );
 }

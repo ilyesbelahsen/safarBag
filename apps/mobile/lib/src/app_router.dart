@@ -257,53 +257,45 @@ class _AppShellState extends ConsumerState<AppShell> {
     };
     return Scaffold(
       body: widget.child,
-      bottomNavigationBar: widget.location == '/publish-trip'
-          ? null
-          : AppBottomNavigationBar(
-              selectedIndex: selectedIndex,
-              onDestinationSelected: (index) async {
-                const destinations = [
-                  '/home',
-                  '/publish-trip',
-                  '/my-trips',
-                  '/messages',
-                  '/profile',
-                ];
-                final destination = destinations[index];
-                if (destination == '/my-trips' ||
-                    destination == '/messages' ||
-                    destination == '/profile') {
-                  if (!await requireSignIn(context, ref) || !context.mounted) {
-                    return;
-                  }
-                }
-                context.go(destination);
-              },
-              destinations: [
-                AppNavDestination(
-                  icon: AppIcons.search,
-                  label: strings.navSearch,
-                ),
-                AppNavDestination(
-                  icon: AppIcons.publish,
-                  label: strings.navPublish,
-                ),
-                AppNavDestination(
-                  icon: AppIcons.trips,
-                  label: strings.myTrips,
-                  badgeCount: activity?.tripBadgeCount ?? 0,
-                ),
-                AppNavDestination(
-                  icon: AppIcons.messages,
-                  label: strings.navMessages,
-                  badgeCount: activity?.unreadMessages ?? 0,
-                ),
-                AppNavDestination(
-                  icon: AppIcons.profile,
-                  label: strings.profileTitle,
-                ),
-              ],
-            ),
+      bottomNavigationBar: AppBottomNavigationBar(
+        selectedIndex: selectedIndex,
+        onDestinationSelected: (index) async {
+          const destinations = [
+            '/home',
+            '/publish-trip',
+            '/my-trips',
+            '/messages',
+            '/profile',
+          ];
+          final destination = destinations[index];
+          if (destination == '/my-trips' ||
+              destination == '/messages' ||
+              destination == '/profile') {
+            if (!await requireSignIn(context, ref) || !context.mounted) {
+              return;
+            }
+          }
+          context.go(destination);
+        },
+        destinations: [
+          AppNavDestination(icon: AppIcons.search, label: strings.navSearch),
+          AppNavDestination(icon: AppIcons.publish, label: strings.navPublish),
+          AppNavDestination(
+            icon: AppIcons.trips,
+            label: strings.myTrips,
+            badgeCount: activity?.tripBadgeCount ?? 0,
+          ),
+          AppNavDestination(
+            icon: AppIcons.messages,
+            label: strings.navMessages,
+            badgeCount: activity?.unreadMessages ?? 0,
+          ),
+          AppNavDestination(
+            icon: AppIcons.profile,
+            label: strings.profileTitle,
+          ),
+        ],
+      ),
     );
   }
 }

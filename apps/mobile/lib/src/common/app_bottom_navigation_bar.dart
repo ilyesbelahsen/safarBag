@@ -33,7 +33,7 @@ class AppBottomNavigationBar extends StatelessWidget {
     top: false,
     minimum: const EdgeInsets.only(bottom: AppSpacing.sm),
     child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: AppColors.navigation,
@@ -80,8 +80,8 @@ class _NavigationItem extends StatelessWidget {
       label: destination.label,
       child: Padding(
         padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.xxs,
-          vertical: AppSpacing.xs,
+          horizontal: AppSpacing.xs,
+          vertical: AppSpacing.sm,
         ),
         child: Material(
           color: selected ? AppColors.navigationActive : Colors.transparent,
@@ -102,6 +102,7 @@ class _NavigationItem extends StatelessWidget {
                   ),
                   child: Icon(destination.icon, size: 24, color: color),
                 ),
+                const SizedBox(height: AppSpacing.xs),
                 Text(
                   destination.label,
                   maxLines: 1,

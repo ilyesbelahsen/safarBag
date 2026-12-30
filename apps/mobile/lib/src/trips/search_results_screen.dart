@@ -348,6 +348,18 @@ class TripCard extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(
+                  price,
+                  maxLines: 1,
+                  textAlign: TextAlign.start,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.headlineSmall
+                      ?.copyWith(color: AppColors.accent),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.sm),
               AppRouteSummary(
                 departureTime: departure == null
                     ? strings.notSpecified
@@ -357,14 +369,6 @@ class TripCard extends ConsumerWidget {
                     ? null
                     : DateFormat.Hm(locale).format(arrival),
                 destination: destination,
-                trailing: Text(
-                  price,
-                  maxLines: 2,
-                  textAlign: TextAlign.end,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.headlineSmall
-                      ?.copyWith(color: AppColors.accent),
-                ),
               ),
               if (departure != null) ...[
                 const SizedBox(height: AppSpacing.sm),

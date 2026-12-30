@@ -859,14 +859,6 @@ class _PublishTripScreenState extends ConsumerState<PublishTripScreen> {
             icon: Icon(AppIcons.back(context)),
           ),
           title: Text(strings.publishTrip),
-          actions: [
-            IconButton(
-              key: const Key('publish-wizard-close'),
-              tooltip: strings.close,
-              onPressed: _requestClose,
-              icon: const Icon(AppIcons.close),
-            ),
-          ],
           bottom: PreferredSize(
             preferredSize: const Size.fromHeight(4),
             child: Semantics(
@@ -916,34 +908,39 @@ class _PublishTripScreenState extends ConsumerState<PublishTripScreen> {
                         children: [
                           if (_step > 0)
                             Expanded(
-                              child: OutlinedButton(
-                                key: const Key('publish-wizard-previous'),
-                                onPressed: _submitting ? null : _back,
-                                child: Text(strings.publishWizardBack),
+                              child: Align(
+                                alignment: AlignmentDirectional.centerStart,
+                                child: IconButton.outlined(
+                                  key: const Key('publish-wizard-previous'),
+                                  tooltip: strings.publishWizardBack,
+                                  onPressed: _submitting ? null : _back,
+                                  icon: Icon(AppIcons.back(context)),
+                                ),
                               ),
                             ),
                           if (_step > 0) const SizedBox(width: AppSpacing.sm),
-                          Expanded(
-                            child: FilledButton(
-                              key: Key(
-                                _step == _stepCount - 1
-                                    ? 'publish-trip-submit'
-                                    : 'publish-wizard-next',
+                          if (_step == _stepCount - 1)
+                            Expanded(
+                              child: FilledButton(
+                                key: const Key('publish-trip-submit'),
+                                onPressed: _submitting ? null : _publish,
+                                child: _submitting
+                                    ? const CircularProgressIndicator()
+                                    : Text(strings.publishTrip),
                               ),
-                              onPressed: _submitting
-                                  ? null
-                                  : _step == _stepCount - 1
-                                  ? _publish
-                                  : _continue,
-                              child: _submitting
-                                  ? const CircularProgressIndicator()
-                                  : Text(
-                                      _step == _stepCount - 1
-                                          ? strings.publishTrip
-                                          : strings.publishWizardContinue,
-                                    ),
+                            )
+                          else
+                            Expanded(
+                              child: Align(
+                                alignment: AlignmentDirectional.centerEnd,
+                                child: IconButton.filled(
+                                  key: const Key('publish-wizard-next'),
+                                  tooltip: strings.publishWizardContinue,
+                                  onPressed: _submitting ? null : _continue,
+                                  icon: Icon(AppIcons.forward(context)),
+                                ),
+                              ),
                             ),
-                          ),
                         ],
                       ),
                     ),
