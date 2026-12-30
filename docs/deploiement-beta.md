@@ -62,10 +62,11 @@ serveur SMTP. Ce réseau n'expose aucun port entrant ; l'API reste joignable par
 Caddy sur le réseau privé backend.
 
 L'API ne fait confiance qu'à l'adresse exacte `172.31.0.2`, attribuée au
-conteneur Caddy sur le réseau privé Compose. `TRUSTED_PROXY_IP` est vérifiée en
-production et n'accepte ni `*`, ni une plage réseau. Ne pas changer cette
-adresse sans modifier conjointement le réseau Compose et la configuration de
-l'API.
+conteneur Caddy sur le réseau privé Compose. Le pool dynamique Docker est limité
+à `172.31.0.128/25` pour réserver cette adresse fixe à Caddy. `TRUSTED_PROXY_IP`
+est vérifiée en production et n'accepte ni `*`, ni une plage réseau. Ne pas
+changer l'adresse du proxy ni le pool IPAM sans modifier conjointement le réseau
+Compose et la configuration de l'API.
 
 Contrôles utiles :
 
