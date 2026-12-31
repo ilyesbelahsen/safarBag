@@ -5,12 +5,16 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { BookingExpirationService } from './booking-expiration.service.js';
 import { BookingsService } from './bookings.service.js';
 import { MessagesService } from '../messages/messages.service.js';
+import { PushNotificationsService } from '../notifications/push-notifications.service.js';
 
 describe('BookingsService request validation', () => {
   const transaction = vi.fn();
   const prisma = { $transaction: transaction } as unknown as PrismaService;
   const expiration = {} as BookingExpirationService;
   const messages = {} as MessagesService;
+  const pushNotifications = {
+    enqueue: vi.fn().mockResolvedValue({ id: 'notification-id' }),
+  } as unknown as PushNotificationsService;
   const config = new ConfigService({
     BOOKING_FEE_RATE_BASIS_POINTS: '1500',
   });
@@ -57,6 +61,7 @@ describe('BookingsService request validation', () => {
         prisma,
         expiration,
         {} as MessagesService,
+        pushNotifications,
         new ConfigService(),
       );
 
@@ -78,7 +83,13 @@ describe('BookingsService request validation', () => {
       expect(result.data[0].trip.traveler).not.toHaveProperty('email');
     });
   });
-  const service = new BookingsService(prisma, expiration, messages, config);
+  const service = new BookingsService(
+    prisma,
+    expiration,
+    messages,
+    pushNotifications,
+    config,
+  );
 
   function input(
     overrides: Partial<{

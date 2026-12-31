@@ -13,6 +13,8 @@ class UserProfile {
     this.profilePhotoAvailable = false,
     this.emailProductUpdates = false,
     this.emailPromotions = false,
+    this.pushMessages = true,
+    this.pushBookingUpdates = true,
     this.savingsAvailable = false,
     this.totalTrips = 0,
   });
@@ -30,6 +32,8 @@ class UserProfile {
   final bool profilePhotoAvailable;
   final bool emailProductUpdates;
   final bool emailPromotions;
+  final bool pushMessages;
+  final bool pushBookingUpdates;
   final bool savingsAvailable;
   final int totalTrips;
 
@@ -66,6 +70,12 @@ class UserProfile {
         fallback: false,
       ),
       emailPromotions: _optionalBool(json, 'emailPromotions', fallback: false),
+      pushMessages: _optionalBool(json, 'pushMessages', fallback: true),
+      pushBookingUpdates: _optionalBool(
+        json,
+        'pushBookingUpdates',
+        fallback: true,
+      ),
       savingsAvailable: _optionalBool(
         json,
         'savingsAvailable',
@@ -74,6 +84,29 @@ class UserProfile {
       totalTrips: totalTrips as int? ?? 0,
     );
   }
+
+  UserProfile copyWith({
+    bool? pushMessages,
+    bool? pushBookingUpdates,
+  }) => UserProfile(
+    id: id,
+    email: email,
+    identityStatus: identityStatus,
+    identityReviewReason: identityReviewReason,
+    name: name,
+    phone: phone,
+    postalAddress: postalAddress,
+    description: description,
+    emailVerified: emailVerified,
+    phoneVerified: phoneVerified,
+    profilePhotoAvailable: profilePhotoAvailable,
+    emailProductUpdates: emailProductUpdates,
+    emailPromotions: emailPromotions,
+    pushMessages: pushMessages ?? this.pushMessages,
+    pushBookingUpdates: pushBookingUpdates ?? this.pushBookingUpdates,
+    savingsAvailable: savingsAvailable,
+    totalTrips: totalTrips,
+  );
 
   static String? _optionalString(Map<String, dynamic> json, String key) {
     final value = json[key];

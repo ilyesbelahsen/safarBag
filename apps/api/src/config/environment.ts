@@ -30,6 +30,44 @@ export function validateEnvironment(
     );
   }
 
+  const firebaseServiceAccount = config.FIREBASE_SERVICE_ACCOUNT_JSON;
+  if (
+    config.NODE_ENV === 'production' &&
+    (typeof firebaseServiceAccount !== 'string' ||
+      firebaseServiceAccount.trim() === '')
+  ) {
+    throw new Error(
+      'FIREBASE_SERVICE_ACCOUNT_JSON is required in production.',
+    );
+  }
+  if (typeof firebaseServiceAccount === 'string' && firebaseServiceAccount) {
+    let account: unknown;
+    try {
+      account = JSON.parse(firebaseServiceAccount);
+    } catch {
+      throw new Error(
+        'FIREBASE_SERVICE_ACCOUNT_JSON must contain valid JSON.',
+      );
+    }
+    if (
+      typeof account !== 'object' ||
+      account === null ||
+      !('project_id' in account) ||
+      typeof account.project_id !== 'string' ||
+      account.project_id.trim() === '' ||
+      !('client_email' in account) ||
+      typeof account.client_email !== 'string' ||
+      account.client_email.trim() === '' ||
+      !('private_key' in account) ||
+      typeof account.private_key !== 'string' ||
+      account.private_key.trim() === ''
+    ) {
+      throw new Error(
+        'FIREBASE_SERVICE_ACCOUNT_JSON must be a Firebase service account.',
+      );
+    }
+  }
+
   const bookingFeeRateBasisPoints = Number(
     config.BOOKING_FEE_RATE_BASIS_POINTS ?? 1_500,
   );

@@ -7,6 +7,8 @@ workflows:
     integrations:
       app_store_connect: SafarBag App Store Connect
     environment:
+      groups:
+        - firebase-push
       flutter: stable
       xcode: latest
       ios_signing:
@@ -21,6 +23,13 @@ workflows:
         script: flutter analyze
       - name: Run Flutter tests
         script: flutter test
+      - name: Validate Firebase app configuration
+        script: |
+          test -n "$FIREBASE_API_KEY" || { echo "FIREBASE_API_KEY is missing from firebase-push"; exit 1; }
+          test -n "$FIREBASE_PROJECT_ID" || { echo "FIREBASE_PROJECT_ID is missing from firebase-push"; exit 1; }
+          test -n "$FIREBASE_MESSAGING_SENDER_ID" || { echo "FIREBASE_MESSAGING_SENDER_ID is missing from firebase-push"; exit 1; }
+          test -n "$FIREBASE_IOS_APP_ID" || { echo "FIREBASE_IOS_APP_ID is missing from firebase-push"; exit 1; }
+          test -n "$FIREBASE_ANDROID_APP_ID" || { echo "FIREBASE_ANDROID_APP_ID is missing from firebase-push"; exit 1; }
       - name: Apply iOS code signing
         script: xcode-project use-profiles
       - name: Build signed IPA
@@ -28,6 +37,11 @@ workflows:
           flutter build ipa --release \
             --build-number="$BUILD_NUMBER" \
             --dart-define="API_BASE_URL=$BETA_API_BASE_URL" \
+            --dart-define="FIREBASE_API_KEY=$FIREBASE_API_KEY" \
+            --dart-define="FIREBASE_PROJECT_ID=$FIREBASE_PROJECT_ID" \
+            --dart-define="FIREBASE_MESSAGING_SENDER_ID=$FIREBASE_MESSAGING_SENDER_ID" \
+            --dart-define="FIREBASE_IOS_APP_ID=$FIREBASE_IOS_APP_ID" \
+            --dart-define="FIREBASE_ANDROID_APP_ID=$FIREBASE_ANDROID_APP_ID" \
             --export-options-plist=/Users/builder/export_options.plist
     artifacts:
       - build/ios/ipa/*.ipa

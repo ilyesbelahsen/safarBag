@@ -13,6 +13,33 @@ class AppLocalizationsAr extends AppLocalizations {
   String get appName => 'SafarBag';
 
   @override
+  String get pushNotificationsTitle => 'الإشعارات على هذا الجهاز';
+
+  @override
+  String get pushNotificationsDescription =>
+      'فعّل التنبيهات للرسائل والحجوزات. تبقى المعاينات خاصة على شاشة القفل.';
+
+  @override
+  String get pushSetupUnavailable => 'إعداد إشعارات Firebase غير متاح.';
+
+  @override
+  String get pushMessages => 'الرسائل الجديدة';
+
+  @override
+  String get pushBookingUpdates => 'الطلبات والحجوزات';
+
+  @override
+  String get pushPrivatePreviewNote =>
+      'لا تعرض الإشعارات نص الرسائل أو التفاصيل الشخصية على شاشة القفل.';
+
+  @override
+  String get pushPermissionDenied => 'اسمح بالإشعارات من إعدادات الجهاز.';
+
+  @override
+  String get pushNotificationUpdateFailed =>
+      'تعذر تحديث الإشعارات. حاول مرة أخرى.';
+
+  @override
   String get profileTitle => 'الملف الشخصي';
 
   @override

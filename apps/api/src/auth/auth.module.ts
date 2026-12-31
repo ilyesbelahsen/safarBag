@@ -9,6 +9,7 @@ import { MeController } from './me.controller.js';
 import { OtpEmailService } from './otp-email.service.js';
 import { ProfileRetentionService } from './profile-retention.service.js';
 import { ProfileService } from './profile.service.js';
+import { PushNotificationsModule } from '../notifications/push-notifications.module.js';
 
 const JWT_ISSUER = 'safarbag-api';
 const JWT_AUDIENCE = 'safarbag-clients';
@@ -16,6 +17,7 @@ const JWT_AUDIENCE = 'safarbag-clients';
 @Module({
   imports: [
     PrismaModule,
+    PushNotificationsModule,
     JwtModule.registerAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({

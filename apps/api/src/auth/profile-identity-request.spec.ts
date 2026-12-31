@@ -2,6 +2,7 @@ import { ConflictException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { UserIdentityStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { PushNotificationsService } from '../notifications/push-notifications.service.js';
 import { ProfileService } from './profile.service.js';
 
 describe('ProfileService identity request', () => {
@@ -31,6 +32,7 @@ describe('ProfileService identity request', () => {
     const profile = new ProfileService(
       prisma,
       new ConfigService({ AUTH_HASH_SECRET: 'a'.repeat(32) }),
+      { enqueue: vi.fn().mockResolvedValue({ id: 'notification-id' }) } as unknown as PushNotificationsService,
     );
 
     const result = await profile.requestIdentityVerification('user-id');
@@ -65,6 +67,7 @@ describe('ProfileService identity request', () => {
     const profile = new ProfileService(
       prisma,
       new ConfigService({ AUTH_HASH_SECRET: 'a'.repeat(32) }),
+      { enqueue: vi.fn().mockResolvedValue({ id: 'notification-id' }) } as unknown as PushNotificationsService,
     );
 
     await expect(

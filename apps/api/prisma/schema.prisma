@@ -82,6 +82,28 @@ enum BookingDisputeOutcome {
   CANCELLED
 }
 
+enum PushDevicePlatform {
+  IOS
+  ANDROID
+}
+
+enum PushDeviceLocale {
+  FR
+  AR
+}
+
+enum PushNotificationType {
+  MESSAGE_RECEIVED
+  BOOKING_REQUESTED
+  BOOKING_ACCEPTED
+  BOOKING_REFUSED
+  BOOKING_CANCELLED
+  BOOKING_PICKED_UP
+  BOOKING_DELIVERED
+  BOOKING_DISPUTED
+  BOOKING_DISPUTE_RESOLVED
+}
+
 enum ParcelCategory {
   CLOTHING
   BOOKS
@@ -103,47 +125,51 @@ enum ParcelCategory {
 }
 
 model User {
-  email                 String?            @unique @db.VarChar(254)
-  id                    String             @id @default(uuid()) @db.Uuid
-  name                  String?            @db.VarChar(120)
-  firstName             String?            @map("first_name") @db.VarChar(80)
-  lastName              String?            @map("last_name") @db.VarChar(80)
-  birthDate             DateTime?          @map("birth_date") @db.Date
-  salutation            UserSalutation?
-  passwordHash          String?            @map("password_hash") @db.VarChar(255)
-  emailVerifiedAt       DateTime?          @map("email_verified_at") @db.Timestamptz(3)
-  phone                 String?            @db.VarChar(20)
-  postalAddress         String?            @map("postal_address") @db.VarChar(500)
-  description           String?            @db.VarChar(500)
-  profilePhoto          Bytes?             @map("profile_photo") @db.ByteA
-  photoContentType      String?            @map("photo_content_type") @db.VarChar(32)
-  emailProductUpdates   Boolean            @default(false) @map("email_product_updates")
-  emailPromotions       Boolean            @default(false) @map("email_promotions")
-  deletedAt             DateTime?          @map("deleted_at") @db.Timestamptz(3)
-  identityStatus        UserIdentityStatus @default(UNVERIFIED) @map("identity_status")
-  identityReviewReason  String?            @map("identity_review_reason") @db.VarChar(1000)
-  role                  UserRole           @default(USER)
-  suspendedAt           DateTime?          @map("suspended_at") @db.Timestamptz(3)
-  suspensionReason      String?            @map("suspension_reason") @db.VarChar(1000)
-  suspendedById         String?            @map("suspended_by_id") @db.Uuid
-  createdAt             DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt             DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
-  trips                 Trip[]             @relation("TravelerTrips")
-  bookings              Booking[]          @relation("SenderBookings")
-  refreshTokens         RefreshToken[]
-  openedDisputes        BookingDispute[]   @relation("BookingDisputesOpenedBy")
-  messages              Message[]          @relation("MessageAuthor")
-  messageReports        MessageReport[]    @relation("MessageReportReporter")
-  sentConversations     Conversation[]     @relation("ConversationSender")
-  receivedConversations Conversation[]     @relation("ConversationTraveler")
-  blocksMade            UserBlock[]        @relation("UserBlocker")
-  blocksReceived        UserBlock[]        @relation("UserBlocked")
-  suspendedBy           User?              @relation("UserSuspension", fields: [suspendedById], references: [id], onDelete: SetNull)
-  suspendedUsers        User[]              @relation("UserSuspension")
-  adminSessions         AdminSession[]
-  adminAuditLogs        AdminAuditLog[]     @relation("AdminAuditActor")
-  handledMessageReports MessageReport[]     @relation("MessageReportHandler")
-  closedDisputes        BookingDispute[]    @relation("BookingDisputeCloser")
+  email                  String?                  @unique @db.VarChar(254)
+  id                     String                   @id @default(uuid()) @db.Uuid
+  name                   String?                  @db.VarChar(120)
+  firstName              String?                  @map("first_name") @db.VarChar(80)
+  lastName               String?                  @map("last_name") @db.VarChar(80)
+  birthDate              DateTime?                @map("birth_date") @db.Date
+  salutation             UserSalutation?
+  passwordHash           String?                  @map("password_hash") @db.VarChar(255)
+  emailVerifiedAt        DateTime?                @map("email_verified_at") @db.Timestamptz(3)
+  phone                  String?                  @db.VarChar(20)
+  postalAddress          String?                  @map("postal_address") @db.VarChar(500)
+  description            String?                  @db.VarChar(500)
+  profilePhoto           Bytes?                   @map("profile_photo") @db.ByteA
+  photoContentType       String?                  @map("photo_content_type") @db.VarChar(32)
+  emailProductUpdates    Boolean                  @default(false) @map("email_product_updates")
+  emailPromotions        Boolean                  @default(false) @map("email_promotions")
+  pushMessages           Boolean                  @default(true) @map("push_messages")
+  pushBookingUpdates     Boolean                  @default(true) @map("push_booking_updates")
+  deletedAt              DateTime?                @map("deleted_at") @db.Timestamptz(3)
+  identityStatus         UserIdentityStatus       @default(UNVERIFIED) @map("identity_status")
+  identityReviewReason   String?                  @map("identity_review_reason") @db.VarChar(1000)
+  role                   UserRole                 @default(USER)
+  suspendedAt            DateTime?                @map("suspended_at") @db.Timestamptz(3)
+  suspensionReason       String?                  @map("suspension_reason") @db.VarChar(1000)
+  suspendedById          String?                  @map("suspended_by_id") @db.Uuid
+  createdAt              DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt              DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(3)
+  trips                  Trip[]                   @relation("TravelerTrips")
+  bookings               Booking[]                @relation("SenderBookings")
+  refreshTokens          RefreshToken[]
+  openedDisputes         BookingDispute[]         @relation("BookingDisputesOpenedBy")
+  messages               Message[]                @relation("MessageAuthor")
+  messageReports         MessageReport[]          @relation("MessageReportReporter")
+  sentConversations      Conversation[]           @relation("ConversationSender")
+  receivedConversations  Conversation[]           @relation("ConversationTraveler")
+  blocksMade             UserBlock[]              @relation("UserBlocker")
+  blocksReceived         UserBlock[]              @relation("UserBlocked")
+  suspendedBy            User?                    @relation("UserSuspension", fields: [suspendedById], references: [id], onDelete: SetNull)
+  suspendedUsers         User[]                   @relation("UserSuspension")
+  adminSessions          AdminSession[]
+  adminAuditLogs         AdminAuditLog[]          @relation("AdminAuditActor")
+  handledMessageReports  MessageReport[]          @relation("MessageReportHandler")
+  closedDisputes         BookingDispute[]         @relation("BookingDisputeCloser")
+  pushDevices            PushDevice[]
+  pushNotificationOutbox PushNotificationOutbox[]
 
   @@map("users")
 }
@@ -368,17 +394,17 @@ model DeliveryCodeEmailSend {
 }
 
 model BookingDispute {
-  bookingId  String    @id @map("booking_id") @db.Uuid
-  openedById String    @map("opened_by_id") @db.Uuid
-  reason     String    @db.VarChar(1000)
-  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-  closedAt   DateTime? @map("closed_at") @db.Timestamptz(3)
-  outcome    BookingDisputeOutcome?
-  internalNote String? @map("internal_note") @db.VarChar(1000)
-  closedById String?   @map("closed_by_id") @db.Uuid
-  booking    Booking   @relation(fields: [bookingId], references: [id], onDelete: Cascade)
-  openedBy   User      @relation("BookingDisputesOpenedBy", fields: [openedById], references: [id], onDelete: Restrict)
-  closedBy   User?     @relation("BookingDisputeCloser", fields: [closedById], references: [id], onDelete: SetNull)
+  bookingId    String                 @id @map("booking_id") @db.Uuid
+  openedById   String                 @map("opened_by_id") @db.Uuid
+  reason       String                 @db.VarChar(1000)
+  createdAt    DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
+  closedAt     DateTime?              @map("closed_at") @db.Timestamptz(3)
+  outcome      BookingDisputeOutcome?
+  internalNote String?                @map("internal_note") @db.VarChar(1000)
+  closedById   String?                @map("closed_by_id") @db.Uuid
+  booking      Booking                @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  openedBy     User                   @relation("BookingDisputesOpenedBy", fields: [openedById], references: [id], onDelete: Restrict)
+  closedBy     User?                  @relation("BookingDisputeCloser", fields: [closedById], references: [id], onDelete: SetNull)
 
   @@index([openedById, createdAt])
   @@map("booking_disputes")
@@ -431,21 +457,21 @@ model Message {
 }
 
 model MessageReport {
-  id             String              @id @default(uuid()) @db.Uuid
-  conversationId String              @map("conversation_id") @db.Uuid
-  messageId      String?             @map("message_id") @db.Uuid
-  reporterId     String              @map("reporter_id") @db.Uuid
+  id             String                   @id @default(uuid()) @db.Uuid
+  conversationId String                   @map("conversation_id") @db.Uuid
+  messageId      String?                  @map("message_id") @db.Uuid
+  reporterId     String                   @map("reporter_id") @db.Uuid
   reason         MessageReportReason
-  comment        String?             @db.VarChar(500)
-  createdAt      DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
-  handledAt      DateTime?           @map("handled_at") @db.Timestamptz(3)
+  comment        String?                  @db.VarChar(500)
+  createdAt      DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+  handledAt      DateTime?                @map("handled_at") @db.Timestamptz(3)
   resolution     MessageReportResolution?
-  adminNote      String?             @map("admin_note") @db.VarChar(1000)
-  handledById    String?             @map("handled_by_id") @db.Uuid
-  conversation   Conversation        @relation(fields: [conversationId], references: [id], onDelete: Cascade)
-  message        Message?            @relation(fields: [messageId, conversationId], references: [id, conversationId], onDelete: Cascade)
-  reporter       User                @relation("MessageReportReporter", fields: [reporterId], references: [id], onDelete: Restrict)
-  handledBy      User?               @relation("MessageReportHandler", fields: [handledById], references: [id], onDelete: SetNull)
+  adminNote      String?                  @map("admin_note") @db.VarChar(1000)
+  handledById    String?                  @map("handled_by_id") @db.Uuid
+  conversation   Conversation             @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  message        Message?                 @relation(fields: [messageId, conversationId], references: [id, conversationId], onDelete: Cascade)
+  reporter       User                     @relation("MessageReportReporter", fields: [reporterId], references: [id], onDelete: Restrict)
+  handledBy      User?                    @relation("MessageReportHandler", fields: [handledById], references: [id], onDelete: SetNull)
 
   @@index([conversationId, reporterId])
   @@index([messageId, reporterId])
@@ -469,6 +495,40 @@ model Conversation {
   @@index([senderId, createdAt])
   @@index([travelerId, createdAt])
   @@map("conversations")
+}
+
+model PushDevice {
+  id        String             @id @default(uuid()) @db.Uuid
+  userId    String             @map("user_id") @db.Uuid
+  token     String             @unique @db.VarChar(4096)
+  platform  PushDevicePlatform
+  locale    PushDeviceLocale   @default(FR)
+  createdAt DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user      User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("push_devices")
+}
+
+model PushNotificationOutbox {
+  id             String               @id @default(uuid()) @db.Uuid
+  recipientId    String               @map("recipient_id") @db.Uuid
+  type           PushNotificationType
+  bookingId      String?              @map("booking_id") @db.Uuid
+  tripId         String?              @map("trip_id") @db.Uuid
+  conversationId String?              @map("conversation_id") @db.Uuid
+  attempts       Int                  @default(0)
+  availableAt    DateTime             @default(now()) @map("available_at") @db.Timestamptz(3)
+  lockedUntil    DateTime?            @map("locked_until") @db.Timestamptz(3)
+  deliveredAt    DateTime?            @map("delivered_at") @db.Timestamptz(3)
+  lastError      String?              @map("last_error") @db.VarChar(200)
+  createdAt      DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  recipient      User                 @relation(fields: [recipientId], references: [id], onDelete: Cascade)
+
+  @@index([deliveredAt, availableAt, lockedUntil])
+  @@index([recipientId, createdAt])
+  @@map("push_notification_outbox")
 }
 
 model UserBlock {

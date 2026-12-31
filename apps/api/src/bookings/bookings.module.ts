@@ -11,9 +11,10 @@ import {
   MyBookingsController,
 } from './bookings.controller.js';
 import { BookingsService } from './bookings.service.js';
+import { PushNotificationsModule } from '../notifications/push-notifications.module.js';
 
 @Module({
-  imports: [AuthModule, MessagesModule, PrismaModule],
+  imports: [AuthModule, MessagesModule, PrismaModule, PushNotificationsModule],
   controllers: [BookingsController, MyBookingsController, MyActivityController],
   providers: [
     BookingsService,

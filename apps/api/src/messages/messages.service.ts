@@ -10,6 +10,7 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { PushNotificationsService } from '../notifications/push-notifications.service.js';
 import { CreateMessageReportDto } from './dto/create-message-report.dto.js';
 import { ListConversationsDto } from './dto/list-conversations.dto.js';
 import { ListMessagesDto } from './dto/list-messages.dto.js';
@@ -39,7 +40,10 @@ type ConversationRow = {
 
 @Injectable()
 export class MessagesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly pushNotifications: PushNotificationsService,
+  ) {}
 
   async openTripConversation(userId: string, tripId: string) {
     return this.prisma.$transaction(async (transaction) => {
@@ -340,10 +344,21 @@ export class MessagesService {
           : conversation.senderId,
       );
       await this.assertCanSendMessage(transaction, userId);
-      return transaction.message.create({
+      const message = await transaction.message.create({
         data: { conversationId, authorId: userId, content },
         select: { id: true, content: true, createdAt: true },
       });
+      const recipientId =
+        conversation.senderId === userId
+          ? conversation.travelerId
+          : conversation.senderId;
+      await this.pushNotifications.enqueue(transaction, {
+        recipientId,
+        type: 'MESSAGE_RECEIVED',
+        tripId: conversation.tripId,
+        conversationId,
+      });
+      return message;
     });
     return {
       id: message.id,
@@ -514,7 +529,7 @@ export class MessagesService {
   ) {
     const conversation = await transaction.conversation.findUnique({
       where: { id: conversationId },
-      select: { senderId: true, travelerId: true },
+      select: { tripId: true, senderId: true, travelerId: true },
     });
     if (
       !conversation ||

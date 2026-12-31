@@ -16,6 +16,7 @@ import {
   UserIdentityStatus,
 } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { PushNotificationsService } from '../notifications/push-notifications.service.js';
 import { CreateTripDto } from './dto/create-trip.dto.js';
 import { localDateTimeInTimeZoneToUtc } from './local-date-time.js';
 import { MyTripsQueryDto } from './dto/my-trips-query.dto.js';
@@ -102,6 +103,7 @@ export class TripsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly config: ConfigService,
+    private readonly pushNotifications: PushNotificationsService,
   ) {}
 
   async create(travelerId: string, input: CreateTripDto) {
@@ -1105,6 +1107,15 @@ export class TripsService {
             'A booking changed while the trip was being cancelled.',
           );
         }
+        for (const booking of bookings) {
+          await this.pushNotifications.enqueue(transaction, {
+            recipientId: booking.senderId,
+            type: 'BOOKING_CANCELLED',
+            bookingId: booking.id,
+            tripId: id,
+            conversationId: booking.conversationId,
+          });
+        }
 
         const gramsByOption = new Map<string, number>();
         for (const booking of bookings) {
@@ -1168,6 +1179,21 @@ export class TripsService {
           await transaction.message.createMany({
             data: conversationMessages,
           });
+          for (const conversationId of new Set(
+            bookings.map((booking) => booking.conversationId),
+          )) {
+            const booking = bookings.find(
+              (candidate) => candidate.conversationId === conversationId,
+            );
+            if (booking) {
+              await this.pushNotifications.enqueue(transaction, {
+                recipientId: booking.senderId,
+                type: 'MESSAGE_RECEIVED',
+                tripId: id,
+                conversationId,
+              });
+            }
+          }
         }
 
         const updatedTrip = await transaction.trip.update({

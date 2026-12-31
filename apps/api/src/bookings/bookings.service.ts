@@ -17,6 +17,7 @@ import {
 } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { MessagesService } from '../messages/messages.service.js';
+import { PushNotificationsService } from '../notifications/push-notifications.service.js';
 import { BookingExpirationService } from './booking-expiration.service.js';
 import {
   DELIVERY_CODE_MAX_ATTEMPTS,
@@ -158,6 +159,7 @@ export class BookingsService {
     private readonly prisma: PrismaService,
     private readonly expiration: BookingExpirationService,
     private readonly messages: MessagesService,
+    private readonly pushNotifications: PushNotificationsService,
     private readonly config: ConfigService,
   ) {}
 
@@ -470,6 +472,16 @@ export class BookingsService {
           },
         });
 
+        await this.pushNotifications.enqueue(transaction, {
+          recipientId: instantBooking ? senderId : trip.travelerId,
+          type: instantBooking
+            ? 'BOOKING_ACCEPTED'
+            : 'BOOKING_REQUESTED',
+          bookingId: booking.id,
+          tripId: input.tripId,
+          conversationId: conversation.id,
+        });
+
         for (const [index, line] of quote.lines.entries()) {
           const selection = requestLines[index];
           const luggageLine = await transaction.bookingLuggageLine.create({
@@ -688,6 +700,13 @@ export class BookingsService {
         }
 
         await this.claimBookingCapacity(transaction, current);
+        await this.pushNotifications.enqueue(transaction, {
+          recipientId: current.senderId,
+          type: 'BOOKING_ACCEPTED',
+          bookingId: id,
+          tripId: current.tripId,
+          conversationId: current.conversationId,
+        });
 
         return transaction.booking.findUniqueOrThrow({
           where: { id },
@@ -761,6 +780,13 @@ export class BookingsService {
             'The booking is no longer awaiting a decision.',
           );
         }
+        await this.pushNotifications.enqueue(transaction, {
+          recipientId: current.senderId,
+          type: 'BOOKING_REFUSED',
+          bookingId: id,
+          tripId: current.tripId,
+          conversationId: current.conversationId,
+        });
         return transaction.booking.findUniqueOrThrow({
           where: { id },
           include: BOOKING_INCLUDE,
@@ -863,6 +889,17 @@ export class BookingsService {
           await this.restoreBookingCapacity(transaction, current);
         }
 
+        await this.pushNotifications.enqueue(transaction, {
+          recipientId:
+            userId === current.senderId
+              ? current.trip.travelerId
+              : current.senderId,
+          type: 'BOOKING_CANCELLED',
+          bookingId: id,
+          tripId: current.tripId,
+          conversationId: current.conversationId,
+        });
+
         return transaction.booking.findUniqueOrThrow({
           where: { id },
           include: BOOKING_INCLUDE,
@@ -956,6 +993,13 @@ export class BookingsService {
         }
 
         await this.restoreBookingCapacity(transaction, current);
+        await this.pushNotifications.enqueue(transaction, {
+          recipientId: current.senderId,
+          type: 'BOOKING_REFUSED',
+          bookingId: id,
+          tripId: current.tripId,
+          conversationId: current.conversationId,
+        });
 
         const booking = await transaction.booking.findUniqueOrThrow({
           where: { id },

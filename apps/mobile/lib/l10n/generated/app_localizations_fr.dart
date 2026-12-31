@@ -13,6 +13,35 @@ class AppLocalizationsFr extends AppLocalizations {
   String get appName => 'SafarBag';
 
   @override
+  String get pushNotificationsTitle => 'Notifications sur cet appareil';
+
+  @override
+  String get pushNotificationsDescription =>
+      'Activez les alertes pour vos messages et réservations. Les aperçus restent privés sur l’écran verrouillé.';
+
+  @override
+  String get pushSetupUnavailable =>
+      'La configuration Firebase des notifications est indisponible.';
+
+  @override
+  String get pushMessages => 'Nouveaux messages';
+
+  @override
+  String get pushBookingUpdates => 'Demandes et réservations';
+
+  @override
+  String get pushPrivatePreviewNote =>
+      'Les notifications n’affichent ni le texte des messages ni les détails personnels sur l’écran verrouillé.';
+
+  @override
+  String get pushPermissionDenied =>
+      'Autorisez les notifications dans les réglages de l’appareil.';
+
+  @override
+  String get pushNotificationUpdateFailed =>
+      'Impossible de mettre à jour les notifications. Réessayez.';
+
+  @override
   String get profileTitle => 'Profil';
 
   @override

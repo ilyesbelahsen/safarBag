@@ -8,9 +8,10 @@ import {
   MyMessagesController,
 } from './messages.controller.js';
 import { MessagesService } from './messages.service.js';
+import { PushNotificationsModule } from '../notifications/push-notifications.module.js';
 
 @Module({
-  imports: [AuthModule, PrismaModule],
+  imports: [AuthModule, PrismaModule, PushNotificationsModule],
   controllers: [
     MyMessagesController,
     BookingMessagesController,

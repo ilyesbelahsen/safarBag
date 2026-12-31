@@ -301,23 +301,31 @@ class _TripManagementScreenState extends ConsumerState<TripManagementScreen> {
           error: (error, _) => _ManagementError(
             onRetry: () => ref.invalidate(bookingDetailProvider(bookingId)),
           ),
-          data: (value) => ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              BookingCard(
-                booking: value,
-                received: false,
-                roleLabel: AppLocalizations.of(context).senderRole,
-                currentUserVerified: true,
-                actionPending: _pendingBookingId == value.id,
-                cancelLabel: AppLocalizations.of(context).cancelMyBooking,
-                showDisputeAction: false,
-                onAction: (action) => _performBookingAction(value, action),
-                onConfirmDelivery: (code) => _confirmDelivery(value, code),
-                onOpenDispute: (reason) => _openDispute(value, reason),
-              ),
-            ],
-          ),
+          data: (value) {
+            final strings = AppLocalizations.of(context);
+            final user = ref.watch(authControllerProvider).value;
+            final received = value.trip.traveler?.id == user?.id;
+            return ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                BookingCard(
+                  booking: value,
+                  received: received,
+                  roleLabel: received
+                      ? strings.travelerRole
+                      : strings.senderRole,
+                  currentUserVerified: user?.identityStatus == 'VERIFIED',
+                  actionPending: _pendingBookingId == value.id,
+                  cancelLabel: received
+                      ? strings.cancelBooking
+                      : strings.cancelMyBooking,
+                  onAction: (action) => _performBookingAction(value, action),
+                  onConfirmDelivery: (code) => _confirmDelivery(value, code),
+                  onOpenDispute: (reason) => _openDispute(value, reason),
+                ),
+              ],
+            );
+          },
         ),
       );
     }

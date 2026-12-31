@@ -7,9 +7,10 @@ import {
   TripsController,
 } from './trips.controller.js';
 import { TripsService } from './trips.service.js';
+import { PushNotificationsModule } from '../notifications/push-notifications.module.js';
 
 @Module({
-  imports: [AuthModule, PrismaModule],
+  imports: [AuthModule, PrismaModule, PushNotificationsModule],
   controllers: [TripsController, MyTripsController, PublicTravelersController],
   providers: [TripsService],
   exports: [TripsService],

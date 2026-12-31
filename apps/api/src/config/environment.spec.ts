@@ -38,8 +38,31 @@ describe('validateEnvironment', () => {
       validateEnvironment({
         ...developmentConfig,
         NODE_ENV: 'production',
+        FIREBASE_SERVICE_ACCOUNT_JSON: JSON.stringify({
+          project_id: 'safarbag-test',
+          client_email: 'firebase-admin@safarbag-test.iam.gserviceaccount.com',
+          private_key: 'test',
+        }),
       }),
     ).toThrow('SMTP_HOST is required in production.');
+  });
+
+  it('requires a valid Firebase service account in production', () => {
+    expect(() =>
+      validateEnvironment({
+        ...developmentConfig,
+        NODE_ENV: 'production',
+      }),
+    ).toThrow('FIREBASE_SERVICE_ACCOUNT_JSON is required in production.');
+
+    expect(() =>
+      validateEnvironment({
+        ...developmentConfig,
+        FIREBASE_SERVICE_ACCOUNT_JSON: '{"project_id":"safarbag-test"}',
+      }),
+    ).toThrow(
+      'FIREBASE_SERVICE_ACCOUNT_JSON must be a Firebase service account.',
+    );
   });
 
   it('requires the exact trusted HTTPS proxy IP in production', () => {
@@ -52,6 +75,11 @@ describe('validateEnvironment', () => {
       SMTP_FROM: 'SafarBag <noreply@example.com>',
       SMTP_PORT: '587',
       SMTP_SECURE: 'false',
+      FIREBASE_SERVICE_ACCOUNT_JSON: JSON.stringify({
+        project_id: 'safarbag-test',
+        client_email: 'firebase-admin@safarbag-test.iam.gserviceaccount.com',
+        private_key: 'test',
+      }),
     };
     expect(() => validateEnvironment(productionConfig)).toThrow(
       'TRUSTED_PROXY_IP must be the exact IP address of the HTTPS proxy in production.',

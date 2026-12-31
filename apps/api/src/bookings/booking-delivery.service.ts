@@ -27,6 +27,7 @@ import {
 import { DeliveryCodeEmailService } from './delivery-code-email.service.js';
 import { BookingsService } from './bookings.service.js';
 import { OpenBookingDisputeDto } from './dto/delivery-code.dto.js';
+import { PushNotificationsService } from '../notifications/push-notifications.service.js';
 
 const TRANSACTION_OPTIONS = { maxWait: 10_000, timeout: 10_000 };
 
@@ -56,6 +57,7 @@ export class BookingDeliveryService {
     private readonly prisma: PrismaService,
     private readonly email: DeliveryCodeEmailService,
     private readonly bookings: BookingsService,
+    private readonly pushNotifications: PushNotificationsService,
     config: ConfigService,
   ) {
     this.hashSecret = config.getOrThrow<string>('AUTH_HASH_SECRET');
@@ -139,6 +141,13 @@ export class BookingDeliveryService {
           where: { bookingId },
           data: { codeHash: null, expiresAt: null },
         });
+        await this.pushNotifications.enqueue(transaction, {
+          recipientId: booking.senderId,
+          type: 'BOOKING_DELIVERED',
+          bookingId,
+          tripId: booking.tripId,
+          conversationId: booking.conversationId,
+        });
         return 'delivered' as const;
       },
       TRANSACTION_OPTIONS,
@@ -188,6 +197,17 @@ export class BookingDeliveryService {
         await transaction.bookingDeliveryCode.updateMany({
           where: { bookingId },
           data: { codeHash: null, expiresAt: null },
+        });
+        const recipientId =
+          booking.senderId === userId
+            ? booking.trip.travelerId
+            : booking.senderId;
+        await this.pushNotifications.enqueue(transaction, {
+          recipientId,
+          type: 'BOOKING_DISPUTED',
+          bookingId,
+          tripId: booking.tripId,
+          conversationId: booking.conversationId,
         });
       },
       TRANSACTION_OPTIONS,
@@ -311,6 +331,13 @@ export class BookingDeliveryService {
               'The booking can no longer be confirmed as picked up.',
             );
           }
+          await this.pushNotifications.enqueue(transaction, {
+            recipientId: booking.senderId,
+            type: 'BOOKING_PICKED_UP',
+            bookingId,
+            tripId: booking.tripId,
+            conversationId: booking.conversationId,
+          });
         }
 
         const code = randomInt(100_000, 1_000_000).toString();

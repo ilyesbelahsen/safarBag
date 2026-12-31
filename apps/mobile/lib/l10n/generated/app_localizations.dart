@@ -101,6 +101,54 @@ abstract class AppLocalizations {
   /// **'SafarBag'**
   String get appName;
 
+  /// No description provided for @pushNotificationsTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Notifications sur cet appareil'**
+  String get pushNotificationsTitle;
+
+  /// No description provided for @pushNotificationsDescription.
+  ///
+  /// In fr, this message translates to:
+  /// **'Activez les alertes pour vos messages et réservations. Les aperçus restent privés sur l’écran verrouillé.'**
+  String get pushNotificationsDescription;
+
+  /// No description provided for @pushSetupUnavailable.
+  ///
+  /// In fr, this message translates to:
+  /// **'La configuration Firebase des notifications est indisponible.'**
+  String get pushSetupUnavailable;
+
+  /// No description provided for @pushMessages.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouveaux messages'**
+  String get pushMessages;
+
+  /// No description provided for @pushBookingUpdates.
+  ///
+  /// In fr, this message translates to:
+  /// **'Demandes et réservations'**
+  String get pushBookingUpdates;
+
+  /// No description provided for @pushPrivatePreviewNote.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les notifications n’affichent ni le texte des messages ni les détails personnels sur l’écran verrouillé.'**
+  String get pushPrivatePreviewNote;
+
+  /// No description provided for @pushPermissionDenied.
+  ///
+  /// In fr, this message translates to:
+  /// **'Autorisez les notifications dans les réglages de l’appareil.'**
+  String get pushPermissionDenied;
+
+  /// No description provided for @pushNotificationUpdateFailed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible de mettre à jour les notifications. Réessayez.'**
+  String get pushNotificationUpdateFailed;
+
   /// No description provided for @profileTitle.
   ///
   /// In fr, this message translates to:

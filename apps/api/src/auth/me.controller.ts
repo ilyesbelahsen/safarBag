@@ -22,6 +22,10 @@ import { JwtAuthGuard } from './jwt-auth.guard.js';
 import { ProfileService } from './profile.service.js';
 import { UpdateCommunicationPreferencesDto } from './dto/update-communication-preferences.dto.js';
 import { UpdateProfileDto } from './dto/update-profile.dto.js';
+import { RegisterPushDeviceDto } from '../notifications/dto/register-push-device.dto.js';
+import { RemovePushDeviceDto } from '../notifications/dto/remove-push-device.dto.js';
+import { UpdatePushPreferencesDto } from '../notifications/dto/update-push-preferences.dto.js';
+import { PushNotificationsService } from '../notifications/push-notifications.service.js';
 
 type UploadedProfilePhoto = {
   buffer: Buffer;
@@ -33,6 +37,7 @@ export class MeController {
   constructor(
     private readonly prisma: PrismaService,
     private readonly profile: ProfileService,
+    private readonly pushNotifications: PushNotificationsService,
   ) {}
 
   @Get('me')
@@ -50,6 +55,8 @@ export class MeController {
         photoContentType: true,
         emailProductUpdates: true,
         emailPromotions: true,
+        pushMessages: true,
+        pushBookingUpdates: true,
         deletedAt: true,
         identityStatus: true,
         identityReviewReason: true,
@@ -78,6 +85,8 @@ export class MeController {
       profilePhotoAvailable: user.photoContentType !== null,
       emailProductUpdates: user.emailProductUpdates,
       emailPromotions: user.emailPromotions,
+      pushMessages: user.pushMessages,
+      pushBookingUpdates: user.pushBookingUpdates,
       savingsAvailable: false,
       totalTrips: await this.prisma.trip.count({
         where: {
@@ -111,6 +120,33 @@ export class MeController {
     @Body() input: UpdateCommunicationPreferencesDto,
   ) {
     return this.profile.updateCommunicationPreferences(request.user.id, input);
+  }
+
+  @Post('me/push-devices')
+  @UseGuards(JwtAuthGuard)
+  registerPushDevice(
+    @Req() request: AuthenticatedRequest,
+    @Body() input: RegisterPushDeviceDto,
+  ) {
+    return this.pushNotifications.registerDevice(request.user.id, input);
+  }
+
+  @Delete('me/push-devices')
+  @UseGuards(JwtAuthGuard)
+  removePushDevice(
+    @Req() request: AuthenticatedRequest,
+    @Body() input: RemovePushDeviceDto,
+  ) {
+    return this.pushNotifications.removeDevice(request.user.id, input.token);
+  }
+
+  @Patch('me/push-preferences')
+  @UseGuards(JwtAuthGuard)
+  updatePushPreferences(
+    @Req() request: AuthenticatedRequest,
+    @Body() input: UpdatePushPreferencesDto,
+  ) {
+    return this.pushNotifications.updatePreferences(request.user.id, input);
   }
 
   @Get('me/photo')

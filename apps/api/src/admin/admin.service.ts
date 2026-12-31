@@ -18,6 +18,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { AuthService } from '../auth/auth.service.js';
 import { BookingsService } from '../bookings/bookings.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { PushNotificationsService } from '../notifications/push-notifications.service.js';
 import { AdminDisputeActionDto } from './dto/admin-dispute-action.dto.js';
 import { AdminReportActionDto } from './dto/admin-report-action.dto.js';
 
@@ -38,6 +39,7 @@ export class AdminService {
     private readonly prisma: PrismaService,
     private readonly auth: AuthService,
     private readonly bookings: BookingsService,
+    private readonly pushNotifications: PushNotificationsService,
   ) {}
 
   async login(email: string, password: string, clientIp: string) {
@@ -545,6 +547,18 @@ export class AdminService {
           closedById: adminId,
         },
       });
+      for (const recipientId of [
+        dispute.booking.senderId,
+        dispute.booking.trip.travelerId,
+      ]) {
+        await this.pushNotifications.enqueue(transaction, {
+          recipientId,
+          type: 'BOOKING_DISPUTE_RESOLVED',
+          bookingId,
+          tripId: dispute.booking.tripId,
+          conversationId: dispute.booking.conversationId,
+        });
+      }
       await transaction.bookingDeliveryCode.updateMany({
         where: { bookingId },
         data: { codeHash: null, expiresAt: null },

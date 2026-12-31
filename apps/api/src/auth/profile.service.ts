@@ -15,6 +15,7 @@ import {
 import { createHmac } from 'node:crypto';
 import sharp, { type Metadata } from 'sharp';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { PushNotificationsService } from '../notifications/push-notifications.service.js';
 import { UpdateCommunicationPreferencesDto } from './dto/update-communication-preferences.dto.js';
 import { UpdateProfileDto } from './dto/update-profile.dto.js';
 
@@ -40,6 +41,7 @@ export class ProfileService {
   constructor(
     private readonly prisma: PrismaService,
     config: ConfigService,
+    private readonly pushNotifications: PushNotificationsService,
   ) {
     this.hashSecret = config.getOrThrow<string>('AUTH_HASH_SECRET');
   }
@@ -238,10 +240,32 @@ export class ProfileService {
         const emailKey = createHmac('sha256', this.hashSecret)
           .update(`email:${user.email.trim().toLowerCase()}`)
           .digest('hex');
+        const cancelledBookings = await transaction.booking.findMany({
+          where: { ...relatedBookings, status: BookingStatus.REQUESTED },
+          select: {
+            id: true,
+            senderId: true,
+            tripId: true,
+            conversationId: true,
+            trip: { select: { travelerId: true } },
+          },
+        });
         await transaction.booking.updateMany({
           where: { ...relatedBookings, status: BookingStatus.REQUESTED },
           data: { status: BookingStatus.CANCELLED },
         });
+        for (const booking of cancelledBookings) {
+          await this.pushNotifications.enqueue(transaction, {
+            recipientId:
+              booking.senderId === userId
+                ? booking.trip.travelerId
+                : booking.senderId,
+            type: 'BOOKING_CANCELLED',
+            bookingId: booking.id,
+            tripId: booking.tripId,
+            conversationId: booking.conversationId,
+          });
+        }
         await transaction.trip.updateMany({
           where: {
             travelerId: userId,
@@ -293,6 +317,10 @@ export class ProfileService {
         await transaction.otpSendEvent.deleteMany({ where: { emailKey } });
         await transaction.authLoginAttempt.deleteMany({ where: { emailKey } });
         await transaction.refreshToken.deleteMany({ where: { userId } });
+        await transaction.pushDevice.deleteMany({ where: { userId } });
+        await transaction.pushNotificationOutbox.deleteMany({
+          where: { recipientId: userId },
+        });
         await transaction.user.update({
           where: { id: userId },
           data: {
@@ -311,6 +339,8 @@ export class ProfileService {
             photoContentType: null,
             emailProductUpdates: false,
             emailPromotions: false,
+            pushMessages: false,
+            pushBookingUpdates: false,
             identityStatus: UserIdentityStatus.UNVERIFIED,
             deletedAt: new Date(),
           },
@@ -338,6 +368,8 @@ export class ProfileService {
         photoContentType: true,
         emailProductUpdates: true,
         emailPromotions: true,
+        pushMessages: true,
+        pushBookingUpdates: true,
       },
     });
     if (!user?.email) {

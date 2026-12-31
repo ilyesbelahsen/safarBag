@@ -491,13 +491,17 @@ class _AccountProfileTab extends ConsumerWidget {
             .read(recentSearchesProvider.notifier)
             .clearForAccountClosure();
       } catch (_) {
-        await ref.read(authControllerProvider.notifier).signOut();
+        await ref
+            .read(authControllerProvider.notifier)
+            .signOutAfterAccountClosure();
         if (context.mounted) {
           _showMessage(context, strings.accountClosedLocalDataError);
         }
         return;
       }
-      await ref.read(authControllerProvider.notifier).signOut();
+      await ref
+          .read(authControllerProvider.notifier)
+          .signOutAfterAccountClosure();
       if (context.mounted) {
         _showMessage(context, strings.accountClosed);
       }
@@ -512,7 +516,9 @@ class _AccountProfileTab extends ConsumerWidget {
       }
     } catch (_) {
       if (accountClosed) {
-        await ref.read(authControllerProvider.notifier).signOut();
+        await ref
+            .read(authControllerProvider.notifier)
+            .signOutAfterAccountClosure();
         if (context.mounted) {
           _showMessage(context, strings.accountClosedLocalDataError);
         }

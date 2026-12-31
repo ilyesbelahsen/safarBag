@@ -10,6 +10,7 @@ import { validateEnvironment } from './config/environment.js';
 import { MessagesModule } from './messages/messages.module.js';
 import { TripsModule } from './trips/trips.module.js';
 import { AdminModule } from './admin/admin.module.js';
+import { PushNotificationsModule } from './notifications/push-notifications.module.js';
 
 @Module({
   imports: [
@@ -25,6 +26,7 @@ import { AdminModule } from './admin/admin.module.js';
     BookingsModule,
     MessagesModule,
     TripsModule,
+    PushNotificationsModule,
   ],
   controllers: [AppController],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],

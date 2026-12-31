@@ -2,6 +2,7 @@ import { ForbiddenException } from '@nestjs/common';
 import { AuthService } from '../auth/auth.service.js';
 import { BookingsService } from '../bookings/bookings.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { PushNotificationsService } from '../notifications/push-notifications.service.js';
 import { AdminService } from './admin.service.js';
 
 describe('AdminService case separation', () => {
@@ -19,6 +20,7 @@ describe('AdminService case separation', () => {
       prisma,
       auth as AuthService,
       {} as BookingsService,
+      { enqueue: vi.fn().mockResolvedValue({ id: 'notification-id' }) } as unknown as PushNotificationsService,
     );
   }
 
