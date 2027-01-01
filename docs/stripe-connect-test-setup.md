@@ -21,11 +21,13 @@ Stripe configuration is all-or-nothing. The API refuses to start if a supplied
 secret key is live-mode or if the keys, webhook secret, and country settings
 are incomplete or invalid.
 
-Stripe can require an Account Token for platforms in certain mandated
-countries (its current Accounts v2 documentation gives France as an example).
-This lot does not create Account Tokens. Before enabling a country, verify the
-platform's current Stripe requirements; if Stripe requires an Account Token,
-do not use that country with this flow until token creation is implemented.
+Stripe's current [Accounts v2 Account Token guidance](https://docs.stripe.com/connect/account-tokens)
+requires French platforms to use an Account Token for the listed account
+properties when the connected account has a `merchant` configuration or the
+request adds one. This flow creates recipient-only accounts and never sends
+`merchant` or `account_token`, so that French-platform Account Token
+requirement does not apply to this account creation request. Keep the
+recipient-only configuration invariant when extending this flow.
 
 ## Stripe Dashboard and webhook
 
@@ -55,13 +57,15 @@ retries do not apply the account update twice.
 The embedded Account Onboarding component is hosted in SafarBag's iOS and
 Android apps. Disabling Stripe user authentication means SafarBag must collect
 and maintain the information Stripe requires for identity verification and
-account compliance. Configure `requirements_collector`, `fees_collector`, and
-`losses_collector` as the application, as the API does: the platform collects
-requirements and is responsible for Stripe fees and negative connected-account
-balances. Confirm how the Stripe service agreement and privacy disclosures are
-presented and accepted in the chosen account setup. Review the applicable
-Stripe terms, disclosures, and country availability before enabling any real
-users.
+account compliance. Configure `fees_collector` and `losses_collector` as the
+application and set `dashboard` to `none`, as the API does. Stripe derives
+`requirements_collector=application` from this combination; it is not set
+directly in the request. The platform collects requirements and is responsible
+for Stripe fees and negative connected-account balances. Confirm how the Stripe
+service agreement and privacy disclosures are presented and accepted in the
+chosen account setup. Review the applicable Stripe terms, disclosures, and
+country availability before enabling any real users. See Stripe's current
+[Accounts v2 responsibility guidance](https://docs.stripe.com/connect/accounts-v2/connected-account-configuration).
 
 The platform must also keep its Connect onboarding configuration, country
 allowlist, event destination, and test credentials out of mobile bundles and

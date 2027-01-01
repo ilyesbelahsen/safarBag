@@ -24,17 +24,6 @@ type PayoutStatus =
   | 'closed';
 
 // The Stripe API supports this default before the SDK request type does.
-type AccountCreateParamsWithRequirementsCollector =
-  Stripe.V2.Core.AccountCreateParams & {
-    defaults: NonNullable<Stripe.V2.Core.AccountCreateParams['defaults']> & {
-      responsibilities: NonNullable<
-        NonNullable<
-          Stripe.V2.Core.AccountCreateParams['defaults']
-        >['responsibilities']
-      > & { requirements_collector: 'application' };
-    };
-  };
-
 @Injectable()
 export class StripeConnectService {
   constructor(
@@ -123,7 +112,7 @@ export class StripeConnectService {
     }
 
     if (!localAccount.stripeAccountId) {
-      const accountParams: AccountCreateParamsWithRequirementsCollector = {
+      const accountParams: Stripe.V2.Core.AccountCreateParams = {
         contact_email: email,
         configuration: {
           recipient: {
@@ -137,7 +126,6 @@ export class StripeConnectService {
           responsibilities: {
             fees_collector: 'application',
             losses_collector: 'application',
-            requirements_collector: 'application',
           },
         },
         identity: { country, entity_type: 'individual' },

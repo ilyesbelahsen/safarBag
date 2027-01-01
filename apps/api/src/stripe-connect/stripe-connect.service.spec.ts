@@ -97,7 +97,7 @@ describe('StripeConnectService', () => {
     );
   });
 
-  it('creates a recipient with transfer capability only', async () => {
+  it('creates a recipient with transfer capability only and no account token', async () => {
     prisma.connectPayoutAccount.findUnique.mockResolvedValue(null);
     prisma.connectPayoutAccount.create.mockResolvedValue(localAccount);
     stripe.v2.core.accounts.create.mockResolvedValue(account);
@@ -124,14 +124,21 @@ describe('StripeConnectService', () => {
           responsibilities: {
             fees_collector: 'application',
             losses_collector: 'application',
-            requirements_collector: 'application',
           },
         },
       }),
       { idempotencyKey: 'safarbag-payout-account-user-1' },
     );
     const creationArgs = stripe.v2.core.accounts.create.mock.calls[0][0];
+    expect(creationArgs).not.toHaveProperty('account_token');
     expect(creationArgs.configuration).not.toHaveProperty('merchant');
+    expect(creationArgs.configuration).toEqual({
+      recipient: {
+        capabilities: {
+          stripe_balance: { stripe_transfers: { requested: true } },
+        },
+      },
+    });
   });
 
   it('keeps an uncreated Stripe account retryable after a failed create', async () => {
