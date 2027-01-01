@@ -559,6 +559,12 @@ class AppLocalizationsFr extends AppLocalizations {
   String get noUpcomingTrips => 'Vous n’avez aucun trajet à venir.';
 
   @override
+  String get noLuggageReserved => 'Aucun bagage réservé pour ce trajet.';
+
+  @override
+  String get luggageReserved => 'Des bagages sont réservés pour ce trajet.';
+
+  @override
   String get noPastTrips => 'Vous n’avez aucun trajet passé.';
 
   @override

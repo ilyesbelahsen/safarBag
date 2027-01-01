@@ -278,6 +278,8 @@
   "estimatedEarnings": "الأرباح المقدّرة",
   "tripsTotal": "إجمالي الرحلات",
   "noUpcomingTrips": "ليس لديك رحلات قادمة.",
+  "noLuggageReserved": "لا توجد أمتعة محجوزة لهذه الرحلة.",
+  "luggageReserved": "تم حجز أمتعة لهذه الرحلة.",
   "noPastTrips": "ليس لديك رحلات سابقة.",
   "noCancelledTrips": "ليس لديك رحلات ملغاة.",
   "searchNextTrip": "ابحث عن رحلتك القادمة",

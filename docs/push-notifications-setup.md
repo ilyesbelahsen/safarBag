@@ -43,12 +43,15 @@ l’acceptation par FCM, avec reprises exponentielles en cas d’erreur.
 ## Codemagic
 
 Créer le groupe d’environnement `firebase-push` et y définir
-`FIREBASE_API_KEY`, `FIREBASE_PROJECT_ID`, `FIREBASE_MESSAGING_SENDER_ID`,
-`FIREBASE_IOS_APP_ID` et `FIREBASE_ANDROID_APP_ID` avec les valeurs publiques
-du projet. Le workflow transmet ces valeurs au build Flutter via `--dart-define`.
+`FIREBASE_IOS_API_KEY`, `FIREBASE_ANDROID_API_KEY`, `FIREBASE_PROJECT_ID`,
+`FIREBASE_MESSAGING_SENDER_ID`, `FIREBASE_IOS_APP_ID` et
+`FIREBASE_ANDROID_APP_ID` avec les valeurs publiques du projet. Les clés API
+peuvent différer entre les deux applications. Le workflow iOS transmet la clé
+iOS et les valeurs communes à Flutter via `--dart-define`; une compilation
+Android doit transmettre la clé Android et son App ID.
 Le compte de service Firebase serveur et la clé APNs ne doivent pas être placés
 dans ce groupe de build mobile.
 
-Les builds locaux peuvent fournir les mêmes cinq `--dart-define`. Sans
+Les builds locaux peuvent fournir ces `--dart-define` pour la plateforme ciblée. Sans
 configuration Firebase, l’application reste utilisable, mais les notifications
 push ne sont pas activées.

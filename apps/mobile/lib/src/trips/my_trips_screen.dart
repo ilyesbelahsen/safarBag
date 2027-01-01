@@ -18,6 +18,7 @@ import '../bookings/booking_luggage_display.dart';
 import '../bookings/bookings_repository.dart';
 import '../core/api_failure.dart';
 import 'geo_city_catalog.dart';
+import 'public_traveler_avatar.dart';
 import 'public_traveler_summary.dart';
 import 'trip.dart';
 import 'trips_repository.dart';
@@ -277,13 +278,10 @@ class _MyTripsScreenState extends ConsumerState<MyTripsScreen> {
                     for (final trip in page.trips) ...[
                       _MyTripCard(
                         trip: trip,
-                        pendingRequestsCount: page.receivedBookings
-                            .where(
-                              (booking) =>
-                                  booking.tripId == trip.id &&
-                                  booking.status == 'REQUESTED',
-                            )
-                            .length,
+                        bookings: page.receivedBookings
+                            .where((booking) => booking.tripId == trip.id)
+                            .toList(growable: false),
+                        isUpcoming: _filter == TripListFilter.upcoming,
                         onChanged: _refresh,
                       ),
                       const SizedBox(height: 12),
@@ -340,12 +338,14 @@ class _TripsSummary extends StatelessWidget {
 class _MyTripCard extends ConsumerWidget {
   const _MyTripCard({
     required this.trip,
-    required this.pendingRequestsCount,
+    required this.bookings,
+    required this.isUpcoming,
     required this.onChanged,
   });
 
   final Trip trip;
-  final int pendingRequestsCount;
+  final List<Booking> bookings;
+  final bool isUpcoming;
   final VoidCallback onChanged;
 
   @override
@@ -356,9 +356,16 @@ class _MyTripCard extends ConsumerWidget {
     final languageCode = Localizations.localeOf(context).languageCode;
     final locale = Localizations.localeOf(context).toLanguageTag();
     final localDeparture = trip.departureLocalAt;
-    final departure = localDeparture == null
-        ? strings.notSpecified
-        : DateFormat.yMMMd(locale).format(localDeparture);
+    final departureDate = localDeparture ?? trip.departureAt.toLocal();
+    final departureTitle = _tripDateTitle(departureDate, locale);
+    final pendingRequestsCount = bookings
+        .where((booking) => booking.status == 'REQUESTED')
+        .length;
+    final bookers = <String, PublicTraveler>{};
+    for (final booking in bookings) {
+      final sender = booking.sender;
+      if (sender != null) bookers.putIfAbsent(sender.id, () => sender);
+    }
     final status = switch (trip.status) {
       'PUBLISHED' => strings.tripStatusPublished,
       'CANCELLED' => strings.tripStatusCancelled,
@@ -389,87 +396,121 @@ class _MyTripCard extends ConsumerWidget {
               .toList(growable: false);
 
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                AppBadge(label: Text(strings.travelerRole)),
-                if (pendingRequestsCount > 0)
-                  AppBadge(
-                    label: Text(
-                      pendingRequestsCount == 1
-                          ? strings.newBookingRequest
-                          : '${strings.newBookingRequest} ($pendingRequestsCount)',
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        key: Key('my-trip-card-${trip.id}'),
+        onTap: () async {
+          await context.pushNamed<void>(
+            'journeyDetail',
+            pathParameters: {'tripId': trip.id},
+          );
+          onChanged();
+        },
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  AppBadge(label: Text(strings.travelerRole)),
+                  if (pendingRequestsCount > 0)
+                    AppBadge(
+                      label: Text(
+                        pendingRequestsCount == 1
+                            ? strings.newBookingRequest
+                            : '${strings.newBookingRequest} ($pendingRequestsCount)',
+                      ),
+                      tone: AppBadgeTone.newItem,
                     ),
-                    tone: AppBadgeTone.newItem,
-                  ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.md),
-            AppRouteSummary(
-              departureTime: localDeparture == null
-                  ? strings.notSpecified
-                  : DateFormat.Hm(locale).format(localDeparture),
-              origin:
-                  cityCatalog?.formatCity(
-                    trip.originCityId,
-                    trip.originCity,
-                    languageCode,
-                  ) ??
-                  trip.originCity,
-              arrivalTime: trip.arrivalLocalAt == null
-                  ? null
-                  : DateFormat.Hm(locale).format(trip.arrivalLocalAt!),
-              destination:
-                  cityCatalog?.formatCity(
-                    trip.destinationCityId,
-                    trip.destinationCity,
-                    languageCode,
-                  ) ??
-                  trip.destinationCity,
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Text(strings.tripDate(departure)),
-            const SizedBox(height: AppSpacing.xs),
-            for (final summary in luggageCapacitySummaries) ...[
-              Text(summary),
-              const SizedBox(height: AppSpacing.xs),
-            ],
-            const SizedBox(height: AppSpacing.xs),
-            AppBadge(
-              label: Text('${strings.tripStatus}: $status'),
-              tone: _tripBadgeTone(trip.status),
-            ),
-            if (trip.instantBooking) ...[
-              const SizedBox(height: AppSpacing.sm),
-              Text(strings.instantBooking),
-            ],
-            const SizedBox(height: AppSpacing.md),
-            Align(
-              alignment: AlignmentDirectional.centerEnd,
-              child: FilledButton(
-                key: Key('journey-more-${trip.id}'),
-                onPressed: () async {
-                  await context.pushNamed<void>(
-                    'journeyDetail',
-                    pathParameters: {'tripId': trip.id},
-                  );
-                  onChanged();
-                },
-                child: Text(strings.viewMore),
+                ],
               ),
-            ),
-          ],
+              const SizedBox(height: AppSpacing.md),
+              Text(
+                departureTitle,
+                key: Key('my-trip-date-${trip.id}'),
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              AppRouteSummary(
+                departureTime: localDeparture == null
+                    ? strings.notSpecified
+                    : DateFormat.Hm(locale).format(localDeparture),
+                origin:
+                    cityCatalog?.formatCity(
+                      trip.originCityId,
+                      trip.originCity,
+                      languageCode,
+                    ) ??
+                    trip.originCity,
+                arrivalTime: trip.arrivalLocalAt == null
+                    ? null
+                    : DateFormat.Hm(locale).format(trip.arrivalLocalAt!),
+                destination:
+                    cityCatalog?.formatCity(
+                      trip.destinationCityId,
+                      trip.destinationCity,
+                      languageCode,
+                    ) ??
+                    trip.destinationCity,
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              for (final summary in luggageCapacitySummaries) ...[
+                Text(summary),
+                const SizedBox(height: AppSpacing.xs),
+              ],
+              if (!isUpcoming) ...[
+                const SizedBox(height: AppSpacing.xs),
+                AppBadge(
+                  label: Text('${strings.tripStatus}: $status'),
+                  tone: _tripBadgeTone(trip.status),
+                ),
+              ],
+              const SizedBox(height: AppSpacing.sm),
+              if (bookings.isEmpty)
+                Text(strings.noLuggageReserved)
+              else if (bookers.isEmpty)
+                Text(strings.luggageReserved)
+              else
+                Wrap(
+                  spacing: AppSpacing.sm,
+                  runSpacing: AppSpacing.sm,
+                  children: [
+                    for (final booker in bookers.values)
+                      Semantics(
+                        label:
+                            booker.firstName ?? strings.travelerNameUnavailable,
+                        child: PublicTravelerAvatar(
+                          key: Key('my-trip-booker-${booker.id}'),
+                          travelerId: booker.id,
+                          firstName: booker.firstName,
+                          radius: 18,
+                          photoAvailable: booker.profilePhotoAvailable,
+                        ),
+                      ),
+                  ],
+                ),
+            ],
+          ),
         ),
       ),
     );
+  }
+
+  String _tripDateTitle(DateTime date, String locale) {
+    String capitalize(String value) => value.isEmpty
+        ? value
+        : '${value[0].toUpperCase()}${value.substring(1)}';
+
+    final weekday = capitalize(DateFormat('EEE', locale).format(date));
+    final day = DateFormat('dd', locale).format(date);
+    final month = capitalize(DateFormat('MMM', locale).format(date));
+    final year = DateFormat('yyyy', locale).format(date);
+    return '$weekday $day $month $year';
   }
 }
 

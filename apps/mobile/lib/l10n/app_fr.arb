@@ -278,6 +278,8 @@
   "estimatedEarnings": "Gains estimés",
   "tripsTotal": "Trajets au total",
   "noUpcomingTrips": "Vous n’avez aucun trajet à venir.",
+  "noLuggageReserved": "Aucun bagage réservé pour ce trajet.",
+  "luggageReserved": "Des bagages sont réservés pour ce trajet.",
   "noPastTrips": "Vous n’avez aucun trajet passé.",
   "noCancelledTrips": "Vous n’avez aucun trajet annulé.",
   "searchNextTrip": "Rechercher votre prochain trajet",

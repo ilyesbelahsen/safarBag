@@ -550,6 +550,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get noUpcomingTrips => 'ليس لديك رحلات قادمة.';
 
   @override
+  String get noLuggageReserved => 'لا توجد أمتعة محجوزة لهذه الرحلة.';
+
+  @override
+  String get luggageReserved => 'تم حجز أمتعة لهذه الرحلة.';
+
+  @override
   String get noPastTrips => 'ليس لديك رحلات سابقة.';
 
   @override

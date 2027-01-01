@@ -1414,7 +1414,12 @@ void main() {
       expect(find.text('Paris, France'), findsOneWidget);
       expect(find.text('Lyon, France'), findsOneWidget);
       expect(find.text('Voyageur'), findsOneWidget);
-      expect(find.byKey(const Key('journey-more-trip-1')), findsOneWidget);
+      expect(find.byKey(const Key('my-trip-card-trip-1')), findsOneWidget);
+      expect(find.byKey(const Key('journey-more-trip-1')), findsNothing);
+      expect(
+        find.text('Des bagages sont réservés pour ce trajet.'),
+        findsOneWidget,
+      );
       expect(
         find.byKey(const Key('booking-journey-more-booking-1')),
         findsNothing,
@@ -1426,6 +1431,109 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Vous n’avez aucun trajet passé.'), findsOneWidget);
       expect(find.text('Rechercher votre prochain trajet'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'upcoming traveler trip shows date and bookers and opens from the card',
+    (tester) async {
+      final router = GoRouter(
+        initialLocation: '/my-trips',
+        routes: [
+          GoRoute(
+            path: '/my-trips',
+            builder: (context, state) => const MyTripsScreen(),
+          ),
+          GoRoute(
+            path: '/journeys/:tripId',
+            name: 'journeyDetail',
+            builder: (context, state) => Scaffold(
+              body: Text('trip-detail-${state.pathParameters['tripId']}'),
+            ),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+
+      final receivedBookings = [
+        _bookingWithSender('booker-1', 'Lina'),
+        _bookingWithSender('booker-2', 'Yanis'),
+      ];
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            authControllerProvider.overrideWith(
+              () => _SignedInController(_profile),
+            ),
+            myJourneysProvider(TripListFilter.upcoming).overrideWith(
+              (ref) async => MyJourneysPage(
+                trips: [_tripForJourneyCard(instantBooking: true)],
+                sentBookings: const [],
+                receivedBookings: receivedBookings,
+                summary: const MyTripsSummary(
+                  estimatedEarningsCents: 0,
+                  totalTrips: 1,
+                ),
+              ),
+            ),
+            geoCityCatalogProvider.overrideWith(
+              (ref) async => _testCityCatalog(),
+            ),
+            bookingsRepositoryProvider.overrideWithValue(
+              _FakeBookingsRepository(),
+            ),
+          ],
+          child: _localizedRouter(router),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Mar. 01 Janv. 2030'), findsOneWidget);
+      expect(find.textContaining('Publié'), findsNothing);
+      expect(find.text('Réservation instantanée'), findsNothing);
+      expect(find.text('Voir plus'), findsNothing);
+      expect(find.byKey(const Key('my-trip-booker-booker-1')), findsOneWidget);
+      expect(find.byKey(const Key('my-trip-booker-booker-2')), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('my-trip-card-trip-1')));
+      await tester.pumpAndSettle();
+      expect(find.text('trip-detail-trip-1'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'upcoming traveler trip without bookings says none are reserved',
+    (tester) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            authControllerProvider.overrideWith(
+              () => _SignedInController(_profile),
+            ),
+            myJourneysProvider(TripListFilter.upcoming).overrideWith(
+              (ref) async => MyJourneysPage(
+                trips: [_trip],
+                sentBookings: const [],
+                receivedBookings: const [],
+                summary: const MyTripsSummary(
+                  estimatedEarningsCents: 0,
+                  totalTrips: 1,
+                ),
+              ),
+            ),
+            geoCityCatalogProvider.overrideWith(
+              (ref) async => _testCityCatalog(),
+            ),
+            bookingsRepositoryProvider.overrideWithValue(
+              _FakeBookingsRepository(),
+            ),
+          ],
+          child: _localizedApp(const MyTripsScreen()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Aucun bagage réservé pour ce trajet.'), findsOneWidget);
     },
   );
 
@@ -1975,6 +2083,43 @@ final _booking = Booking(
       profilePhotoAvailable: false,
       reviewCount: 0,
     ),
+  ),
+);
+
+Trip _tripForJourneyCard({required bool instantBooking}) => Trip(
+  id: _trip.id,
+  originCity: _trip.originCity,
+  destinationCity: _trip.destinationCity,
+  originCityId: _trip.originCityId,
+  destinationCityId: _trip.destinationCityId,
+  departureAt: _trip.departureAt,
+  departureLocalAt: DateTime(2030, 1, 1, 10),
+  arrivalLocalAt: DateTime(2030, 1, 1, 12),
+  totalGrams: _trip.totalGrams,
+  remainingGrams: _trip.remainingGrams,
+  luggageType: _trip.luggageType,
+  pricePerKgCents: _trip.pricePerKgCents,
+  instantBooking: instantBooking,
+  luggageOptions: _trip.luggageOptions,
+);
+
+Booking _bookingWithSender(String senderId, String firstName) => Booking(
+  id: 'booking-$senderId',
+  tripId: _trip.id,
+  grams: 1_000,
+  declaredValueCents: 0,
+  status: 'PAID',
+  expiresAt: null,
+  createdAt: DateTime.utc(2030),
+  items: const [],
+  recipient: _booking.recipient,
+  trip: _booking.trip,
+  sender: PublicTraveler(
+    id: senderId,
+    firstName: firstName,
+    identityVerified: false,
+    profilePhotoAvailable: false,
+    reviewCount: 0,
   ),
 );
 

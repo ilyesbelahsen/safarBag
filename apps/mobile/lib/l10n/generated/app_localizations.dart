@@ -1078,6 +1078,18 @@ abstract class AppLocalizations {
   /// **'Vous n’avez aucun trajet à venir.'**
   String get noUpcomingTrips;
 
+  /// No description provided for @noLuggageReserved.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun bagage réservé pour ce trajet.'**
+  String get noLuggageReserved;
+
+  /// No description provided for @luggageReserved.
+  ///
+  /// In fr, this message translates to:
+  /// **'Des bagages sont réservés pour ce trajet.'**
+  String get luggageReserved;
+
   /// No description provided for @noPastTrips.
   ///
   /// In fr, this message translates to:

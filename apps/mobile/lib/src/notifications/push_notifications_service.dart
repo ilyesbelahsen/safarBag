@@ -55,7 +55,10 @@ class PushNotificationsService {
     importance: Importance.high,
   );
 
-  static const _apiKey = String.fromEnvironment('FIREBASE_API_KEY');
+  static const _iosApiKey = String.fromEnvironment('FIREBASE_IOS_API_KEY');
+  static const _androidApiKey = String.fromEnvironment(
+    'FIREBASE_ANDROID_API_KEY',
+  );
   static const _projectId = String.fromEnvironment('FIREBASE_PROJECT_ID');
   static const _senderId = String.fromEnvironment(
     'FIREBASE_MESSAGING_SENDER_ID',
@@ -76,12 +79,15 @@ class PushNotificationsService {
   PushNotificationDestination? _deferredDestination;
   bool _initialized = false;
 
-  bool get isConfigured =>
-      _apiKey.isNotEmpty &&
-      _projectId.isNotEmpty &&
-      _senderId.isNotEmpty &&
-      _iosAppId.isNotEmpty &&
-      _androidAppId.isNotEmpty;
+  bool get isConfigured {
+    if (_projectId.isEmpty || _senderId.isEmpty) return false;
+    return switch (defaultTargetPlatform) {
+      TargetPlatform.iOS => _iosApiKey.isNotEmpty && _iosAppId.isNotEmpty,
+      TargetPlatform.android =>
+        _androidApiKey.isNotEmpty && _androidAppId.isNotEmpty,
+      _ => false,
+    };
+  }
 
   Stream<PushNotificationDestination> get notificationTaps => _taps.stream;
 
@@ -99,7 +105,9 @@ class PushNotificationsService {
     }
 
     final options = FirebaseOptions(
-      apiKey: _apiKey,
+      apiKey: defaultTargetPlatform == TargetPlatform.iOS
+          ? _iosApiKey
+          : _androidApiKey,
       appId: defaultTargetPlatform == TargetPlatform.iOS
           ? _iosAppId
           : _androidAppId,
