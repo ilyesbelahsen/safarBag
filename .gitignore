@@ -11,3 +11,4 @@ deploy/backups/
 *.p12
 *.pfx
 .github/modernize/.runtime/
+apps/mobile/android/build/
