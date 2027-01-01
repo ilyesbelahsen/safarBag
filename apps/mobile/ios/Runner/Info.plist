@@ -35,6 +35,8 @@
 	<true/>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>SafarBag utilise votre photothèque pour vous permettre de choisir une photo de profil.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>SafarBag utilise l’appareil photo pour vérifier vos documents de virement.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

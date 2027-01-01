@@ -13,6 +13,7 @@ import '../core/api_failure.dart';
 import '../settings/locale_controller.dart';
 import '../trips/recent_searches.dart';
 import 'profile_avatar.dart';
+import 'payout_method_tile.dart';
 import 'profile_repository.dart';
 import '../theme/colors.dart';
 import '../theme/spacing.dart';
@@ -354,11 +355,7 @@ class _AccountProfileTab extends ConsumerWidget {
                 trailing: Icon(AppIcons.forward(context)),
                 onTap: () => context.push('/profile/edit'),
               ),
-              _ComingSoonTile(
-                icon: AppIcons.bank,
-                title: strings.payoutMethod,
-                subtitle: strings.comingSoon,
-              ),
+              const PayoutMethodTile(),
               _ComingSoonTile(
                 icon: AppIcons.wallet,
                 title: strings.transfersReceived,

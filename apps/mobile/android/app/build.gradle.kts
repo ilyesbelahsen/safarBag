@@ -78,6 +78,7 @@ android {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+    implementation("com.stripe:connect:24.3.0")
 }
 
 kotlin {

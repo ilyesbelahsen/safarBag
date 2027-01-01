@@ -178,6 +178,7 @@ model User {
   closedDisputes         BookingDispute[]         @relation("BookingDisputeCloser")
   pushDevices            PushDevice[]
   pushNotificationOutbox PushNotificationOutbox[]
+  connectPayoutAccount   ConnectPayoutAccount?
   reviewsWritten         Review[]                 @relation("ReviewWriter")
   reviewsReceived        Review[]                 @relation("ReviewRecipient")
   reviewReports          ReviewReport[]           @relation("ReviewReportReporter")
@@ -626,4 +627,26 @@ model ReviewReport {
   @@unique([reviewId, reporterId])
   @@index([handledAt, createdAt])
   @@map("review_reports")
+}
+
+model ConnectPayoutAccount {
+  id                        String   @id @default(uuid()) @db.Uuid
+  userId                    String   @unique @map("user_id") @db.Uuid
+  stripeAccountId           String?  @unique @map("stripe_account_id") @db.VarChar(255)
+  country                   String   @db.Char(2)
+  transferCapabilityStatus  String   @default("pending") @map("transfer_capability_status") @db.VarChar(32)
+  payoutStatus              String   @default("pending") @map("payout_status") @db.VarChar(32)
+  createdAt                 DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt                 DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user                      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("connect_payout_accounts")
+}
+
+model StripeWebhookEvent {
+  id         String   @id @db.VarChar(255)
+  type       String   @db.VarChar(255)
+  receivedAt DateTime @default(now()) @map("received_at") @db.Timestamptz(3)
+
+  @@map("stripe_webhook_events")
 }

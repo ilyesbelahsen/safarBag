@@ -1400,6 +1400,36 @@ class AppLocalizationsEn extends AppLocalizations {
   String get payoutMethod => 'Payout method';
 
   @override
+  String get payoutStatusNotStarted => 'Set up payout account';
+
+  @override
+  String get payoutStatusPending => 'Verification in progress';
+
+  @override
+  String get payoutStatusActionRequired => 'More information required';
+
+  @override
+  String get payoutStatusActive => 'Active';
+
+  @override
+  String get payoutStatusClosed => 'Account closed';
+
+  @override
+  String get payoutStatusUnavailable => 'Status unavailable';
+
+  @override
+  String get payoutCountryTitle => 'Payout account country';
+
+  @override
+  String get payoutCountryLabel => 'Country';
+
+  @override
+  String get payoutContinue => 'Continue';
+
+  @override
+  String get payoutSetupFailed => 'Could not set up payouts. Please try again.';
+
+  @override
   String get transfersReceived => 'Transfers received';
 
   @override

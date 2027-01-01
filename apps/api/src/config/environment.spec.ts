@@ -116,4 +116,38 @@ describe('validateEnvironment', () => {
       'BOOKING_FEE_RATE_BASIS_POINTS must be an integer between 0 and 10000.',
     );
   });
+
+  it('rejects Stripe live keys and incomplete or invalid test configuration', () => {
+    const stripeConfig = {
+      STRIPE_SECRET_KEY: 'sk_test_example',
+      STRIPE_PUBLISHABLE_KEY: 'pk_test_example',
+      STRIPE_WEBHOOK_SECRET: 'whsec_example',
+      STRIPE_PLATFORM_COUNTRY: 'FR',
+      STRIPE_CONNECT_ACCOUNT_COUNTRIES: 'FR,MA',
+    };
+
+    expect(
+      validateEnvironment({ ...developmentConfig, ...stripeConfig }),
+    ).toMatchObject(stripeConfig);
+    expect(() =>
+      validateEnvironment({
+        ...developmentConfig,
+        ...stripeConfig,
+        STRIPE_SECRET_KEY: 'sk_live_example',
+      }),
+    ).toThrow('test-mode key');
+    expect(() =>
+      validateEnvironment({
+        ...developmentConfig,
+        STRIPE_SECRET_KEY: 'sk_test_example',
+      }),
+    ).toThrow('STRIPE_PUBLISHABLE_KEY is required');
+    expect(() =>
+      validateEnvironment({
+        ...developmentConfig,
+        ...stripeConfig,
+        STRIPE_CONNECT_ACCOUNT_COUNTRIES: 'FR,FR',
+      }),
+    ).toThrow('STRIPE_CONNECT_ACCOUNT_COUNTRIES must be');
+  });
 });
