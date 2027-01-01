@@ -125,5 +125,61 @@ export function validateEnvironment(
     }
   }
 
+  const stripeConfigurationKeys = [
+    'STRIPE_SECRET_KEY',
+    'STRIPE_PUBLISHABLE_KEY',
+    'STRIPE_WEBHOOK_SECRET',
+    'STRIPE_PLATFORM_COUNTRY',
+    'STRIPE_CONNECT_ACCOUNT_COUNTRIES',
+  ];
+  const hasStripeConfiguration = stripeConfigurationKeys.some(
+    (key) =>
+      typeof config[key] === 'string' && config[key].trim().length > 0,
+  );
+  if (hasStripeConfiguration) {
+    for (const key of stripeConfigurationKeys) {
+      if (typeof config[key] !== 'string' || config[key].trim() === '') {
+        throw new Error(`${key} is required when Stripe Connect is configured.`);
+      }
+    }
+
+    const secretKey = config.STRIPE_SECRET_KEY as string;
+    if (!secretKey.startsWith('sk_test_') && !secretKey.startsWith('rk_test_')) {
+      throw new Error(
+        'STRIPE_SECRET_KEY must use a test-mode key; live Stripe keys are not supported.',
+      );
+    }
+    if (!(config.STRIPE_PUBLISHABLE_KEY as string).startsWith('pk_test_')) {
+      throw new Error(
+        'STRIPE_PUBLISHABLE_KEY must use a test-mode publishable key.',
+      );
+    }
+    if (!(config.STRIPE_WEBHOOK_SECRET as string).startsWith('whsec_')) {
+      throw new Error('STRIPE_WEBHOOK_SECRET must be a Stripe webhook secret.');
+    }
+
+    const platformCountry = config.STRIPE_PLATFORM_COUNTRY as string;
+    if (!/^[A-Z]{2}$/.test(platformCountry)) {
+      throw new Error(
+        'STRIPE_PLATFORM_COUNTRY must be an uppercase ISO 3166-1 alpha-2 code.',
+      );
+    }
+    const accountCountries = (
+      config.STRIPE_CONNECT_ACCOUNT_COUNTRIES as string
+    )
+      .split(',')
+      .map((country) => country.trim());
+    if (
+      accountCountries.length === 0 ||
+      accountCountries.some((country) => !/^[A-Z]{2}$/.test(country)) ||
+      new Set(accountCountries).size !== accountCountries.length ||
+      !accountCountries.includes(platformCountry)
+    ) {
+      throw new Error(
+        'STRIPE_CONNECT_ACCOUNT_COUNTRIES must be a unique comma-separated list of uppercase ISO country codes that includes STRIPE_PLATFORM_COUNTRY.',
+      );
+    }
+  }
+
   return config;
 }

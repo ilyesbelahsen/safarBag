@@ -1414,6 +1414,37 @@ class AppLocalizationsFr extends AppLocalizations {
   String get payoutMethod => 'Mode de virement';
 
   @override
+  String get payoutStatusNotStarted => 'À configurer';
+
+  @override
+  String get payoutStatusPending => 'Vérification en cours';
+
+  @override
+  String get payoutStatusActionRequired => 'Informations requises';
+
+  @override
+  String get payoutStatusActive => 'Actif';
+
+  @override
+  String get payoutStatusClosed => 'Compte fermé';
+
+  @override
+  String get payoutStatusUnavailable => 'Statut indisponible';
+
+  @override
+  String get payoutCountryTitle => 'Pays du compte de virement';
+
+  @override
+  String get payoutCountryLabel => 'Pays';
+
+  @override
+  String get payoutContinue => 'Continuer';
+
+  @override
+  String get payoutSetupFailed =>
+      'Impossible de configurer le virement. Réessayez.';
+
+  @override
   String get transfersReceived => 'Virements reçus';
 
   @override

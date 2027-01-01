@@ -1385,6 +1385,36 @@ class AppLocalizationsAr extends AppLocalizations {
   String get payoutMethod => 'طريقة التحويل';
 
   @override
+  String get payoutStatusNotStarted => 'إعداد حساب التحويل';
+
+  @override
+  String get payoutStatusPending => 'التحقق جارٍ';
+
+  @override
+  String get payoutStatusActionRequired => 'معلومات إضافية مطلوبة';
+
+  @override
+  String get payoutStatusActive => 'نشط';
+
+  @override
+  String get payoutStatusClosed => 'الحساب مغلق';
+
+  @override
+  String get payoutStatusUnavailable => 'الحالة غير متاحة';
+
+  @override
+  String get payoutCountryTitle => 'بلد حساب التحويل';
+
+  @override
+  String get payoutCountryLabel => 'البلد';
+
+  @override
+  String get payoutContinue => 'متابعة';
+
+  @override
+  String get payoutSetupFailed => 'تعذر إعداد التحويل. حاول مرة أخرى.';
+
+  @override
   String get transfersReceived => 'التحويلات المستلمة';
 
   @override

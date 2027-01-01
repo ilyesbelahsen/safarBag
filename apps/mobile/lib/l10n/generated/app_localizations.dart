@@ -2604,6 +2604,66 @@ abstract class AppLocalizations {
   /// **'Mode de virement'**
   String get payoutMethod;
 
+  /// No description provided for @payoutStatusNotStarted.
+  ///
+  /// In fr, this message translates to:
+  /// **'À configurer'**
+  String get payoutStatusNotStarted;
+
+  /// No description provided for @payoutStatusPending.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vérification en cours'**
+  String get payoutStatusPending;
+
+  /// No description provided for @payoutStatusActionRequired.
+  ///
+  /// In fr, this message translates to:
+  /// **'Informations requises'**
+  String get payoutStatusActionRequired;
+
+  /// No description provided for @payoutStatusActive.
+  ///
+  /// In fr, this message translates to:
+  /// **'Actif'**
+  String get payoutStatusActive;
+
+  /// No description provided for @payoutStatusClosed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Compte fermé'**
+  String get payoutStatusClosed;
+
+  /// No description provided for @payoutStatusUnavailable.
+  ///
+  /// In fr, this message translates to:
+  /// **'Statut indisponible'**
+  String get payoutStatusUnavailable;
+
+  /// No description provided for @payoutCountryTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pays du compte de virement'**
+  String get payoutCountryTitle;
+
+  /// No description provided for @payoutCountryLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pays'**
+  String get payoutCountryLabel;
+
+  /// No description provided for @payoutContinue.
+  ///
+  /// In fr, this message translates to:
+  /// **'Continuer'**
+  String get payoutContinue;
+
+  /// No description provided for @payoutSetupFailed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible de configurer le virement. Réessayez.'**
+  String get payoutSetupFailed;
+
   /// No description provided for @transfersReceived.
   ///
   /// In fr, this message translates to:

@@ -12,6 +12,7 @@ import { TripsModule } from './trips/trips.module.js';
 import { AdminModule } from './admin/admin.module.js';
 import { PushNotificationsModule } from './notifications/push-notifications.module.js';
 import { ReviewsModule } from './reviews/reviews.module.js';
+import { StripeConnectModule } from './stripe-connect/stripe-connect.module.js';
 
 @Module({
   imports: [
@@ -29,6 +30,7 @@ import { ReviewsModule } from './reviews/reviews.module.js';
     TripsModule,
     ReviewsModule,
     PushNotificationsModule,
+    StripeConnectModule,
   ],
   controllers: [AppController],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
