@@ -566,7 +566,8 @@ class BookingCard extends ConsumerWidget {
                 canCancel ||
                 canPickup ||
                 canRefuseInspection ||
-                canOpenDispute) ...[
+                canOpenDispute ||
+                booking.status == 'DELIVERED') ...[
               const SizedBox(height: 12),
               Wrap(
                 alignment: WrapAlignment.end,
@@ -624,6 +625,16 @@ class BookingCard extends ConsumerWidget {
                           ? null
                           : () => _showDisputeDialog(context, strings),
                       child: Text(strings.openDispute),
+                    ),
+                  if (booking.status == 'DELIVERED')
+                    OutlinedButton.icon(
+                      key: Key('review-booking-${booking.id}'),
+                      onPressed: () => context.pushNamed(
+                        'writeReview',
+                        pathParameters: {'bookingId': booking.id},
+                      ),
+                      icon: const Icon(AppIcons.star),
+                      label: Text(strings.reviewBooking),
                     ),
                 ],
               ),

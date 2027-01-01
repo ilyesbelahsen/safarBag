@@ -100,8 +100,14 @@ enum PushNotificationType {
   BOOKING_CANCELLED
   BOOKING_PICKED_UP
   BOOKING_DELIVERED
+  BOOKING_REVIEW_REQUESTED
   BOOKING_DISPUTED
   BOOKING_DISPUTE_RESOLVED
+}
+
+enum ReviewReportResolution {
+  REMOVED
+  REJECTED
 }
 
 enum ParcelCategory {
@@ -170,6 +176,10 @@ model User {
   closedDisputes         BookingDispute[]         @relation("BookingDisputeCloser")
   pushDevices            PushDevice[]
   pushNotificationOutbox PushNotificationOutbox[]
+  reviewsWritten         Review[]                 @relation("ReviewWriter")
+  reviewsReceived        Review[]                 @relation("ReviewRecipient")
+  reviewReports          ReviewReport[]           @relation("ReviewReportReporter")
+  handledReviewReports   ReviewReport[]           @relation("ReviewReportHandler")
 
   @@map("users")
 }
@@ -322,6 +332,7 @@ model Booking {
   luggageOptionId         String?              @map("luggage_option_id") @db.Uuid
   status                  BookingStatus        @default(REQUESTED)
   pickedUpAt              DateTime?            @map("picked_up_at") @db.Timestamptz(3)
+  deliveredAt             DateTime?            @map("delivered_at") @db.Timestamptz(3)
   expiresAt               DateTime?            @map("expires_at") @db.Timestamptz(3)
   senderViewedAt          DateTime?            @map("sender_viewed_at") @db.Timestamptz(3)
   inspectionRefusalReason String?              @map("inspection_refusal_reason") @db.VarChar(1000)
@@ -336,8 +347,10 @@ model Booking {
   luggageLines            BookingLuggageLine[]
   deliveryCode            BookingDeliveryCode?
   dispute                 BookingDispute?
+  reviews                 Review[]
 
   @@index([tripId, status])
+  @@index([status, deliveredAt])
   @@index([luggageOptionId])
   @@index([senderId, createdAt])
   @@index([conversationId])
@@ -564,10 +577,51 @@ model AdminAuditLog {
   action     String   @db.VarChar(80)
   targetType String   @map("target_type") @db.VarChar(80)
   targetId   String   @map("target_id") @db.VarChar(80)
+  reason     String?  @db.VarChar(1000)
   createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   admin      User?    @relation("AdminAuditActor", fields: [adminId], references: [id], onDelete: SetNull)
 
   @@index([createdAt])
   @@index([targetType, targetId, createdAt])
   @@map("admin_audit_logs")
+}
+
+model Review {
+  id            String         @id @default(uuid()) @db.Uuid
+  bookingId     String         @map("booking_id") @db.Uuid
+  reviewerId    String         @map("reviewer_id") @db.Uuid
+  revieweeId    String         @map("reviewee_id") @db.Uuid
+  rating        Int            @db.SmallInt
+  comment       String?        @db.VarChar(500)
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  removedAt     DateTime?      @map("removed_at") @db.Timestamptz(3)
+  removedReason String?        @map("removed_reason") @db.VarChar(1000)
+  booking       Booking        @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  reviewer      User           @relation("ReviewWriter", fields: [reviewerId], references: [id], onDelete: Cascade)
+  reviewee      User           @relation("ReviewRecipient", fields: [revieweeId], references: [id], onDelete: Cascade)
+  reports       ReviewReport[]
+
+  @@unique([bookingId, reviewerId])
+  @@index([revieweeId, createdAt])
+  @@index([bookingId, removedAt])
+  @@map("reviews")
+}
+
+model ReviewReport {
+  id          String                  @id @default(uuid()) @db.Uuid
+  reviewId    String                  @map("review_id") @db.Uuid
+  reporterId  String                  @map("reporter_id") @db.Uuid
+  reason      String                  @db.VarChar(1000)
+  createdAt   DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
+  handledAt   DateTime?               @map("handled_at") @db.Timestamptz(3)
+  handledById String?                 @map("handled_by_id") @db.Uuid
+  resolution  ReviewReportResolution?
+  adminNote   String?                 @map("admin_note") @db.VarChar(1000)
+  review      Review                  @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  reporter    User                    @relation("ReviewReportReporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  handledBy   User?                   @relation("ReviewReportHandler", fields: [handledById], references: [id], onDelete: SetNull)
+
+  @@unique([reviewId, reporterId])
+  @@index([handledAt, createdAt])
+  @@map("review_reports")
 }

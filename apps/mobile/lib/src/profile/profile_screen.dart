@@ -334,10 +334,11 @@ class _AccountProfileTab extends ConsumerWidget {
         Card(
           child: Column(
             children: [
-              _ComingSoonTile(
-                icon: AppIcons.star,
-                title: strings.reviews,
-                subtitle: strings.comingSoon,
+              ListTile(
+                leading: const Icon(AppIcons.star),
+                title: Text(strings.reviews),
+                trailing: Icon(AppIcons.forward(context)),
+                onTap: () => context.push('/profile/reviews'),
               ),
               _InfoTile(
                 icon: AppIcons.help,

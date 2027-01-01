@@ -19,10 +19,17 @@ void main() {
         'tripId': 'trip-456',
       });
 
-      expect(
-        destination?.route,
-        '/journeys/trip-456?bookingId=booking-123',
-      );
+      expect(destination?.route, '/journeys/trip-456?bookingId=booking-123');
+    });
+
+    test('opens the review form for a review invitation', () {
+      final destination = PushNotificationDestination.fromData({
+        'type': 'BOOKING_REVIEW_REQUESTED',
+        'bookingId': 'booking-123',
+        'tripId': 'trip-456',
+      });
+
+      expect(destination?.route, '/profile/reviews/new/booking-123');
     });
 
     test('rejects incomplete or unrelated notification data', () {

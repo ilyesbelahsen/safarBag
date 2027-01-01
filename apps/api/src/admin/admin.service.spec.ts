@@ -3,6 +3,7 @@ import { AuthService } from '../auth/auth.service.js';
 import { BookingsService } from '../bookings/bookings.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { PushNotificationsService } from '../notifications/push-notifications.service.js';
+import { ReviewReportResolution } from '@prisma/client';
 import { AdminService } from './admin.service.js';
 
 describe('AdminService case separation', () => {
@@ -20,7 +21,9 @@ describe('AdminService case separation', () => {
       prisma,
       auth as AuthService,
       {} as BookingsService,
-      { enqueue: vi.fn().mockResolvedValue({ id: 'notification-id' }) } as unknown as PushNotificationsService,
+      {
+        enqueue: vi.fn().mockResolvedValue({ id: 'notification-id' }),
+      } as unknown as PushNotificationsService,
     );
   }
 
@@ -28,12 +31,7 @@ describe('AdminService case separation', () => {
     const admin = service();
 
     await expect(
-      admin.reviewIdentity(
-        'same-user',
-        'admin@example.com',
-        'same-user',
-        true,
-      ),
+      admin.reviewIdentity('same-user', 'admin@example.com', 'same-user', true),
     ).rejects.toBeInstanceOf(ForbiddenException);
   });
 
@@ -48,13 +46,101 @@ describe('AdminService case separation', () => {
         }),
       },
     });
-
     await expect(
       admin.resolveReport('same-user', 'admin@example.com', 'report-id', {
         resolution: 'TREATED',
         note: 'Examined.',
       }),
     ).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('prevents an administrator from resolving a review report involving them', async () => {
+    const admin = service({
+      reviewReport: {
+        findUnique: vi.fn().mockResolvedValue({
+          id: 'review-report-id',
+          reviewId: 'review-id',
+          reporterId: 'reporter-id',
+          handledAt: null,
+          review: {
+            reviewerId: 'same-user',
+            revieweeId: 'other-user',
+            removedAt: null,
+          },
+        }),
+      },
+    });
+
+    await expect(
+      admin.resolveReviewReport(
+        'same-user',
+        'admin@example.com',
+        'review-report-id',
+        {
+          resolution: ReviewReportResolution.REMOVED,
+          note: 'Motif confirmé.',
+        },
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('removes a reported review and records its reason in the audit log', async () => {
+    const reviewUpdate = vi.fn().mockResolvedValue({ count: 1 });
+    const reportsUpdate = vi.fn().mockResolvedValue({ count: 2 });
+    const auditCreate = vi.fn().mockResolvedValue({});
+    const admin = service({
+      reviewReport: {
+        findUnique: vi.fn().mockResolvedValue({
+          id: 'review-report-id',
+          reviewId: 'review-id',
+          reporterId: 'reporter-id',
+          handledAt: null,
+          review: {
+            reviewerId: 'reviewer-id',
+            revieweeId: 'reviewee-id',
+            removedAt: null,
+          },
+        }),
+        updateMany: reportsUpdate,
+      },
+      review: { updateMany: reviewUpdate },
+      adminAuditLog: { create: auditCreate },
+    });
+
+    await admin.resolveReviewReport(
+      'admin-id',
+      'admin@example.com',
+      'review-report-id',
+      {
+        resolution: ReviewReportResolution.REMOVED,
+        note: 'Contenu contraire aux règles.',
+      },
+    );
+
+    expect(reviewUpdate).toHaveBeenCalledWith({
+      where: { id: 'review-id', removedAt: null },
+      data: {
+        removedAt: expect.any(Date),
+        removedReason: 'Contenu contraire aux règles.',
+      },
+    });
+    expect(reportsUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { reviewId: 'review-id', handledAt: null },
+        data: expect.objectContaining({
+          resolution: ReviewReportResolution.REMOVED,
+          adminNote: 'Contenu contraire aux règles.',
+        }),
+      }),
+    );
+    expect(auditCreate).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        action: 'REVIEW_REPORT_REMOVED',
+        targetType: 'REVIEW',
+        targetId: 'review-id',
+        reason: 'Contenu contraire aux règles.',
+      }),
+    });
   });
 
   it('prevents an administrator from closing a dispute involving them', async () => {

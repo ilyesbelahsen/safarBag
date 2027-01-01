@@ -129,7 +129,7 @@ export class BookingDeliveryService {
 
         const delivered = await transaction.booking.updateMany({
           where: { id: bookingId, status: BookingStatus.PICKED_UP },
-          data: { status: BookingStatus.DELIVERED },
+          data: { status: BookingStatus.DELIVERED, deliveredAt: new Date() },
         });
         if (delivered.count !== 1) {
           throw new ConflictException(
@@ -141,13 +141,15 @@ export class BookingDeliveryService {
           where: { bookingId },
           data: { codeHash: null, expiresAt: null },
         });
-        await this.pushNotifications.enqueue(transaction, {
-          recipientId: booking.senderId,
-          type: 'BOOKING_DELIVERED',
-          bookingId,
-          tripId: booking.tripId,
-          conversationId: booking.conversationId,
-        });
+        for (const recipientId of [booking.senderId, booking.trip.travelerId]) {
+          await this.pushNotifications.enqueue(transaction, {
+            recipientId,
+            type: 'BOOKING_REVIEW_REQUESTED',
+            bookingId,
+            tripId: booking.tripId,
+            conversationId: booking.conversationId,
+          });
+        }
         return 'delivered' as const;
       },
       TRANSACTION_OPTIONS,

@@ -18,6 +18,7 @@ import 'profile/profile_screen.dart';
 import 'profile/profile_edit_screen.dart';
 import 'profile/profile_photo_screen.dart';
 import 'profile/communication_preferences_screen.dart';
+import 'profile/reviews_screen.dart';
 import 'trips/city_picker_screen.dart';
 import 'trips/home_screen.dart';
 import 'trips/luggage_search_screen.dart';
@@ -194,6 +195,18 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             path: '/profile/password',
             name: 'profilePassword',
             builder: (context, state) => const PasswordResetScreen(),
+          ),
+          GoRoute(
+            path: '/profile/reviews',
+            name: 'reviews',
+            builder: (context, state) => const ReviewsScreen(),
+          ),
+          GoRoute(
+            path: '/profile/reviews/new/:bookingId',
+            name: 'writeReview',
+            builder: (context, state) => ReviewComposerScreen(
+              bookingId: state.pathParameters['bookingId']!,
+            ),
           ),
         ],
       ),

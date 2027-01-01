@@ -18,6 +18,10 @@ import {
 import { PrismaService } from '../prisma/prisma.service.js';
 import { MessagesService } from '../messages/messages.service.js';
 import { PushNotificationsService } from '../notifications/push-notifications.service.js';
+import {
+  getPublicReviewSummaries,
+  type PublicReviewSummary,
+} from '../reviews/review-statistics.js';
 import { BookingExpirationService } from './booking-expiration.service.js';
 import {
   DELIVERY_CODE_MAX_ATTEMPTS,
@@ -38,6 +42,10 @@ import {
 const MAX_GRAMS = 2_147_483_647;
 const MAX_DECLARED_VALUE_CENTS = 30_000;
 const REQUEST_EXPIRATION_MS = 24 * 60 * 60 * 1_000;
+const EMPTY_REVIEW_SUMMARY: PublicReviewSummary = {
+  rating: null,
+  reviewCount: 0,
+};
 
 const BOOKING_INCLUDE = {
   parcelItems: {
@@ -474,9 +482,7 @@ export class BookingsService {
 
         await this.pushNotifications.enqueue(transaction, {
           recipientId: instantBooking ? senderId : trip.travelerId,
-          type: instantBooking
-            ? 'BOOKING_ACCEPTED'
-            : 'BOOKING_REQUESTED',
+          type: instantBooking ? 'BOOKING_ACCEPTED' : 'BOOKING_REQUESTED',
           bookingId: booking.id,
           tripId: input.tripId,
           conversationId: conversation.id,
@@ -593,7 +599,11 @@ export class BookingsService {
       throw new NotFoundException('Booking not found.');
     }
     this.assertParticipant(booking, userId);
-    return this.toParticipantView(booking);
+    const summaries = await getPublicReviewSummaries(this.prisma, [
+      booking.senderId,
+      booking.trip.travelerId,
+    ]);
+    return this.toParticipantView(booking, summaries);
   }
 
   async accept(id: string, travelerId: string) {
@@ -1027,8 +1037,18 @@ export class BookingsService {
       }),
     ]);
 
+    const summaries = await getPublicReviewSummaries(
+      this.prisma,
+      bookings.flatMap((booking) => [
+        booking.senderId,
+        booking.trip.travelerId,
+      ]),
+    );
+
     return {
-      data: bookings.map((booking) => this.toParticipantView(booking)),
+      data: bookings.map((booking) =>
+        this.toParticipantView(booking, summaries),
+      ),
       pagination: {
         page: pagination.page,
         limit: pagination.limit,
@@ -1038,7 +1058,10 @@ export class BookingsService {
     };
   }
 
-  private toPublicSender(sender: BookingWithDetails['sender']) {
+  private toPublicSender(
+    sender: BookingWithDetails['sender'],
+    summary: PublicReviewSummary = EMPTY_REVIEW_SUMMARY,
+  ) {
     const active = sender.deletedAt === null;
     const firstName =
       sender.firstName?.trim() || sender.name?.trim().split(/\s+/)[0] || null;
@@ -1049,12 +1072,15 @@ export class BookingsService {
       identityVerified:
         active && sender.identityStatus === UserIdentityStatus.VERIFIED,
       profilePhotoAvailable: active && sender.photoContentType !== null,
-      rating: null,
-      reviewCount: 0,
+      rating: summary.rating,
+      reviewCount: summary.reviewCount,
     };
   }
 
-  private toPublicTraveler(traveler: BookingWithDetails['trip']['traveler']) {
+  private toPublicTraveler(
+    traveler: BookingWithDetails['trip']['traveler'],
+    summary: PublicReviewSummary = EMPTY_REVIEW_SUMMARY,
+  ) {
     const active = traveler.deletedAt === null;
     const firstName =
       traveler.firstName?.trim() ||
@@ -1067,8 +1093,8 @@ export class BookingsService {
       identityVerified:
         active && traveler.identityStatus === UserIdentityStatus.VERIFIED,
       profilePhotoAvailable: active && traveler.photoContentType !== null,
-      rating: null,
-      reviewCount: 0,
+      rating: summary.rating,
+      reviewCount: summary.reviewCount,
     };
   }
 
@@ -1085,13 +1111,25 @@ export class BookingsService {
     }
   }
 
-  private toParticipantView(booking: BookingWithDetails) {
+  private toParticipantView(
+    booking: BookingWithDetails,
+    summaries: Map<string, PublicReviewSummary> = new Map(),
+  ) {
     const { travelerId: _travelerId, traveler, ...trip } = booking.trip;
     const { deliveryCode, sender, ...participantBooking } = booking;
     return {
       ...participantBooking,
-      trip: { ...trip, traveler: this.toPublicTraveler(traveler) },
-      sender: this.toPublicSender(sender),
+      trip: {
+        ...trip,
+        traveler: this.toPublicTraveler(
+          traveler,
+          summaries.get(traveler.id) ?? EMPTY_REVIEW_SUMMARY,
+        ),
+      },
+      sender: this.toPublicSender(
+        sender,
+        summaries.get(sender.id) ?? EMPTY_REVIEW_SUMMARY,
+      ),
       delivery: deliveryCode
         ? {
             attemptsRemaining: Math.max(

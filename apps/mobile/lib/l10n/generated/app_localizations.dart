@@ -2308,6 +2308,108 @@ abstract class AppLocalizations {
   /// **'Avis'**
   String get reviews;
 
+  /// No description provided for @reviewsReceived.
+  ///
+  /// In fr, this message translates to:
+  /// **'Avis reçus'**
+  String get reviewsReceived;
+
+  /// No description provided for @reviewsGiven.
+  ///
+  /// In fr, this message translates to:
+  /// **'Avis donnés'**
+  String get reviewsGiven;
+
+  /// No description provided for @noReviewsYet.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun avis pour le moment.'**
+  String get noReviewsYet;
+
+  /// No description provided for @reviewBooking.
+  ///
+  /// In fr, this message translates to:
+  /// **'Noter cette réservation'**
+  String get reviewBooking;
+
+  /// No description provided for @reviewRating.
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre note'**
+  String get reviewRating;
+
+  /// No description provided for @reviewComment.
+  ///
+  /// In fr, this message translates to:
+  /// **'Commentaire facultatif'**
+  String get reviewComment;
+
+  /// No description provided for @reviewCommentHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Décrivez votre expérience sans partager d’informations sensibles.'**
+  String get reviewCommentHint;
+
+  /// No description provided for @submitReview.
+  ///
+  /// In fr, this message translates to:
+  /// **'Envoyer mon avis'**
+  String get submitReview;
+
+  /// No description provided for @reviewAlreadySubmitted.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous avez déjà noté cette réservation. Un avis ne peut pas être modifié.'**
+  String get reviewAlreadySubmitted;
+
+  /// No description provided for @reviewPeriodEnded.
+  ///
+  /// In fr, this message translates to:
+  /// **'La période de notation de 14 jours est terminée ou la réservation n’est pas livrée.'**
+  String get reviewPeriodEnded;
+
+  /// No description provided for @reviewPending.
+  ///
+  /// In fr, this message translates to:
+  /// **'En attente de l’avis de l’autre participant ou de la fin du délai de 14 jours.'**
+  String get reviewPending;
+
+  /// No description provided for @reviewPublished.
+  ///
+  /// In fr, this message translates to:
+  /// **'Avis publié'**
+  String get reviewPublished;
+
+  /// No description provided for @reviewRemoved.
+  ///
+  /// In fr, this message translates to:
+  /// **'Avis retiré par l’administration'**
+  String get reviewRemoved;
+
+  /// No description provided for @reportReview.
+  ///
+  /// In fr, this message translates to:
+  /// **'Signaler cet avis'**
+  String get reportReview;
+
+  /// No description provided for @reviewReportReason.
+  ///
+  /// In fr, this message translates to:
+  /// **'Motif du signalement'**
+  String get reviewReportReason;
+
+  /// No description provided for @submitReviewReport.
+  ///
+  /// In fr, this message translates to:
+  /// **'Envoyer le signalement'**
+  String get submitReviewReport;
+
+  /// No description provided for @reviewReportSent.
+  ///
+  /// In fr, this message translates to:
+  /// **'Signalement envoyé à l’administration.'**
+  String get reviewReportSent;
+
   /// No description provided for @help.
   ///
   /// In fr, this message translates to:

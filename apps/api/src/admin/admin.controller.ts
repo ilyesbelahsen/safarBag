@@ -20,6 +20,7 @@ import { AdminDisputeActionDto } from './dto/admin-dispute-action.dto.js';
 import { AdminLoginDto } from './dto/admin-login.dto.js';
 import { AdminReasonDto } from './dto/admin-reason.dto.js';
 import { AdminReportActionDto } from './dto/admin-report-action.dto.js';
+import { AdminReviewReportActionDto } from '../reviews/dto/admin-review-report-action.dto.js';
 
 @Controller('admin/auth')
 export class AdminAuthController {
@@ -124,6 +125,31 @@ export class AdminController {
     );
   }
 
+  @Get('review-reports')
+  listReviewReports() {
+    return this.admin.listReviewReports();
+  }
+
+  @Get('review-reports/:reportId')
+  getReviewReport(@Param('reportId', new ParseUUIDPipe()) reportId: string) {
+    return this.admin.getReviewReport(reportId);
+  }
+
+  @Post('review-reports/:reportId/resolve')
+  @HttpCode(HttpStatus.OK)
+  resolveReviewReport(
+    @Param('reportId', new ParseUUIDPipe()) reportId: string,
+    @Req() request: AdminRequest,
+    @Body() body: AdminReviewReportActionDto,
+  ) {
+    return this.admin.resolveReviewReport(
+      request.admin.id,
+      request.admin.email,
+      reportId,
+      body,
+    );
+  }
+
   @Get('disputes')
   listDisputes() {
     return this.admin.listDisputes();
@@ -183,11 +209,7 @@ export class AdminController {
     @Param('userId', new ParseUUIDPipe()) userId: string,
     @Req() request: AdminRequest,
   ) {
-    return this.admin.reinstate(
-      request.admin.id,
-      request.admin.email,
-      userId,
-    );
+    return this.admin.reinstate(request.admin.id, request.admin.email, userId);
   }
 
   @Get('audit')

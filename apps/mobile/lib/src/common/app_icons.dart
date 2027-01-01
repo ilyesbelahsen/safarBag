@@ -20,6 +20,7 @@ abstract final class AppIcons {
   static const house = LucideIcons.house;
   static const languages = LucideIcons.languages;
   static const star = LucideIcons.star;
+  static const flag = LucideIcons.flag;
   static const help = LucideIcons.circleHelp;
   static const badge = LucideIcons.badgeCheck;
   static const wallet = LucideIcons.wallet;

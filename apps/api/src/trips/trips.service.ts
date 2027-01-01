@@ -16,6 +16,10 @@ import {
   UserIdentityStatus,
 } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
+import {
+  getPublicReviewSummaries,
+  type PublicReviewSummary,
+} from '../reviews/review-statistics.js';
 import { PushNotificationsService } from '../notifications/push-notifications.service.js';
 import { CreateTripDto } from './dto/create-trip.dto.js';
 import { localDateTimeInTimeZoneToUtc } from './local-date-time.js';
@@ -97,6 +101,11 @@ const CANCELLABLE_BOOKING_STATUSES: BookingStatus[] = [
   BookingStatus.ACCEPTED,
   BookingStatus.PAID,
 ];
+
+const EMPTY_REVIEW_SUMMARY: PublicReviewSummary = {
+  rating: null,
+  reviewCount: 0,
+};
 
 @Injectable()
 export class TripsService {
@@ -309,10 +318,20 @@ export class TripsService {
         take: input.limit,
       }),
     ]);
+    const reviewSummaries = await getPublicReviewSummaries(
+      this.prisma,
+      data.map((trip) => trip.traveler.id),
+    );
 
     return {
       data: data.map((trip) =>
-        this.toPublicTrip(trip, input.grams, input.luggageTypes, input.luggage),
+        this.toPublicTrip(
+          trip,
+          input.grams,
+          input.luggageTypes,
+          input.luggage,
+          reviewSummaries,
+        ),
       ),
       pagination: {
         page: input.page,
@@ -353,7 +372,16 @@ export class TripsService {
       throw new NotFoundException('Trip not found.');
     }
 
-    return this.toPublicTrip(trip, grams, luggageTypes, luggage);
+    const reviewSummaries = await getPublicReviewSummaries(this.prisma, [
+      trip.traveler.id,
+    ]);
+    return this.toPublicTrip(
+      trip,
+      grams,
+      luggageTypes,
+      luggage,
+      reviewSummaries,
+    );
   }
 
   async quoteLuggageBundle(id: string, input: QuoteLuggageDto) {
@@ -707,7 +735,11 @@ export class TripsService {
     if (!traveler) {
       throw new NotFoundException('Traveler not found.');
     }
-    return this.toPublicTraveler(traveler);
+    const summary = await getPublicReviewSummaries(this.prisma, [traveler.id]);
+    return this.toPublicTraveler(
+      traveler,
+      summary.get(traveler.id) ?? EMPTY_REVIEW_SUMMARY,
+    );
   }
 
   async getPublicTravelerPhoto(
@@ -731,6 +763,7 @@ export class TripsService {
     grams?: number,
     luggageTypes?: LuggageType[],
     luggage?: LuggageSelectionDto[],
+    reviewSummaries: Map<string, PublicReviewSummary> = new Map(),
   ) {
     const { traveler, ...publicTrip } = trip;
     const feeRate = bookingFeeRateBasisPoints(this.config);
@@ -783,7 +816,10 @@ export class TripsService {
       searchPriceOptionId: searchPrice?.optionId ?? null,
       bookingFeeRateBasisPoints: feeRate,
       ...(luggageQuote ? { searchLuggageLines: luggageQuote.lines } : {}),
-      traveler: this.toPublicTraveler(traveler),
+      traveler: this.toPublicTraveler(
+        traveler,
+        reviewSummaries.get(traveler.id) ?? EMPTY_REVIEW_SUMMARY,
+      ),
     };
   }
 
@@ -942,7 +978,7 @@ export class TripsService {
     identityStatus: UserIdentityStatus;
     photoContentType: string | null;
     deletedAt?: Date | null;
-  }) {
+  }, reviewSummary: PublicReviewSummary = EMPTY_REVIEW_SUMMARY) {
     const firstName =
       traveler.firstName?.trim() ||
       traveler.name?.trim().split(/\s+/)[0] ||
@@ -955,8 +991,8 @@ export class TripsService {
       identityVerified:
         active && traveler.identityStatus === UserIdentityStatus.VERIFIED,
       profilePhotoAvailable: active && traveler.photoContentType !== null,
-      rating: null,
-      reviewCount: 0,
+      rating: reviewSummary.rating,
+      reviewCount: reviewSummary.reviewCount,
     };
   }
 

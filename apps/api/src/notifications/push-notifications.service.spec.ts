@@ -19,7 +19,10 @@ describe('PushNotificationsService', () => {
     } as unknown as PrismaService;
     const service = new PushNotificationsService(
       prisma,
-      new ConfigService({ NODE_ENV: 'test' }),
+      new ConfigService({
+        NODE_ENV: 'test',
+        FIREBASE_SERVICE_ACCOUNT_JSON: '',
+      }),
     );
 
     await service.registerDevice('user-2', {
@@ -51,7 +54,10 @@ describe('PushNotificationsService', () => {
     };
     const service = new PushNotificationsService(
       {} as PrismaService,
-      new ConfigService({ NODE_ENV: 'test' }),
+      new ConfigService({
+        NODE_ENV: 'test',
+        FIREBASE_SERVICE_ACCOUNT_JSON: '',
+      }),
     );
 
     await service.enqueue(transaction as unknown as Prisma.TransactionClient, {

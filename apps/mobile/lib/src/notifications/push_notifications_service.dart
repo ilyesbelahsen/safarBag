@@ -27,6 +27,12 @@ class PushNotificationDestination {
 
     final tripId = data['tripId'];
     final bookingId = data['bookingId'];
+    if (type == 'BOOKING_REVIEW_REQUESTED') {
+      if (bookingId is! String || bookingId.isEmpty) return null;
+      return PushNotificationDestination._(
+        '/profile/reviews/new/${Uri.encodeComponent(bookingId)}',
+      );
+    }
     if (type is! String ||
         !type.startsWith('BOOKING_') ||
         tripId is! String ||

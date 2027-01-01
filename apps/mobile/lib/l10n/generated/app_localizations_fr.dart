@@ -1240,6 +1240,61 @@ class AppLocalizationsFr extends AppLocalizations {
   String get reviews => 'Avis';
 
   @override
+  String get reviewsReceived => 'Avis reçus';
+
+  @override
+  String get reviewsGiven => 'Avis donnés';
+
+  @override
+  String get noReviewsYet => 'Aucun avis pour le moment.';
+
+  @override
+  String get reviewBooking => 'Noter cette réservation';
+
+  @override
+  String get reviewRating => 'Votre note';
+
+  @override
+  String get reviewComment => 'Commentaire facultatif';
+
+  @override
+  String get reviewCommentHint =>
+      'Décrivez votre expérience sans partager d’informations sensibles.';
+
+  @override
+  String get submitReview => 'Envoyer mon avis';
+
+  @override
+  String get reviewAlreadySubmitted =>
+      'Vous avez déjà noté cette réservation. Un avis ne peut pas être modifié.';
+
+  @override
+  String get reviewPeriodEnded =>
+      'La période de notation de 14 jours est terminée ou la réservation n’est pas livrée.';
+
+  @override
+  String get reviewPending =>
+      'En attente de l’avis de l’autre participant ou de la fin du délai de 14 jours.';
+
+  @override
+  String get reviewPublished => 'Avis publié';
+
+  @override
+  String get reviewRemoved => 'Avis retiré par l’administration';
+
+  @override
+  String get reportReview => 'Signaler cet avis';
+
+  @override
+  String get reviewReportReason => 'Motif du signalement';
+
+  @override
+  String get submitReviewReport => 'Envoyer le signalement';
+
+  @override
+  String get reviewReportSent => 'Signalement envoyé à l’administration.';
+
+  @override
   String get help => 'Aide';
 
   @override

@@ -48,6 +48,7 @@ describe('BookingsService request validation', () => {
         deliveryCode: null,
       };
       const prisma = {
+        $queryRaw: vi.fn().mockResolvedValue([]),
         $transaction: vi.fn().mockResolvedValue([1, [booking]]),
         booking: {
           count: vi.fn().mockResolvedValue(1),

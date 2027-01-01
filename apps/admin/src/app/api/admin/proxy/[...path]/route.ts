@@ -7,6 +7,7 @@ const CSRF_COOKIE = 'safarbag_admin_csrf';
 const ALLOWED_ROOTS = new Set([
   'identity',
   'reports',
+  'review-reports',
   'disputes',
   'suspensions',
   'audit',

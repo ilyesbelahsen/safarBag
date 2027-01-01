@@ -11,6 +11,7 @@ import { MessagesModule } from './messages/messages.module.js';
 import { TripsModule } from './trips/trips.module.js';
 import { AdminModule } from './admin/admin.module.js';
 import { PushNotificationsModule } from './notifications/push-notifications.module.js';
+import { ReviewsModule } from './reviews/reviews.module.js';
 
 @Module({
   imports: [
@@ -26,6 +27,7 @@ import { PushNotificationsModule } from './notifications/push-notifications.modu
     BookingsModule,
     MessagesModule,
     TripsModule,
+    ReviewsModule,
     PushNotificationsModule,
   ],
   controllers: [AppController],

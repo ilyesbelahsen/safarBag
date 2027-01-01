@@ -10,6 +10,7 @@ import {
   BookingDisputeOutcome,
   BookingStatus,
   MessageReportResolution,
+  ReviewReportResolution,
   type Prisma,
   UserIdentityStatus,
   UserRole,
@@ -21,6 +22,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { PushNotificationsService } from '../notifications/push-notifications.service.js';
 import { AdminDisputeActionDto } from './dto/admin-dispute-action.dto.js';
 import { AdminReportActionDto } from './dto/admin-report-action.dto.js';
+import { AdminReviewReportActionDto } from '../reviews/dto/admin-review-report-action.dto.js';
 
 const ADMIN_SESSION_TTL_MS = 30 * 60 * 1_000;
 const IN_PROGRESS_BOOKING_STATUSES: BookingStatus[] = [
@@ -31,7 +33,11 @@ const IN_PROGRESS_BOOKING_STATUSES: BookingStatus[] = [
   BookingStatus.DISPUTED,
 ];
 const IDENTITY_STATUSES = new Set(Object.values(UserIdentityStatus));
-const REPORT_RESOLUTIONS = new Set(['OPEN', ...Object.values(MessageReportResolution), 'ALL']);
+const REPORT_RESOLUTIONS = new Set([
+  'OPEN',
+  ...Object.values(MessageReportResolution),
+  'ALL',
+]);
 
 @Injectable()
 export class AdminService {
@@ -70,7 +76,11 @@ export class AdminService {
         where: {
           OR: [
             { expiresAt: { lt: now } },
-            { revokedAt: { lt: new Date(now.getTime() - 30 * 24 * 60 * 60 * 1_000) } },
+            {
+              revokedAt: {
+                lt: new Date(now.getTime() - 30 * 24 * 60 * 60 * 1_000),
+              },
+            },
           ],
         },
       });
@@ -84,9 +94,7 @@ export class AdminService {
         select: { id: true },
       });
       if (!currentAdmin) {
-        throw new UnauthorizedException(
-          'Administrator access is unavailable.',
-        );
+        throw new UnauthorizedException('Administrator access is unavailable.');
       }
       const created = await transaction.adminSession.create({
         data: { userId: admin.id, tokenHash, expiresAt },
@@ -186,7 +194,9 @@ export class AdminService {
     const status = verified
       ? UserIdentityStatus.VERIFIED
       : UserIdentityStatus.REJECTED;
-    const note = verified ? null : this.requireNote(reason, 'A rejection reason');
+    const note = verified
+      ? null
+      : this.requireNote(reason, 'A rejection reason');
     return this.prisma.$transaction(async (transaction) => {
       const updated = await transaction.user.updateMany({
         where: {
@@ -202,7 +212,9 @@ export class AdminService {
           select: { id: true },
         });
         if (!exists) throw new NotFoundException('Identity request not found.');
-        throw new ConflictException('This identity request is no longer pending.');
+        throw new ConflictException(
+          'This identity request is no longer pending.',
+        );
       }
       await this.audit(
         transaction,
@@ -350,7 +362,9 @@ export class AdminService {
         report.conversation.senderId === adminId ||
         report.conversation.travelerId === adminId
       ) {
-        throw new ForbiddenException('You cannot process a case concerning you.');
+        throw new ForbiddenException(
+          'You cannot process a case concerning you.',
+        );
       }
       if (report.handledAt) {
         throw new ConflictException('This report has already been processed.');
@@ -408,6 +422,168 @@ export class AdminService {
     });
   }
 
+  async listReviewReports() {
+    return this.prisma.reviewReport.findMany({
+      where: { handledAt: null, review: { removedAt: null } },
+      select: {
+        id: true,
+        reviewId: true,
+        reporterId: true,
+        reason: true,
+        createdAt: true,
+        handledAt: true,
+        review: {
+          select: {
+            rating: true,
+            comment: true,
+            reviewer: { select: { id: true, email: true } },
+            reviewee: { select: { id: true, email: true } },
+            booking: {
+              select: {
+                trip: {
+                  select: { originCity: true, destinationCity: true },
+                },
+              },
+            },
+          },
+        },
+      },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      take: 100,
+    });
+  }
+
+  async getReviewReport(reportId: string) {
+    const report = await this.prisma.reviewReport.findUnique({
+      where: { id: reportId },
+      select: {
+        id: true,
+        reviewId: true,
+        reporterId: true,
+        reason: true,
+        createdAt: true,
+        handledAt: true,
+        handledById: true,
+        resolution: true,
+        adminNote: true,
+        review: {
+          select: {
+            id: true,
+            rating: true,
+            comment: true,
+            removedAt: true,
+            removedReason: true,
+            reviewer: { select: { id: true, email: true } },
+            reviewee: { select: { id: true, email: true } },
+            booking: {
+              select: {
+                id: true,
+                trip: {
+                  select: { originCity: true, destinationCity: true },
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+    if (!report) throw new NotFoundException('Review report not found.');
+    return report;
+  }
+
+  async resolveReviewReport(
+    adminId: string,
+    adminEmail: string,
+    reportId: string,
+    input: AdminReviewReportActionDto,
+  ) {
+    const note = this.requireNote(input.note, 'A review report decision');
+    return this.prisma.$transaction(async (transaction) => {
+      const report = await transaction.reviewReport.findUnique({
+        where: { id: reportId },
+        select: {
+          id: true,
+          reviewId: true,
+          reporterId: true,
+          handledAt: true,
+          review: {
+            select: {
+              reviewerId: true,
+              revieweeId: true,
+              removedAt: true,
+            },
+          },
+        },
+      });
+      if (!report) throw new NotFoundException('Review report not found.');
+      if (
+        report.reporterId === adminId ||
+        report.review.reviewerId === adminId ||
+        report.review.revieweeId === adminId
+      ) {
+        throw new ForbiddenException(
+          'You cannot process a case concerning you.',
+        );
+      }
+      if (report.handledAt) {
+        throw new ConflictException('This review report is already resolved.');
+      }
+
+      const now = new Date();
+      if (input.resolution === ReviewReportResolution.REMOVED) {
+        if (report.review.removedAt) {
+          throw new ConflictException('This review has already been removed.');
+        }
+        const removed = await transaction.review.updateMany({
+          where: { id: report.reviewId, removedAt: null },
+          data: { removedAt: now, removedReason: note },
+        });
+        if (removed.count !== 1) {
+          throw new ConflictException('This review has already been removed.');
+        }
+        await transaction.reviewReport.updateMany({
+          where: { reviewId: report.reviewId, handledAt: null },
+          data: {
+            handledAt: now,
+            handledById: adminId,
+            resolution: ReviewReportResolution.REMOVED,
+            adminNote: note,
+          },
+        });
+      } else {
+        const resolved = await transaction.reviewReport.updateMany({
+          where: { id: reportId, handledAt: null },
+          data: {
+            handledAt: now,
+            handledById: adminId,
+            resolution: ReviewReportResolution.REJECTED,
+            adminNote: note,
+          },
+        });
+        if (resolved.count !== 1) {
+          throw new ConflictException(
+            'This review report is already resolved.',
+          );
+        }
+      }
+      await this.audit(
+        transaction,
+        adminId,
+        adminEmail,
+        `REVIEW_REPORT_${input.resolution}`,
+        'REVIEW',
+        report.reviewId,
+        note,
+      );
+      return {
+        id: reportId,
+        reviewId: report.reviewId,
+        handledAt: now,
+        resolution: input.resolution,
+      };
+    });
+  }
+
   async getDispute(bookingId: string) {
     const dispute = await this.prisma.bookingDispute.findUnique({
       where: { bookingId },
@@ -436,7 +612,11 @@ export class AdminService {
             },
             sender: { select: { id: true, email: true } },
             parcelItems: {
-              select: { description: true, category: true, declaredValueCents: true },
+              select: {
+                description: true,
+                category: true,
+                declaredValueCents: true,
+              },
             },
             luggageLines: {
               select: {
@@ -506,7 +686,9 @@ export class AdminService {
         dispute.booking.senderId === adminId ||
         dispute.booking.trip.travelerId === adminId
       ) {
-        throw new ForbiddenException('You cannot process a case concerning you.');
+        throw new ForbiddenException(
+          'You cannot process a case concerning you.',
+        );
       }
       if (
         dispute.closedAt ||
@@ -522,7 +704,12 @@ export class AdminService {
           : BookingStatus.CANCELLED;
       const updatedBooking = await transaction.booking.updateMany({
         where: { id: bookingId, status: BookingStatus.DISPUTED },
-        data: { status: bookingStatus },
+        data: {
+          status: bookingStatus,
+          ...(bookingStatus === BookingStatus.DELIVERED
+            ? { deliveredAt: now }
+            : {}),
+        },
       });
       if (updatedBooking.count !== 1) {
         throw new ConflictException('This dispute has already been closed.');
@@ -558,6 +745,15 @@ export class AdminService {
           tripId: dispute.booking.tripId,
           conversationId: dispute.booking.conversationId,
         });
+        if (bookingStatus === BookingStatus.DELIVERED) {
+          await this.pushNotifications.enqueue(transaction, {
+            recipientId,
+            type: 'BOOKING_REVIEW_REQUESTED',
+            bookingId,
+            tripId: dispute.booking.tripId,
+            conversationId: dispute.booking.conversationId,
+          });
+        }
       }
       await transaction.bookingDeliveryCode.updateMany({
         where: { bookingId },
@@ -631,10 +827,7 @@ export class AdminService {
     const bookings = await this.prisma.booking.findMany({
       where: {
         status: { in: IN_PROGRESS_BOOKING_STATUSES },
-        OR: [
-          { senderId: userId },
-          { trip: { is: { travelerId: userId } } },
-        ],
+        OR: [{ senderId: userId }, { trip: { is: { travelerId: userId } } }],
       },
       select: {
         id: true,
@@ -748,6 +941,7 @@ export class AdminService {
         action: true,
         targetType: true,
         targetId: true,
+        reason: true,
         createdAt: true,
       },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
@@ -762,9 +956,17 @@ export class AdminService {
     action: string,
     targetType: string,
     targetId: string,
+    reason?: string,
   ) {
     await transaction.adminAuditLog.create({
-      data: { adminId, actorLabel, action, targetType, targetId },
+      data: {
+        adminId,
+        actorLabel,
+        action,
+        targetType,
+        targetId,
+        ...(reason ? { reason } : {}),
+      },
     });
   }
 
@@ -777,7 +979,9 @@ export class AdminService {
   private requireNote(value: string | undefined, label: string): string {
     const note = value?.trim();
     if (!note || note.length > 1_000) {
-      throw new BadRequestException(`${label} is required (maximum 1000 characters).`);
+      throw new BadRequestException(
+        `${label} is required (maximum 1000 characters).`,
+      );
     }
     return note;
   }

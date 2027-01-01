@@ -1,9 +1,5 @@
 import { Cron } from '@nestjs/schedule';
-import {
-  Injectable,
-  Logger,
-  UnauthorizedException,
-} from '@nestjs/common';
+import { Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
   PushDeviceLocale,
@@ -79,6 +75,10 @@ const NOTIFICATION_COPY: Record<
   BOOKING_DELIVERED: {
     FR: 'Une livraison a été confirmée.',
     AR: 'تم تأكيد تسليم الأمتعة.',
+  },
+  BOOKING_REVIEW_REQUESTED: {
+    FR: 'Votre livraison est terminée. Donnez votre avis sur la réservation.',
+    AR: 'اكتمل التسليم. شارك رأيك في الحجز.',
   },
   BOOKING_DISPUTED: {
     FR: 'Une réservation fait l’objet d’un litige.',
@@ -170,10 +170,7 @@ export class PushNotificationsService {
     return { removed: result.count > 0 };
   }
 
-  async updatePreferences(
-    userId: string,
-    input: UpdatePushPreferencesDto,
-  ) {
+  async updatePreferences(userId: string, input: UpdatePushPreferencesDto) {
     const result = await this.prisma.user.updateMany({
       where: { id: userId, deletedAt: null },
       data: {

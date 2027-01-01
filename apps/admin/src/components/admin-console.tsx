@@ -2,12 +2,19 @@
 
 import { FormEvent, useEffect, useState } from 'react';
 
-type Section = 'identity' | 'reports' | 'disputes' | 'suspensions' | 'audit';
+type Section =
+  | 'identity'
+  | 'reports'
+  | 'review-reports'
+  | 'disputes'
+  | 'suspensions'
+  | 'audit';
 type JsonObject = Record<string, unknown>;
 
 const SECTIONS: Array<{ id: Section; label: string }> = [
   { id: 'identity', label: 'Identité' },
   { id: 'reports', label: 'Signalements' },
+  { id: 'review-reports', label: 'Signalements d’avis' },
   { id: 'disputes', label: 'Litiges' },
   { id: 'suspensions', label: 'Suspensions' },
   { id: 'audit', label: 'Journal des actions' },
@@ -36,6 +43,12 @@ function displayName(section: Section, item: JsonObject): string {
   if (section === 'reports') {
     return `${stringValue(item, 'reason') ?? 'Signalement'} · ${stringValue(item, 'id') ?? ''}`;
   }
+  if (section === 'review-reports') {
+    const review = isObject(item.review) ? item.review : {};
+    const rating =
+      typeof review.rating === 'number' ? `${review.rating}/5` : 'Avis';
+    return `${rating} ★ · ${stringValue(item, 'reason') ?? ''}`;
+  }
   if (section === 'disputes') {
     const booking = isObject(item.booking) ? item.booking : {};
     const trip = isObject(booking.trip) ? booking.trip : {};
@@ -57,9 +70,11 @@ function detailPath(section: Section, item: JsonObject): string | null {
     ? `identity/${encodeURIComponent(id)}`
     : section === 'reports'
       ? `reports/${encodeURIComponent(id)}`
-      : section === 'disputes'
-        ? `disputes/${encodeURIComponent(id)}`
-        : `suspensions/${encodeURIComponent(id)}`;
+      : section === 'review-reports'
+        ? `review-reports/${encodeURIComponent(id)}`
+        : section === 'disputes'
+          ? `disputes/${encodeURIComponent(id)}`
+          : `suspensions/${encodeURIComponent(id)}`;
 }
 
 async function requestJson(
@@ -248,6 +263,17 @@ export function AdminConsole() {
       question = action === 'reject'
         ? 'Confirmer le rejet du signalement ?'
         : 'Confirmer le traitement du signalement ?';
+    } else if (section === 'review-reports') {
+      const note = window.prompt('Motif obligatoire de la décision :')?.trim();
+      if (!note) return;
+      path = `review-reports/${encodeURIComponent(id)}/resolve`;
+      body = {
+        resolution: action === 'remove' ? 'REMOVED' : 'REJECTED',
+        note,
+      };
+      question = action === 'remove'
+        ? 'Retirer définitivement cet avis ?'
+        : 'Rejeter ce signalement ?';
     } else if (section === 'disputes') {
       const note = window.prompt('Note obligatoire de décision définitive :')?.trim();
       if (!note) return;
@@ -427,6 +453,12 @@ export function AdminConsole() {
                   <>
                     <button className="primary" onClick={() => void performAction('treat')}>Marquer traité</button>
                     <button className="danger" onClick={() => void performAction('reject')}>Rejeter</button>
+                  </>
+                )}
+                {section === 'review-reports' && selected.handledAt === null && (
+                  <>
+                    <button className="primary" onClick={() => void performAction('remove')}>Retirer l’avis</button>
+                    <button className="danger" onClick={() => void performAction('reject')}>Rejeter le signalement</button>
                   </>
                 )}
                 {section === 'disputes' && isObject(selected.booking) && (

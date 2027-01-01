@@ -1211,6 +1211,60 @@ class AppLocalizationsAr extends AppLocalizations {
   String get reviews => 'التقييمات';
 
   @override
+  String get reviewsReceived => 'التقييمات المستلمة';
+
+  @override
+  String get reviewsGiven => 'التقييمات المقدمة';
+
+  @override
+  String get noReviewsYet => 'لا توجد تقييمات حتى الآن.';
+
+  @override
+  String get reviewBooking => 'قيّم هذا الحجز';
+
+  @override
+  String get reviewRating => 'تقييمك';
+
+  @override
+  String get reviewComment => 'تعليق اختياري';
+
+  @override
+  String get reviewCommentHint => 'صِف تجربتك دون مشاركة معلومات حساسة.';
+
+  @override
+  String get submitReview => 'إرسال تقييمي';
+
+  @override
+  String get reviewAlreadySubmitted =>
+      'لقد قيّمت هذا الحجز بالفعل. لا يمكن تعديل التقييم.';
+
+  @override
+  String get reviewPeriodEnded =>
+      'انتهت مهلة التقييم البالغة 14 يومًا أو لم يتم تسليم الحجز.';
+
+  @override
+  String get reviewPending =>
+      'بانتظار تقييم الطرف الآخر أو انتهاء مهلة 14 يومًا.';
+
+  @override
+  String get reviewPublished => 'تم نشر التقييم';
+
+  @override
+  String get reviewRemoved => 'تمت إزالة التقييم من قبل الإدارة';
+
+  @override
+  String get reportReview => 'الإبلاغ عن هذا التقييم';
+
+  @override
+  String get reviewReportReason => 'سبب الإبلاغ';
+
+  @override
+  String get submitReviewReport => 'إرسال البلاغ';
+
+  @override
+  String get reviewReportSent => 'تم إرسال البلاغ إلى الإدارة.';
+
+  @override
   String get help => 'المساعدة';
 
   @override
