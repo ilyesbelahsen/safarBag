@@ -286,14 +286,25 @@ class _TripDetail extends ConsumerWidget {
                                 : strings.profileNotVerified,
                           ),
                         ),
-                        Text(
-                          traveler.rating == null || traveler.reviewCount == 0
-                              ? strings.newTraveler
-                              : strings.travelerRating(
-                                  traveler.rating!.toStringAsFixed(1),
-                                  traveler.reviewCount.toString(),
-                                ),
-                        ),
+                        if (traveler.rating != null &&
+                            traveler.reviewCount > 0) ...[
+                          Icon(
+                            AppIcons.star,
+                            size: 16,
+                            color: Theme.of(context).colorScheme.primary,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            strings.travelerRating(
+                              NumberFormat(
+                                '0.0',
+                                locale,
+                              ).format(traveler.rating),
+                              traveler.reviewCount.toString(),
+                            ),
+                          ),
+                        ] else
+                          Text(strings.newTraveler),
                       ],
                     ),
                     if (traveler.description?.isNotEmpty == true) ...[

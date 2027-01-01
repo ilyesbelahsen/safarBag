@@ -64,3 +64,13 @@ export class ReviewsController {
     return this.reviews.report(request.user.id, reviewId, body);
   }
 }
+
+@Controller('travelers')
+export class PublicTravelerReviewsController {
+  constructor(private readonly reviews: ReviewsService) {}
+
+  @Get(':travelerId/reviews')
+  listReceived(@Param('travelerId', new ParseUUIDPipe()) travelerId: string) {
+    return this.reviews.listPublicReceived(travelerId);
+  }
+}

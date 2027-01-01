@@ -9,13 +9,12 @@ import { PushNotificationsService } from './push-notifications.service.js';
 
 describe('PushNotificationsService', () => {
   it('associates a refreshed device token with the authenticated account', async () => {
+    const upsert = vi.fn().mockResolvedValue({});
     const prisma = {
       user: {
         findFirst: vi.fn().mockResolvedValue({ id: 'user-2' }),
       },
-      pushDevice: {
-        upsert: vi.fn().mockResolvedValue({}),
-      },
+      pushDevice: { upsert },
     } as unknown as PrismaService;
     const service = new PushNotificationsService(
       prisma,
@@ -31,7 +30,7 @@ describe('PushNotificationsService', () => {
       locale: 'ar',
     });
 
-    expect(prisma.pushDevice.upsert).toHaveBeenCalledWith({
+    expect(upsert.mock.calls[0][0]).toEqual({
       where: { token: 'fcm-token' },
       create: {
         userId: 'user-2',
@@ -43,6 +42,44 @@ describe('PushNotificationsService', () => {
         userId: 'user-2',
         platform: PushDevicePlatform.IOS,
         locale: PushDeviceLocale.AR,
+      },
+    });
+  });
+
+  it('stores English for an English device', async () => {
+    const upsert = vi.fn().mockResolvedValue({});
+    const prisma = {
+      user: {
+        findFirst: vi.fn().mockResolvedValue({ id: 'user-2' }),
+      },
+      pushDevice: { upsert },
+    } as unknown as PrismaService;
+    const service = new PushNotificationsService(
+      prisma,
+      new ConfigService({
+        NODE_ENV: 'test',
+        FIREBASE_SERVICE_ACCOUNT_JSON: '',
+      }),
+    );
+
+    await service.registerDevice('user-2', {
+      token: 'fcm-token',
+      platform: 'ios',
+      locale: 'en',
+    });
+
+    expect(upsert.mock.calls[0][0]).toEqual({
+      where: { token: 'fcm-token' },
+      create: {
+        userId: 'user-2',
+        token: 'fcm-token',
+        platform: PushDevicePlatform.IOS,
+        locale: PushDeviceLocale.EN,
+      },
+      update: {
+        userId: 'user-2',
+        platform: PushDevicePlatform.IOS,
+        locale: PushDeviceLocale.EN,
       },
     });
   });

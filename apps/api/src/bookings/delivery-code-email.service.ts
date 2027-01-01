@@ -11,8 +11,10 @@ export class DeliveryCodeEmailService {
   private readonly logger = new Logger(DeliveryCodeEmailService.name);
   private readonly transporter: Transporter | null;
   private readonly from: string | undefined;
+  private readonly logOnly: boolean;
 
   constructor(config: ConfigService) {
+    this.logOnly = config.get<string>('NODE_ENV') === 'development';
     const host = config.get<string>('SMTP_HOST')?.trim();
     const user = config.get<string>('SMTP_USER')?.trim();
     const password = config.get<string>('SMTP_PASSWORD');
@@ -31,10 +33,12 @@ export class DeliveryCodeEmailService {
         : null;
   }
 
-  async sendDeliveryCode(
-    recipientEmail: string,
-    code: string,
-  ): Promise<void> {
+  async sendDeliveryCode(recipientEmail: string, code: string): Promise<void> {
+    if (this.logOnly) {
+      this.logger.warn(`Development delivery code: ${code}`);
+      return;
+    }
+
     if (!this.transporter || !this.from) {
       throw new ServiceUnavailableException(
         'Delivery-code e-mail is not configured.',

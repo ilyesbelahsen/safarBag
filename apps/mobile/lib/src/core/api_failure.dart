@@ -1,23 +1,41 @@
 import 'package:dio/dio.dart';
 
 class ApiFailure implements Exception {
-  const ApiFailure(this.statusCode, {this.dioType, this.responseMessage});
+  const ApiFailure(
+    this.statusCode, {
+    this.dioType,
+    this.responseMessage,
+    this.responseCode,
+  });
 
   final int? statusCode;
   final DioExceptionType? dioType;
   final String? responseMessage;
+  final String? responseCode;
 
   factory ApiFailure.fromDio(DioException error) {
     final statusCode = error.response?.statusCode;
     final message = statusCode != null && statusCode < 500
         ? _safeResponseMessage(error.response?.data)
         : null;
+    final code = statusCode != null && statusCode < 500
+        ? _safeResponseCode(error.response?.data)
+        : null;
     return ApiFailure(
       statusCode,
       dioType: error.type,
       responseMessage: message,
+      responseCode: code,
     );
   }
+}
+
+String? _safeResponseCode(Object? data) {
+  if (data is! Map) return null;
+  final code = data['code'];
+  return code is String && RegExp(r'^[A-Z0-9_]{1,100}$').hasMatch(code)
+      ? code
+      : null;
 }
 
 String? _safeResponseMessage(Object? data) {

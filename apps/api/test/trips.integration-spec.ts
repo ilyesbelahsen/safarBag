@@ -859,12 +859,12 @@ describe('Trips API (PostgreSQL)', () => {
       myTrips.body.data.map((trip: { id: string }) => trip.id).sort(),
     ).toEqual([...verifiedTripIds].sort());
     expect(myTrips.body.summary).toEqual({
-      estimatedEarningsCents: 0,
+      realizedEarningsCents: 0,
       totalTrips: verifiedTripIds.length,
     });
   });
 
-  it('filters own trips and calculates estimated earnings from accepted bookings', async () => {
+  it('counts only traveler trips and realized earnings after trip completion', async () => {
     if (!prisma) throw new Error('Prisma is not initialized.');
 
     const pastDeparture = new Date(Date.now() - 2 * 24 * 60 * 60 * 1_000);
@@ -877,6 +877,22 @@ describe('Trips API (PostgreSQL)', () => {
       status: TripStatus.CANCELLED,
       pricePerKgCents: 8_000,
     });
+    const completedTrip = await createTrip(users.verified.id, {
+      departureAt: pastDeparture,
+      pricePerKgCents: 1_250,
+    });
+    const unfinishedTrip = await createTrip(users.verified.id, {
+      departureAt: pastDeparture,
+      pricePerKgCents: 1_500,
+    });
+    await createTrip(users.verified.id, {
+      departureAt: pastDeparture,
+      status: TripStatus.DRAFT,
+    });
+    const senderTrip = await createTrip(users.other.id, {
+      departureAt: pastDeparture,
+      pricePerKgCents: 4_000,
+    });
     const pastConversationId = await createConversation(
       pastTrip.id,
       users.other.id,
@@ -884,6 +900,18 @@ describe('Trips API (PostgreSQL)', () => {
     const cancelledConversationId = await createConversation(
       cancelledPastTrip.id,
       users.other.id,
+    );
+    const completedConversationId = await createConversation(
+      completedTrip.id,
+      users.other.id,
+    );
+    const unfinishedConversationId = await createConversation(
+      unfinishedTrip.id,
+      users.other.id,
+    );
+    const senderConversationId = await createConversation(
+      senderTrip.id,
+      users.verified.id,
     );
     await prisma.booking.createMany({
       data: [
@@ -906,6 +934,33 @@ describe('Trips API (PostgreSQL)', () => {
           status: BookingStatus.CANCELLED,
         },
         {
+          tripId: completedTrip.id,
+          senderId: users.other.id,
+          conversationId: completedConversationId,
+          grams: 2_500,
+          declaredValueCents: 0,
+          deliveredAt: pastDeparture,
+          status: BookingStatus.DELIVERED,
+        },
+        {
+          tripId: unfinishedTrip.id,
+          senderId: users.other.id,
+          conversationId: unfinishedConversationId,
+          grams: 1_000,
+          declaredValueCents: 0,
+          deliveredAt: pastDeparture,
+          status: BookingStatus.DELIVERED,
+        },
+        {
+          tripId: unfinishedTrip.id,
+          senderId: users.other.id,
+          conversationId: unfinishedConversationId,
+          grams: 1_000,
+          declaredValueCents: 0,
+          expiresAt: pastDeparture,
+          status: BookingStatus.ACCEPTED,
+        },
+        {
           tripId: cancelledPastTrip.id,
           senderId: users.other.id,
           conversationId: cancelledConversationId,
@@ -913,6 +968,15 @@ describe('Trips API (PostgreSQL)', () => {
           declaredValueCents: 0,
           expiresAt: pastDeparture,
           status: BookingStatus.ACCEPTED,
+        },
+        {
+          tripId: senderTrip.id,
+          senderId: users.verified.id,
+          conversationId: senderConversationId,
+          grams: 1_000,
+          declaredValueCents: 0,
+          deliveredAt: pastDeparture,
+          status: BookingStatus.DELIVERED,
         },
       ],
     });
@@ -922,14 +986,20 @@ describe('Trips API (PostgreSQL)', () => {
       .set('Authorization', `Bearer ${tokens.verified}`)
       .query({ filter: 'PAST' })
       .expect(200);
-    expect(past.body.data.map((trip: { id: string }) => trip.id)).toContain(
+    expect(past.body.data.map((trip: { id: string }) => trip.id)).not.toContain(
       pastTrip.id,
     );
     expect(past.body.data.map((trip: { id: string }) => trip.id)).not.toContain(
       cancelledPastTrip.id,
     );
-    expect(past.body.summary.estimatedEarningsCents).toBe(3_125);
-    expect(past.body.summary.totalTrips).toBe(verifiedTripIds.length);
+    expect(past.body.data.map((trip: { id: string }) => trip.id)).toContain(
+      completedTrip.id,
+    );
+    expect(past.body.data.map((trip: { id: string }) => trip.id)).not.toContain(
+      unfinishedTrip.id,
+    );
+    expect(past.body.summary.realizedEarningsCents).toBe(3_125);
+    expect(past.body.summary.totalTrips).toBe(verifiedTripIds.length - 2);
 
     const cancelled = await api()
       .get('/api/v1/me/trips')
@@ -989,17 +1059,17 @@ describe('Trips API (PostgreSQL)', () => {
         })
       ).status,
     ).toBe(BookingStatus.CANCELLED);
-      expect(
-        await prisma.message.findMany({
-          where: { conversationId: cancellableConversationId },
-          select: { content: true },
-        }),
-      ).toEqual([
-        {
-          content:
-            'Le voyageur a annulé ce trajet. Votre demande ou réservation a été annulée.',
-        },
-      ]);
+    expect(
+      await prisma.message.findMany({
+        where: { conversationId: cancellableConversationId },
+        select: { content: true },
+      }),
+    ).toEqual([
+      {
+        content:
+          'Le voyageur a annulé ce trajet. Votre demande ou réservation a été annulée.',
+      },
+    ]);
 
     const acceptedTrip = await createTrip(users.verified.id);
     const acceptedConversationId = await createConversation(

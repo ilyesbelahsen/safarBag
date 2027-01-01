@@ -13,6 +13,9 @@ flutter clean
 flutter pub get
 flutter run --dart-define=API_BASE_URL=http://10.0.2.2:3000/api/v1/
 
-# POUR VERIFIER UN COMPTE
+# POUR VERIFIER UN COMPTE (pièce d'identité, e-mail et téléphone)
 export NODE_ENV=development
 npm run dev:verify-user -- ton-adresse@example.com
+
+# HETZNER
+ssh -o IdentitiesOnly=yes -i "$env:USERPROFILE\.ssh\safarbag-hetzner" root@5.222.68.189

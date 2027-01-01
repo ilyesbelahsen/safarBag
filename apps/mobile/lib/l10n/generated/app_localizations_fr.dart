@@ -54,6 +54,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get navMessages => 'Messages';
 
   @override
+  String get inboxTitle => 'Boîte de réception';
+
+  @override
   String get loginTitle => 'Connectez-vous par e-mail';
 
   @override
@@ -406,6 +409,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get notSpecified => 'Non précisée';
 
   @override
+  String get notProvided => 'Non renseigné';
+
+  @override
   String get arrivalDate => 'Date d’arrivée';
 
   @override
@@ -441,12 +447,76 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String travelerRating(String rating, String count) {
-    return '$rating / 5 ($count avis)';
+    return '$rating/5 - $count avis';
   }
 
   @override
   String reviewCount(String count) {
     return '$count avis';
+  }
+
+  @override
+  String get publicAverageRatingTitle => 'Note moyenne sur 5';
+
+  @override
+  String get publicNoRating => 'Aucune note';
+
+  @override
+  String get reviewRatingExcellent => 'Excellent';
+
+  @override
+  String get reviewRatingGood => 'Bien';
+
+  @override
+  String get reviewRatingCorrect => 'Correct';
+
+  @override
+  String get reviewRatingDisappointing => 'Décevant';
+
+  @override
+  String get reviewRatingVeryDisappointing => 'Très décevant';
+
+  @override
+  String publicProfileAge(int age) {
+    return '$age ans';
+  }
+
+  @override
+  String publicProfileMemberSince(String date) {
+    return 'Membre depuis $date';
+  }
+
+  @override
+  String publicProfileVerifiedTitle(String name) {
+    return '$name a un profil vérifié';
+  }
+
+  @override
+  String publicProfileUnverifiedTitle(String name) {
+    return 'Le profil de $name n’est pas encore vérifié';
+  }
+
+  @override
+  String publicProfileMeet(String name) {
+    return 'Faites connaissance avec $name';
+  }
+
+  @override
+  String get publicProfileNoDescription => 'Aucune description pour le moment.';
+
+  @override
+  String get publicProfileIdentity => 'Pièce d’identité';
+
+  @override
+  String publicProfileCompletedTrips(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count trajets publiés et complétés',
+      one: '1 trajet publié et complété',
+      zero: '0 trajet publié et complété',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -462,7 +532,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get luggageType => 'Type de bagage';
 
   @override
-  String get identityStatus => 'Statut de vérification d’identité';
+  String get identityDocumentLabel => 'Pièce d’identité';
+
+  @override
+  String get identityDocumentMissing => 'Manquante';
 
   @override
   String get unverified => 'Non vérifiée';
@@ -477,10 +550,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get rejected => 'Vérification refusée';
 
   @override
-  String get emailAuthenticationNotice =>
-      'La connexion par e-mail confirme uniquement l’accès à cette adresse. Elle ne vérifie pas votre identité.';
-
-  @override
   String get signOut => 'Se déconnecter';
 
   @override
@@ -491,6 +560,9 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get arabic => 'العربية';
+
+  @override
+  String get english => 'Anglais';
 
   @override
   String get loading => 'Chargement…';
@@ -523,6 +595,29 @@ class AppLocalizationsFr extends AppLocalizations {
   String get publishTrip => 'Publier un trajet';
 
   @override
+  String get publishStepOriginTitle => 'D’où partez-vous ?';
+
+  @override
+  String get publishStepDestinationTitle => 'Où allez-vous ?';
+
+  @override
+  String get publishStepScheduleTitle => 'Quand voyagez-vous ?';
+
+  @override
+  String get publishStepLuggageTitle =>
+      'Quels bagages pouvez-vous transporter ?';
+
+  @override
+  String get publishStepFlightTitle => 'Quel est votre numéro de vol ?';
+
+  @override
+  String get publishStepInstantBookingTitle =>
+      'Proposez-vous la réservation instantanée ?';
+
+  @override
+  String get publishStepReviewTitle => 'Vérifiez votre trajet';
+
+  @override
   String get myTrips => 'Vos trajets';
 
   @override
@@ -550,7 +645,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get cancelledTrips => 'Annulés';
 
   @override
-  String get estimatedEarnings => 'Gains estimés';
+  String get realizedEarnings => 'Gains réalisés';
 
   @override
   String get tripsTotal => 'Trajets au total';
@@ -702,6 +797,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get tripStatusDraft => 'Brouillon';
 
   @override
+  String get tripStatusUnknown => 'Statut inconnu';
+
+  @override
   String get cancelTrip => 'Annuler le trajet';
 
   @override
@@ -755,6 +853,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Aucun message. Vous pouvez commencer la conversation.';
 
   @override
+  String get conversationTripObsolete =>
+      'Votre trajet est peut-être obsolète. Veuillez lancer une nouvelle recherche.';
+
+  @override
   String get loadMoreConversations => 'Voir plus de conversations';
 
   @override
@@ -762,6 +864,17 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get messageInputHint => 'Écrire un message';
+
+  @override
+  String get messageContactInfoBlocked =>
+      'Les messages ne peuvent pas contenir de numéro de téléphone, d’adresse e-mail ou de lien.';
+
+  @override
+  String get messageSafetyTitle => 'Bonnes pratiques de messagerie';
+
+  @override
+  String get messageSafetyNotice =>
+      'Pour votre sécurité, gardez vos échanges dans SafarBag. Ne partagez pas votre numéro de téléphone, votre adresse e-mail ni d’URL.';
 
   @override
   String get sendMessage => 'Envoyer';

@@ -13,6 +13,7 @@
   "navSearch": "Rechercher",
   "navPublish": "Publier",
   "navMessages": "Messages",
+  "inboxTitle": "Boîte de réception",
   "loginTitle": "Connectez-vous par e-mail",
   "close": "Fermer",
   "loginDescription": "Connectez-vous avec votre adresse e-mail et votre mot de passe.",
@@ -214,6 +215,7 @@
   },
   "tripDetails": "Détail du trajet",
   "notSpecified": "Non précisée",
+  "notProvided": "Non renseigné",
   "arrivalDate": "Date d’arrivée",
   "arrivalTime": "Heure d’arrivée",
   "arrivalDateBeforeDeparture": "La date d’arrivée ne peut pas précéder celle du départ.",
@@ -224,7 +226,7 @@
   "publicTravelerProfile": "Profil du voyageur",
   "travelerNameUnavailable": "Voyageur",
   "newTraveler": "Nouveau",
-  "travelerRating": "{rating} / 5 ({count} avis)",
+  "travelerRating": "{rating}/5 - {count} avis",
   "@travelerRating": {
     "placeholders": {
       "rating": {
@@ -243,20 +245,78 @@
       }
     }
   },
+  "publicAverageRatingTitle": "Note moyenne sur 5",
+  "publicNoRating": "Aucune note",
+  "reviewRatingExcellent": "Excellent",
+  "reviewRatingGood": "Bien",
+  "reviewRatingCorrect": "Correct",
+  "reviewRatingDisappointing": "Décevant",
+  "reviewRatingVeryDisappointing": "Très décevant",
+  "publicProfileAge": "{age} ans",
+  "@publicProfileAge": {
+    "placeholders": {
+      "age": {
+        "type": "int"
+      }
+    }
+  },
+  "publicProfileMemberSince": "Membre depuis {date}",
+  "@publicProfileMemberSince": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "publicProfileVerifiedTitle": "{name} a un profil vérifié",
+  "@publicProfileVerifiedTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "publicProfileUnverifiedTitle": "Le profil de {name} n’est pas encore vérifié",
+  "@publicProfileUnverifiedTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "publicProfileMeet": "Faites connaissance avec {name}",
+  "@publicProfileMeet": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "publicProfileNoDescription": "Aucune description pour le moment.",
+  "publicProfileIdentity": "Pièce d’identité",
+  "publicProfileCompletedTrips": "{count, plural, =0{0 trajet publié et complété} one{1 trajet publié et complété} other{{count} trajets publiés et complétés}}",
+  "@publicProfileCompletedTrips": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "origin": "Départ",
   "destination": "Arrivée",
   "available": "Kilos disponibles",
   "luggageType": "Type de bagage",
-  "identityStatus": "Statut de vérification d’identité",
+  "identityDocumentLabel": "Pièce d’identité",
+  "identityDocumentMissing": "Manquante",
   "unverified": "Non vérifiée",
   "pending": "En cours de vérification",
   "verified": "Identité vérifiée",
   "rejected": "Vérification refusée",
-  "emailAuthenticationNotice": "La connexion par e-mail confirme uniquement l’accès à cette adresse. Elle ne vérifie pas votre identité.",
   "signOut": "Se déconnecter",
   "language": "Langue",
   "french": "Français",
   "arabic": "العربية",
+  "english": "Anglais",
   "loading": "Chargement…",
   "genericError": "Une erreur est survenue. Vérifiez votre connexion et réessayez.",
   "rateLimitError": "Trop de demandes. Veuillez patienter avant de réessayer.",
@@ -266,6 +326,13 @@
   "notFound": "Trajet introuvable.",
   "requestFailed": "Impossible d’envoyer le code pour le moment.",
   "publishTrip": "Publier un trajet",
+  "publishStepOriginTitle": "D’où partez-vous ?",
+  "publishStepDestinationTitle": "Où allez-vous ?",
+  "publishStepScheduleTitle": "Quand voyagez-vous ?",
+  "publishStepLuggageTitle": "Quels bagages pouvez-vous transporter ?",
+  "publishStepFlightTitle": "Quel est votre numéro de vol ?",
+  "publishStepInstantBookingTitle": "Proposez-vous la réservation instantanée ?",
+  "publishStepReviewTitle": "Vérifiez votre trajet",
   "myTrips": "Vos trajets",
   "myBookings": "Demandes",
   "travelerRole": "Voyageur",
@@ -275,7 +342,7 @@
   "upcomingTrips": "À venir",
   "pastTrips": "Passés",
   "cancelledTrips": "Annulés",
-  "estimatedEarnings": "Gains estimés",
+  "realizedEarnings": "Gains réalisés",
   "tripsTotal": "Trajets au total",
   "noUpcomingTrips": "Vous n’avez aucun trajet à venir.",
   "noLuggageReserved": "Aucun bagage réservé pour ce trajet.",
@@ -331,6 +398,7 @@
   "tripStatusCompleted": "Terminé",
   "tripStatusPaused": "En pause",
   "tripStatusDraft": "Brouillon",
+  "tripStatusUnknown": "Statut inconnu",
   "cancelTrip": "Annuler le trajet",
   "cancelTripConfirmation": "Les demandes et réservations en cours seront annulées et les personnes concernées prévenues dans la conversation. Un trajet ne peut plus être annulé après la prise en charge d’un colis.",
   "keepTrip": "Garder le trajet",
@@ -347,9 +415,13 @@
   "loadMoreBookings": "Voir plus de réservations",
   "noConversations": "Aucune conversation pour le moment. Vous pouvez contacter un voyageur depuis le détail d’un trajet.",
   "noMessagesYet": "Aucun message. Vous pouvez commencer la conversation.",
+  "conversationTripObsolete": "Votre trajet est peut-être obsolète. Veuillez lancer une nouvelle recherche.",
   "loadMoreConversations": "Voir plus de conversations",
   "loadOlderMessages": "Charger les messages précédents",
   "messageInputHint": "Écrire un message",
+  "messageContactInfoBlocked": "Les messages ne peuvent pas contenir de numéro de téléphone, d’adresse e-mail ou de lien.",
+  "messageSafetyTitle": "Bonnes pratiques de messagerie",
+  "messageSafetyNotice": "Pour votre sécurité, gardez vos échanges dans SafarBag. Ne partagez pas votre numéro de téléphone, votre adresse e-mail ni d’URL.",
   "sendMessage": "Envoyer",
   "reportConversation": "Signaler la conversation",
   "reportMessage": "Signaler ce message",

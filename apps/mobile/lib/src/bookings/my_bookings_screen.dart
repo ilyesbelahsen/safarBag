@@ -351,6 +351,7 @@ class BookingCard extends ConsumerWidget {
     this.showNewRequest = false,
     this.showTripContext = true,
     this.cancelLabel,
+    this.cancelAtBottom = false,
     this.showDisputeAction = true,
   });
 
@@ -365,6 +366,7 @@ class BookingCard extends ConsumerWidget {
   final bool showNewRequest;
   final bool showTripContext;
   final String? cancelLabel;
+  final bool cancelAtBottom;
   final bool showDisputeAction;
 
   @override
@@ -458,11 +460,6 @@ class BookingCard extends ConsumerWidget {
                   amount,
                 ),
               ),
-            if (!received)
-              if (booking.trip.traveler case final traveler?) ...[
-                const SizedBox(height: 8),
-                PublicTravelerSummary(traveler: traveler),
-              ],
             if (received)
               for (final luggage in bookingLuggageDescriptions(
                 booking,
@@ -484,58 +481,6 @@ class BookingCard extends ConsumerWidget {
                 '${booking.inspectionRefusalReason}',
               ),
             const Divider(height: 24),
-            if (received)
-              if (booking.sender case final sender?) ...[
-                InkWell(
-                  key: Key('booking-sender-profile-${booking.id}'),
-                  onTap: () => context.pushNamed(
-                    'publicTraveler',
-                    pathParameters: {'travelerId': sender.id},
-                  ),
-                  child: Row(
-                    children: [
-                      PublicTravelerAvatar(
-                        travelerId: sender.id,
-                        firstName: sender.firstName,
-                        radius: AppSpacing.avatarStandardRadius,
-                        photoAvailable: sender.profilePhotoAvailable,
-                        identityVerified: sender.identityVerified,
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(sender.firstName ?? strings.senderRole),
-                            Text(
-                              sender.identityVerified
-                                  ? strings.verificationVerified
-                                  : strings.verificationUnverified,
-                            ),
-                            if (sender.description?.isNotEmpty == true)
-                              Text(
-                                sender.description!,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                          ],
-                        ),
-                      ),
-                      Icon(AppIcons.forward(context)),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 12),
-              ],
-            if (booking.recipient case final recipient?) ...[
-              Text(
-                '${strings.recipient}: ${recipient.name}',
-                style: Theme.of(context).textTheme.titleSmall,
-              ),
-              if (recipient.email != null) Text(recipient.email!),
-              if (recipient.phone != null) Text(recipient.phone!),
-            ],
-            const SizedBox(height: 8),
             for (final item in booking.items)
               Text(
                 '${item.description} · ${_categoryLabel(strings, item.category)} '
@@ -563,7 +508,7 @@ class BookingCard extends ConsumerWidget {
               ),
             ],
             if (canDecide ||
-                canCancel ||
+                (canCancel && !cancelAtBottom) ||
                 canPickup ||
                 canRefuseInspection ||
                 canOpenDispute ||
@@ -610,7 +555,7 @@ class BookingCard extends ConsumerWidget {
                           : () => onAction('refuse-inspection'),
                       child: Text(strings.refuseAtInspection),
                     ),
-                  if (canCancel)
+                  if (canCancel && !cancelAtBottom)
                     OutlinedButton(
                       key: Key('cancel-booking-${booking.id}'),
                       onPressed: actionPending
@@ -637,6 +582,75 @@ class BookingCard extends ConsumerWidget {
                       label: Text(strings.reviewBooking),
                     ),
                 ],
+              ),
+            ],
+            if (booking.recipient case final recipient?) ...[
+              const Divider(height: 24),
+              Text(
+                strings.recipient,
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
+              Text(recipient.name),
+              if (recipient.email != null) Text(recipient.email!),
+              if (recipient.phone != null) Text(recipient.phone!),
+            ],
+            if (!received)
+              if (booking.trip.traveler case final traveler?) ...[
+                const Divider(height: 24),
+                PublicTravelerSummary(traveler: traveler),
+              ],
+            if (received)
+              if (booking.sender case final sender?) ...[
+                const Divider(height: 24),
+                InkWell(
+                  key: Key('booking-sender-profile-${booking.id}'),
+                  onTap: () => context.pushNamed(
+                    'publicTraveler',
+                    pathParameters: {'travelerId': sender.id},
+                  ),
+                  child: Row(
+                    children: [
+                      PublicTravelerAvatar(
+                        travelerId: sender.id,
+                        firstName: sender.firstName,
+                        radius: AppSpacing.avatarStandardRadius,
+                        photoAvailable: sender.profilePhotoAvailable,
+                        identityVerified: sender.identityVerified,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(sender.firstName ?? strings.senderRole),
+                            Text(
+                              sender.identityVerified
+                                  ? strings.verificationVerified
+                                  : strings.verificationUnverified,
+                            ),
+                            if (sender.description?.isNotEmpty == true)
+                              Text(
+                                sender.description!,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                          ],
+                        ),
+                      ),
+                      Icon(AppIcons.forward(context)),
+                    ],
+                  ),
+                ),
+              ],
+            if (canCancel && cancelAtBottom) ...[
+              const SizedBox(height: 12),
+              Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: OutlinedButton(
+                  key: Key('cancel-booking-${booking.id}'),
+                  onPressed: actionPending ? null : () => onAction('cancel'),
+                  child: Text(cancelLabel ?? strings.cancel),
+                ),
               ),
             ],
           ],

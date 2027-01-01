@@ -38,23 +38,23 @@ extension TripListFilterApiValue on TripListFilter {
 
 class MyTripsSummary {
   const MyTripsSummary({
-    required this.estimatedEarningsCents,
+    required this.realizedEarningsCents,
     required this.totalTrips,
   });
 
-  final int estimatedEarningsCents;
+  final int realizedEarningsCents;
   final int totalTrips;
 
   factory MyTripsSummary.fromJson(Map<String, dynamic> json) {
-    final estimatedEarningsCents = json['estimatedEarningsCents'];
+    final realizedEarningsCents = json['realizedEarningsCents'];
     final totalTrips = json['totalTrips'];
-    if (estimatedEarningsCents is! int || totalTrips is! int) {
+    if (realizedEarningsCents is! int || totalTrips is! int) {
       throw const FormatException(
         'The server returned an invalid trip summary.',
       );
     }
     return MyTripsSummary(
-      estimatedEarningsCents: estimatedEarningsCents,
+      realizedEarningsCents: realizedEarningsCents,
       totalTrips: totalTrips,
     );
   }

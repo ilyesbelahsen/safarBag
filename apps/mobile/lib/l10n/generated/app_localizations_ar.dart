@@ -52,6 +52,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get navMessages => 'الرسائل';
 
   @override
+  String get inboxTitle => 'صندوق الوارد';
+
+  @override
   String get loginTitle => 'تسجيل الدخول بالبريد الإلكتروني';
 
   @override
@@ -400,6 +403,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get notSpecified => 'غير محدد';
 
   @override
+  String get notProvided => 'غير متوفر';
+
+  @override
   String get arrivalDate => 'تاريخ الوصول';
 
   @override
@@ -433,12 +439,79 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String travelerRating(String rating, String count) {
-    return '$rating / 5 ($count تقييم)';
+    return '$rating/5 - $count تقييم';
   }
 
   @override
   String reviewCount(String count) {
     return '$count تقييم';
+  }
+
+  @override
+  String get publicAverageRatingTitle => 'متوسط التقييم من 5';
+
+  @override
+  String get publicNoRating => 'لا يوجد تقييم';
+
+  @override
+  String get reviewRatingExcellent => 'ممتاز';
+
+  @override
+  String get reviewRatingGood => 'جيد';
+
+  @override
+  String get reviewRatingCorrect => 'مقبول';
+
+  @override
+  String get reviewRatingDisappointing => 'مخيّب للآمال';
+
+  @override
+  String get reviewRatingVeryDisappointing => 'مخيّب للآمال جدًا';
+
+  @override
+  String publicProfileAge(int age) {
+    return '$age سنة';
+  }
+
+  @override
+  String publicProfileMemberSince(String date) {
+    return 'عضو منذ $date';
+  }
+
+  @override
+  String publicProfileVerifiedTitle(String name) {
+    return 'لدى $name ملف موثّق';
+  }
+
+  @override
+  String publicProfileUnverifiedTitle(String name) {
+    return 'لم يتم توثيق ملف $name بعد';
+  }
+
+  @override
+  String publicProfileMeet(String name) {
+    return 'تعرّف على $name';
+  }
+
+  @override
+  String get publicProfileNoDescription => 'لا يوجد وصف حتى الآن.';
+
+  @override
+  String get publicProfileIdentity => 'إثبات الهوية';
+
+  @override
+  String publicProfileCompletedTrips(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count رحلة منشورة ومكتملة',
+      many: '$count رحلة منشورة ومكتملة',
+      few: '$count رحلات منشورة ومكتملة',
+      two: 'رحلتان منشورتان ومكتملتان',
+      one: 'رحلة واحدة منشورة ومكتملة',
+      zero: 'لا توجد رحلات منشورة ومكتملة',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -454,7 +527,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get luggageType => 'نوع الأمتعة';
 
   @override
-  String get identityStatus => 'حالة التحقق من الهوية';
+  String get identityDocumentLabel => 'وثيقة الهوية';
+
+  @override
+  String get identityDocumentMissing => 'غير مرفقة';
 
   @override
   String get unverified => 'غير متحقق منها';
@@ -469,10 +545,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get rejected => 'تم رفض التحقق';
 
   @override
-  String get emailAuthenticationNotice =>
-      'تسجيل الدخول بالبريد الإلكتروني يؤكد إمكانية الوصول إلى هذا العنوان فقط، ولا يتحقق من هويتك.';
-
-  @override
   String get signOut => 'تسجيل الخروج';
 
   @override
@@ -483,6 +555,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get arabic => 'العربية';
+
+  @override
+  String get english => 'الإنجليزية';
 
   @override
   String get loading => 'جارٍ التحميل…';
@@ -514,6 +589,27 @@ class AppLocalizationsAr extends AppLocalizations {
   String get publishTrip => 'نشر رحلة';
 
   @override
+  String get publishStepOriginTitle => 'من أين ستنطلق؟';
+
+  @override
+  String get publishStepDestinationTitle => 'إلى أين ستذهب؟';
+
+  @override
+  String get publishStepScheduleTitle => 'متى ستسافر؟';
+
+  @override
+  String get publishStepLuggageTitle => 'ما الأمتعة التي يمكنك نقلها؟';
+
+  @override
+  String get publishStepFlightTitle => 'ما رقم رحلتك؟';
+
+  @override
+  String get publishStepInstantBookingTitle => 'هل تتيح الحجز الفوري؟';
+
+  @override
+  String get publishStepReviewTitle => 'راجع تفاصيل رحلتك';
+
+  @override
   String get myTrips => 'رحلاتك';
 
   @override
@@ -541,7 +637,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get cancelledTrips => 'ملغاة';
 
   @override
-  String get estimatedEarnings => 'الأرباح المقدّرة';
+  String get realizedEarnings => 'الأرباح المحققة';
 
   @override
   String get tripsTotal => 'إجمالي الرحلات';
@@ -690,6 +786,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get tripStatusDraft => 'مسودة';
 
   @override
+  String get tripStatusUnknown => 'حالة غير معروفة';
+
+  @override
   String get cancelTrip => 'إلغاء الرحلة';
 
   @override
@@ -734,6 +833,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get noMessagesYet => 'لا توجد رسائل. يمكنك بدء المحادثة.';
 
   @override
+  String get conversationTripObsolete =>
+      'قد تكون رحلتك قديمة. يُرجى بدء بحث جديد.';
+
+  @override
   String get loadMoreConversations => 'عرض المزيد من المحادثات';
 
   @override
@@ -741,6 +844,17 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get messageInputHint => 'اكتب رسالة';
+
+  @override
+  String get messageContactInfoBlocked =>
+      'لا يمكن أن تحتوي الرسائل على أرقام هواتف أو عناوين بريد إلكتروني أو روابط.';
+
+  @override
+  String get messageSafetyTitle => 'إرشادات المراسلة';
+
+  @override
+  String get messageSafetyNotice =>
+      'لحمايتك، أبقِ محادثاتك داخل SafarBag. لا تشارك رقم هاتفك أو عنوان بريدك الإلكتروني أو أي روابط.';
 
   @override
   String get sendMessage => 'إرسال';

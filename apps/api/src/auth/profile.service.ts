@@ -49,7 +49,20 @@ export class ProfileService {
   async updateProfile(userId: string, input: UpdateProfileDto) {
     const data: Prisma.UserUpdateManyMutationInput = {};
     if (input.name !== undefined) data.name = input.name;
-    if (input.phone !== undefined) data.phone = input.phone || null;
+    if (input.phone !== undefined) {
+      const phone = input.phone || null;
+      const currentUser = await this.prisma.user.findFirst({
+        where: { id: userId, deletedAt: null },
+        select: { phone: true },
+      });
+      if (!currentUser) {
+        throw new UnauthorizedException(
+          'The authenticated account is unavailable.',
+        );
+      }
+      data.phone = phone;
+      if (currentUser.phone !== phone) data.phoneVerifiedAt = null;
+    }
     if (input.postalAddress !== undefined) {
       data.postalAddress = input.postalAddress || null;
     }
@@ -333,6 +346,7 @@ export class ProfileService {
             passwordHash: null,
             emailVerifiedAt: null,
             phone: null,
+            phoneVerifiedAt: null,
             postalAddress: null,
             description: null,
             profilePhoto: null,
@@ -365,6 +379,7 @@ export class ProfileService {
         identityStatus: true,
         identityReviewReason: true,
         emailVerifiedAt: true,
+        phoneVerifiedAt: true,
         photoContentType: true,
         emailProductUpdates: true,
         emailPromotions: true,
@@ -386,7 +401,7 @@ export class ProfileService {
     return {
       ...user,
       emailVerified: user.emailVerifiedAt !== null,
-      phoneVerified: false,
+      phoneVerified: user.phoneVerifiedAt !== null,
       profilePhotoAvailable: user.photoContentType !== null,
       savingsAvailable: false,
       totalTrips,

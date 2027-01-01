@@ -6,10 +6,11 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/generated/app_localizations.dart';
-import '../common/app_avatar.dart';
 import '../common/app_icons.dart';
 import '../common/app_state_view.dart';
 import '../theme/spacing.dart';
+import '../trips/geo_city_catalog.dart';
+import '../trips/public_traveler_avatar.dart';
 import 'messages_repository.dart';
 
 class MessagesScreen extends ConsumerStatefulWidget {
@@ -77,12 +78,15 @@ class _MessagesScreenState extends ConsumerState<MessagesScreen> {
   @override
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context);
+    final cityCatalog = ref.watch(geoCityCatalogProvider).value;
+    final languageCode = Localizations.localeOf(context).languageCode;
+    final locale = Localizations.localeOf(context).toLanguageTag();
     final firstPage = ref.watch(
       messageConversationsProvider(const MessageConversationsKey(1)),
     );
 
     return Scaffold(
-      appBar: AppBar(title: Text(strings.navMessages)),
+      appBar: AppBar(title: Text(strings.inboxTitle)),
       body: firstPage.when(
         loading: () => Center(
           child: Semantics(
@@ -130,7 +134,7 @@ class _MessagesScreenState extends ConsumerState<MessagesScreen> {
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.all(12),
               itemCount: conversations.length + (hasMore ? 1 : 0),
-              separatorBuilder: (_, _) => const SizedBox(height: 4),
+              separatorBuilder: (_, _) => const SizedBox(height: 10),
               itemBuilder: (context, index) {
                 if (index == conversations.length) {
                   return Center(
@@ -145,34 +149,64 @@ class _MessagesScreenState extends ConsumerState<MessagesScreen> {
                   );
                 }
                 final conversation = conversations[index];
+                final route =
+                    '${cityCatalog?.formatCity(conversation.originCityId, conversation.originCity, languageCode) ?? conversation.originCity} → '
+                    '${cityCatalog?.formatCity(conversation.destinationCityId, conversation.destinationCity, languageCode) ?? conversation.destinationCity}';
+                final lastMessageAt =
+                    conversation.lastMessage?.createdAt ??
+                    conversation.lastActivityAt;
                 return Card(
                   child: ListTile(
                     key: Key('conversation-${conversation.conversationId}'),
-                    leading: const AppAvatar(
-                      radius: AppSpacing.avatarStandardRadius,
-                      fallbackIcon: AppIcons.messages,
-                    ),
                     title: Text(
-                      '${conversation.originCity} → ${conversation.destinationCity}',
+                      conversation.otherTraveler.firstName ??
+                          strings.travelerNameUnavailable,
+                      textAlign: TextAlign.start,
                     ),
-                    subtitle: Text(
-                      conversation.lastMessage?.content ??
-                          strings.noMessagesYet,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    trailing: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.end,
+                    subtitle: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          DateFormat(
-                            'dd/MM HH:mm',
-                            Localizations.localeOf(context).toLanguageTag(),
-                          ).format(conversation.lastActivityAt.toLocal()),
+                          route,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.start,
                         ),
-                        if (conversation.unreadCount > 0)
-                          Badge(label: Text('${conversation.unreadCount}')),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.start,
+                          children: [
+                            Text(
+                              DateFormat(
+                                'dd/MM HH:mm',
+                                locale,
+                              ).format(lastMessageAt.toLocal()),
+                            ),
+                            if (conversation.unreadCount > 0) ...[
+                              const SizedBox(width: 8),
+                              Badge(label: Text('${conversation.unreadCount}')),
+                            ],
+                          ],
+                        ),
+                      ],
+                    ),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        PublicTravelerAvatar(
+                          key: Key(
+                            'conversation-avatar-${conversation.conversationId}',
+                          ),
+                          travelerId: conversation.otherTraveler.id,
+                          firstName: conversation.otherTraveler.firstName,
+                          radius: AppSpacing.avatarStandardRadius,
+                          photoAvailable:
+                              conversation.otherTraveler.profilePhotoAvailable,
+                          identityVerified:
+                              conversation.otherTraveler.identityVerified,
+                        ),
+                        const SizedBox(width: 8),
+                        Icon(AppIcons.forward(context)),
                       ],
                     ),
                     onTap: () {

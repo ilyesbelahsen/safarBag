@@ -9,7 +9,6 @@ abstract final class AppIcons {
   static const delete = LucideIcons.trash2;
   static const logout = LucideIcons.logOut;
   static const edit = LucideIcons.pencil;
-  static const trips = LucideIcons.footprints;
   static const messages = LucideIcons.messageCircle;
   static const profile = LucideIcons.userRound;
   static const mail = LucideIcons.mail;

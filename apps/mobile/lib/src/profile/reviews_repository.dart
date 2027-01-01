@@ -53,8 +53,11 @@ class ReviewEntry {
     required this.published,
     required this.removed,
     required this.personName,
+    required this.personPhotoAvailable,
+    required this.personIdentityVerified,
     required this.originCity,
     required this.destinationCity,
+    this.personId,
     this.comment,
   });
 
@@ -65,7 +68,10 @@ class ReviewEntry {
   final DateTime createdAt;
   final bool published;
   final bool removed;
+  final String? personId;
   final String? personName;
+  final bool personPhotoAvailable;
+  final bool personIdentityVerified;
   final String originCity;
   final String destinationCity;
 
@@ -79,6 +85,13 @@ class ReviewEntry {
     final removed = json['removed'];
     final person = json['reviewer'] ?? json['reviewee'];
     final trip = json['trip'];
+    final personId = person is Map<String, dynamic> ? person['id'] : null;
+    final personPhotoAvailable = person is Map<String, dynamic>
+        ? person['profilePhotoAvailable']
+        : null;
+    final personIdentityVerified = person is Map<String, dynamic>
+        ? person['identityVerified']
+        : null;
     if (id is! String ||
         bookingId is! String ||
         rating is! int ||
@@ -89,6 +102,9 @@ class ReviewEntry {
         published is! bool ||
         (removed != null && removed is! bool) ||
         (person != null && person is! Map<String, dynamic>) ||
+        (personId != null && personId is! String) ||
+        (personPhotoAvailable != null && personPhotoAvailable is! bool) ||
+        (personIdentityVerified != null && personIdentityVerified is! bool) ||
         trip is! Map<String, dynamic> ||
         trip['originCity'] is! String ||
         trip['destinationCity'] is! String) {
@@ -108,7 +124,10 @@ class ReviewEntry {
       createdAt: DateTime.parse(createdAt),
       published: published,
       removed: removed as bool? ?? false,
+      personId: personId as String?,
       personName: name as String?,
+      personPhotoAvailable: personPhotoAvailable as bool? ?? false,
+      personIdentityVerified: personIdentityVerified as bool? ?? false,
       originCity: trip['originCity'] as String,
       destinationCity: trip['destinationCity'] as String,
     );
@@ -119,6 +138,7 @@ abstract interface class ReviewsRepository {
   Future<BookingReviewStatus> getBookingStatus(String bookingId);
   Future<void> submit(String bookingId, int rating, String? comment);
   Future<List<ReviewEntry>> listReceived();
+  Future<List<ReviewEntry>> listPublicReceived(String travelerId);
   Future<List<ReviewEntry>> listGiven();
   Future<void> report(String reviewId, String reason);
 }
@@ -167,11 +187,17 @@ class ApiReviewsRepository implements ReviewsRepository {
   Future<List<ReviewEntry>> listReceived() => _list('received');
 
   @override
+  Future<List<ReviewEntry>> listPublicReceived(String travelerId) =>
+      _listAt('travelers/$travelerId/reviews');
+
+  @override
   Future<List<ReviewEntry>> listGiven() => _list('given');
 
-  Future<List<ReviewEntry>> _list(String kind) async {
+  Future<List<ReviewEntry>> _list(String kind) => _listAt('me/reviews/$kind');
+
+  Future<List<ReviewEntry>> _listAt(String path) async {
     try {
-      final response = await _client.dio.get<dynamic>('me/reviews/$kind');
+      final response = await _client.dio.get<dynamic>(path);
       final data = response.data;
       if (data is! Map<String, dynamic> || data['data'] is! List<dynamic>) {
         throw const FormatException('The server returned invalid reviews.');
@@ -217,6 +243,12 @@ final bookingReviewStatusProvider = FutureProvider.autoDispose
 final receivedReviewsProvider = FutureProvider.autoDispose<List<ReviewEntry>>(
   (ref) => ref.watch(reviewsRepositoryProvider).listReceived(),
 );
+
+final publicTravelerReviewsProvider = FutureProvider.autoDispose
+    .family<List<ReviewEntry>, String>(
+      (ref, travelerId) =>
+          ref.watch(reviewsRepositoryProvider).listPublicReceived(travelerId),
+    );
 
 final givenReviewsProvider = FutureProvider.autoDispose<List<ReviewEntry>>(
   (ref) => ref.watch(reviewsRepositoryProvider).listGiven(),

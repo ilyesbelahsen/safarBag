@@ -59,6 +59,8 @@ describe('Profile and account lifecycle (PostgreSQL)', () => {
         salutation: 'MADAME',
         passwordHash: 'sensitive-password-hash',
         emailVerifiedAt: new Date(),
+        phone: '+33612345678',
+        phoneVerifiedAt: new Date(),
         identityStatus: 'VERIFIED',
       },
       select: { id: true },
@@ -197,7 +199,7 @@ describe('Profile and account lifecycle (PostgreSQL)', () => {
           id: userId,
           email,
           emailVerified: true,
-          phoneVerified: false,
+          phoneVerified: true,
           savingsAvailable: false,
           totalTrips: 0,
           profilePhotoAvailable: false,
@@ -218,6 +220,7 @@ describe('Profile and account lifecycle (PostgreSQL)', () => {
         expect(body).toMatchObject({
           name: 'SafarBag User',
           phone: '+33123456789',
+          phoneVerified: false,
           postalAddress: 'Private address',
           description: 'Private description',
         });
@@ -468,6 +471,7 @@ describe('Profile and account lifecycle (PostgreSQL)', () => {
       passwordHash: null,
       emailVerifiedAt: null,
       phone: null,
+      phoneVerifiedAt: null,
       postalAddress: null,
       description: null,
       profilePhoto: null,

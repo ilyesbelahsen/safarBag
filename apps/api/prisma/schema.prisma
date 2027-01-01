@@ -90,6 +90,7 @@ enum PushDevicePlatform {
 enum PushDeviceLocale {
   FR
   AR
+  EN
 }
 
 enum PushNotificationType {
@@ -141,6 +142,7 @@ model User {
   passwordHash           String?                  @map("password_hash") @db.VarChar(255)
   emailVerifiedAt        DateTime?                @map("email_verified_at") @db.Timestamptz(3)
   phone                  String?                  @db.VarChar(20)
+  phoneVerifiedAt        DateTime?                @map("phone_verified_at") @db.Timestamptz(3)
   postalAddress          String?                  @map("postal_address") @db.VarChar(500)
   description            String?                  @db.VarChar(500)
   profilePhoto           Bytes?                   @map("profile_photo") @db.ByteA

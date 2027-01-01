@@ -19,7 +19,6 @@ import '../bookings/bookings_repository.dart';
 import '../core/api_failure.dart';
 import 'geo_city_catalog.dart';
 import 'public_traveler_avatar.dart';
-import 'public_traveler_summary.dart';
 import 'trip.dart';
 import 'trips_repository.dart';
 
@@ -111,6 +110,8 @@ final myJourneysProvider = FutureProvider.autoDispose
       }
     }, retry: noAutomaticApiRetry);
 
+enum _JourneyRole { traveler, sender }
+
 List<Booking> _filterBookings(
   List<Booking> bookings,
   TripListFilter filter,
@@ -128,9 +129,10 @@ List<Booking> _filterBookings(
         final isCancelled = cancelledStatuses.contains(booking.status);
         if (filter == TripListFilter.cancelled) return isCancelled;
         if (isCancelled) return false;
+        final departurePassed = booking.trip.departureAt.isBefore(now);
         return filter == TripListFilter.upcoming
-            ? !booking.trip.departureAt.isBefore(now)
-            : booking.trip.departureAt.isBefore(now);
+            ? !departurePassed || booking.hasUnfinishedTripWork
+            : departurePassed && !booking.hasUnfinishedTripWork;
       })
       .toList(growable: false);
 }
@@ -144,6 +146,7 @@ class MyTripsScreen extends ConsumerStatefulWidget {
 
 class _MyTripsScreenState extends ConsumerState<MyTripsScreen> {
   TripListFilter _filter = TripListFilter.upcoming;
+  _JourneyRole _role = _JourneyRole.traveler;
   final Set<String> _markedResponseIds = {};
 
   Future<void> _markResponsesSeen(List<Booking> bookings) async {
@@ -189,16 +192,7 @@ class _MyTripsScreenState extends ConsumerState<MyTripsScreen> {
     final journeys = ref.watch(myJourneysProvider(_filter));
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(strings.myTrips),
-        actions: [
-          IconButton(
-            tooltip: strings.publishTrip,
-            onPressed: () => context.go('/publish-trip'),
-            icon: const Icon(AppIcons.add),
-          ),
-        ],
-      ),
+      appBar: AppBar(title: Text(strings.myTrips)),
       body: Column(
         children: [
           Padding(
@@ -226,6 +220,26 @@ class _MyTripsScreenState extends ConsumerState<MyTripsScreen> {
                 onSelectionChanged: (selection) =>
                     setState(() => _filter = selection.single),
               ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+            child: SegmentedButton<_JourneyRole>(
+              key: const Key('my-trips-role-filter'),
+              showSelectedIcon: false,
+              segments: [
+                ButtonSegment(
+                  value: _JourneyRole.traveler,
+                  label: Text(strings.travelerRole),
+                ),
+                ButtonSegment(
+                  value: _JourneyRole.sender,
+                  label: Text(strings.senderRole),
+                ),
+              ],
+              selected: {_role},
+              onSelectionChanged: (selection) =>
+                  setState(() => _role = selection.single),
             ),
           ),
           Expanded(
@@ -261,9 +275,9 @@ class _MyTripsScreenState extends ConsumerState<MyTripsScreen> {
                   children: [
                     _TripsSummary(summary: page.summary),
                     const SizedBox(height: 16),
-                    if (page.trips.isEmpty &&
-                        page.sentBookings.isEmpty &&
-                        page.receivedBookings.isEmpty)
+                    if (_role == _JourneyRole.traveler && page.trips.isEmpty ||
+                        _role == _JourneyRole.sender &&
+                            page.sentBookings.isEmpty)
                       _TripsMessage(
                         message: switch (_filter) {
                           TripListFilter.upcoming => strings.noUpcomingTrips,
@@ -275,24 +289,25 @@ class _MyTripsScreenState extends ConsumerState<MyTripsScreen> {
                           child: Text(strings.searchNextTrip),
                         ),
                       ),
-                    for (final trip in page.trips) ...[
-                      _MyTripCard(
-                        trip: trip,
-                        bookings: page.receivedBookings
-                            .where((booking) => booking.tripId == trip.id)
-                            .toList(growable: false),
-                        isUpcoming: _filter == TripListFilter.upcoming,
-                        onChanged: _refresh,
-                      ),
-                      const SizedBox(height: 12),
-                    ],
-                    for (final booking in page.sentBookings) ...[
-                      _BookingJourneyCard(
-                        booking: booking,
-                        onChanged: _refresh,
-                      ),
-                      const SizedBox(height: 12),
-                    ],
+                    if (_role == _JourneyRole.traveler)
+                      for (final trip in page.trips) ...[
+                        _MyTripCard(
+                          trip: trip,
+                          bookings: page.receivedBookings
+                              .where((booking) => booking.tripId == trip.id)
+                              .toList(growable: false),
+                          onChanged: _refresh,
+                        ),
+                        const SizedBox(height: 12),
+                      ],
+                    if (_role == _JourneyRole.sender)
+                      for (final booking in page.sentBookings) ...[
+                        _BookingJourneyCard(
+                          booking: booking,
+                          onChanged: _refresh,
+                        ),
+                        const SizedBox(height: 12),
+                      ],
                   ],
                 ),
               ),
@@ -316,13 +331,13 @@ class _TripsSummary extends StatelessWidget {
     final earnings = NumberFormat.currency(
       locale: locale,
       symbol: '€',
-    ).format(summary.estimatedEarningsCents / 100);
+    ).format(summary.realizedEarningsCents / 100);
 
     return AppStatisticsCard(
       items: [
         AppStatistic(
           icon: AppIcons.wallet,
-          label: strings.estimatedEarnings,
+          label: strings.realizedEarnings,
           value: earnings,
         ),
         AppStatistic(
@@ -339,13 +354,11 @@ class _MyTripCard extends ConsumerWidget {
   const _MyTripCard({
     required this.trip,
     required this.bookings,
-    required this.isUpcoming,
     required this.onChanged,
   });
 
   final Trip trip;
   final List<Booking> bookings;
-  final bool isUpcoming;
   final VoidCallback onChanged;
 
   @override
@@ -366,13 +379,6 @@ class _MyTripCard extends ConsumerWidget {
       final sender = booking.sender;
       if (sender != null) bookers.putIfAbsent(sender.id, () => sender);
     }
-    final status = switch (trip.status) {
-      'PUBLISHED' => strings.tripStatusPublished,
-      'CANCELLED' => strings.tripStatusCancelled,
-      'COMPLETED' => strings.tripStatusCompleted,
-      'PAUSED' => strings.tripStatusPaused,
-      _ => strings.tripStatusDraft,
-    };
     String weight(int? grams) => ((grams ?? 0) / 1000).toStringAsFixed(1);
     String luggageTypeLabel(String type) => switch (type) {
       'HOLD' => strings.holdLuggage,
@@ -417,7 +423,6 @@ class _MyTripCard extends ConsumerWidget {
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  AppBadge(label: Text(strings.travelerRole)),
                   if (pendingRequestsCount > 0)
                     AppBadge(
                       label: Text(
@@ -463,13 +468,6 @@ class _MyTripCard extends ConsumerWidget {
                 Text(summary),
                 const SizedBox(height: AppSpacing.xs),
               ],
-              if (!isUpcoming) ...[
-                const SizedBox(height: AppSpacing.xs),
-                AppBadge(
-                  label: Text('${strings.tripStatus}: $status'),
-                  tone: _tripBadgeTone(trip.status),
-                ),
-              ],
               const SizedBox(height: AppSpacing.sm),
               if (bookings.isEmpty)
                 Text(strings.noLuggageReserved)
@@ -500,18 +498,6 @@ class _MyTripCard extends ConsumerWidget {
       ),
     );
   }
-
-  String _tripDateTitle(DateTime date, String locale) {
-    String capitalize(String value) => value.isEmpty
-        ? value
-        : '${value[0].toUpperCase()}${value.substring(1)}';
-
-    final weekday = capitalize(DateFormat('EEE', locale).format(date));
-    final day = DateFormat('dd', locale).format(date);
-    final month = capitalize(DateFormat('MMM', locale).format(date));
-    final year = DateFormat('yyyy', locale).format(date);
-    return '$weekday $day $month $year';
-  }
 }
 
 class _BookingJourneyCard extends ConsumerWidget {
@@ -525,28 +511,9 @@ class _BookingJourneyCard extends ConsumerWidget {
     final strings = AppLocalizations.of(context);
     final locale = Localizations.localeOf(context).toLanguageTag();
     final catalog = ref.watch(geoCityCatalogProvider).value;
+    final departureDate = booking.trip.departureAt.toLocal();
+    final departureTitle = _tripDateTitle(departureDate, locale);
     final languageCode = Localizations.localeOf(context).languageCode;
-    final date = DateFormat.yMMMd(locale)
-        .format(booking.trip.departureAt.toLocal());
-    final currency = NumberFormat.currency(locale: locale, symbol: '€');
-    final declaredValue = currency.format(booking.declaredValueCents / 100);
-    final price = currency.format((booking.totalAmountCents ?? 0) / 100);
-    final status = switch (booking.status) {
-      'REQUESTED' => strings.bookingStatusRequested,
-      'ACCEPTED' => strings.bookingStatusAccepted,
-      'REFUSED_AT_INSPECTION' => strings.bookingStatusRefusedAtInspection,
-      'PAID' => strings.bookingStatusPaid,
-      'PICKED_UP' => strings.bookingStatusPickedUp,
-      'DELIVERED' => strings.bookingStatusDelivered,
-      'TRANSFERRED' => strings.bookingStatusTransferred,
-      'CLOSED' => strings.bookingStatusClosed,
-      'REJECTED' => strings.bookingStatusRejected,
-      'EXPIRED' => strings.bookingStatusExpired,
-      'CANCELLED' => strings.bookingStatusCancelled,
-      'DISPUTED' => strings.bookingStatusDisputed,
-      'REFUNDED' => strings.bookingStatusRefunded,
-      _ => booking.status,
-    };
     final origin =
         catalog?.formatCity(
           booking.trip.originCityId,
@@ -563,55 +530,57 @@ class _BookingJourneyCard extends ConsumerWidget {
         booking.trip.destinationCity;
 
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            AppBadge(label: Text(strings.senderRole)),
-            const SizedBox(height: AppSpacing.md),
-            if (booking.trip.traveler case final traveler?) ...[
-              PublicTravelerSummary(traveler: traveler),
-              const SizedBox(height: 8),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        key: Key('booking-journey-card-${booking.id}'),
+        onTap: () async {
+          await context.pushNamed<void>(
+            'journeyDetail',
+            pathParameters: {'tripId': booking.tripId},
+            queryParameters: {'bookingId': booking.id},
+          );
+          onChanged();
+        },
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                departureTitle,
+                key: Key('booking-journey-date-${booking.id}'),
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              AppRouteSummary(
+                departureTime: DateFormat.Hm(locale)
+                    .format(booking.trip.departureAt.toLocal()),
+                origin: origin,
+                arrivalTime: null,
+                destination: destination,
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Text(bookingLuggageSummary(booking, strings, locale)),
+              if (booking.trip.traveler case final traveler?) ...[
+                const SizedBox(height: AppSpacing.md),
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Semantics(
+                    label:
+                        traveler.firstName ?? strings.travelerNameUnavailable,
+                    child: PublicTravelerAvatar(
+                      key: Key('booking-journey-traveler-${booking.id}'),
+                      travelerId: traveler.id,
+                      firstName: traveler.firstName,
+                      radius: 18,
+                      photoAvailable: traveler.profilePhotoAvailable,
+                      identityVerified: traveler.identityVerified,
+                    ),
+                  ),
+                ),
+              ],
             ],
-            AppRouteSummary(
-              departureTime: DateFormat.Hm(locale)
-                  .format(booking.trip.departureAt.toLocal()),
-              origin: origin,
-              arrivalTime: null,
-              destination: destination,
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Text(strings.tripDate(date)),
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              strings.bookingSummary(
-                bookingLuggageSummary(booking, strings, locale),
-                declaredValue,
-              ),
-            ),
-            if (booking.totalAmountCents != null)
-              Text('${strings.bookingTotalPrice}: $price'),
-            AppBadge(
-              label: Text('${strings.bookingStatus}: $status'),
-              tone: _journeyBookingBadgeTone(booking.status),
-            ),
-            Align(
-              alignment: AlignmentDirectional.centerEnd,
-              child: FilledButton(
-                key: Key('booking-journey-more-${booking.id}'),
-                onPressed: () async {
-                  await context.pushNamed<void>(
-                    'journeyDetail',
-                    pathParameters: {'tripId': booking.tripId},
-                    queryParameters: {'bookingId': booking.id},
-                  );
-                  onChanged();
-                },
-                child: Text(strings.viewMore),
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -640,16 +609,13 @@ class _TripsMessage extends StatelessWidget {
   );
 }
 
-AppBadgeTone _tripBadgeTone(String status) => switch (status) {
-  'PUBLISHED' => AppBadgeTone.success,
-  'PAUSED' => AppBadgeTone.warning,
-  'CANCELLED' => AppBadgeTone.error,
-  _ => AppBadgeTone.neutral,
-};
+String _tripDateTitle(DateTime date, String locale) {
+  String capitalize(String value) =>
+      value.isEmpty ? value : '${value[0].toUpperCase()}${value.substring(1)}';
 
-AppBadgeTone _journeyBookingBadgeTone(String status) => switch (status) {
-  'REQUESTED' => AppBadgeTone.warning,
-  'ACCEPTED' || 'PAID' || 'PICKED_UP' => AppBadgeTone.success,
-  'REJECTED' || 'CANCELLED' || 'REFUSED_AT_INSPECTION' => AppBadgeTone.error,
-  _ => AppBadgeTone.neutral,
-};
+  final weekday = capitalize(DateFormat('EEE', locale).format(date));
+  final day = DateFormat('dd', locale).format(date);
+  final month = capitalize(DateFormat('MMM', locale).format(date));
+  final year = DateFormat('yyyy', locale).format(date);
+  return '$weekday $day $month $year';
+}

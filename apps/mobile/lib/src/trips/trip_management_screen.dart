@@ -311,14 +311,12 @@ class _TripManagementScreenState extends ConsumerState<TripManagementScreen> {
                 BookingCard(
                   booking: value,
                   received: received,
-                  roleLabel: received
-                      ? strings.travelerRole
-                      : strings.senderRole,
                   currentUserVerified: user?.identityStatus == 'VERIFIED',
                   actionPending: _pendingBookingId == value.id,
                   cancelLabel: received
                       ? strings.cancelBooking
-                      : strings.cancelMyBooking,
+                      : strings.cancel,
+                  cancelAtBottom: !received,
                   onAction: (action) => _performBookingAction(value, action),
                   onConfirmDelivery: (code) => _confirmDelivery(value, code),
                   onOpenDispute: (reason) => _openDispute(value, reason),
@@ -430,50 +428,55 @@ class _TravelerTripPage extends ConsumerWidget {
     final timeFormat = DateFormat.Hm(locale);
     final dateFormat = DateFormat.yMMMd(locale);
     final status = switch (trip.status) {
+      'DRAFT' => strings.tripStatusDraft,
       'PUBLISHED' => strings.tripStatusPublished,
       'CANCELLED' => strings.tripStatusCancelled,
       'COMPLETED' => strings.tripStatusCompleted,
       'PAUSED' => strings.tripStatusPaused,
-      _ => trip.status,
+      _ => strings.tripStatusUnknown,
     };
+    final isPast = trip.departureAt.isBefore(DateTime.now());
+    final canManageTrip = !isPast && trip.status != 'CANCELLED';
     final canCancel = trip.status == 'PUBLISHED' && !hasPickedUpParcel;
 
     return Scaffold(
-      bottomNavigationBar: SafeArea(
-        top: false,
-        child: DecoratedBox(
-          decoration: const BoxDecoration(
-            color: AppColors.background,
-            boxShadow: [AppShadows.floating],
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            child: Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    key: const Key('edit-trip'),
-                    onPressed: trip.status == 'PUBLISHED' ? onEdit : null,
-                    child: Text(strings.editTrip),
+      bottomNavigationBar: canManageTrip
+          ? SafeArea(
+              top: false,
+              child: DecoratedBox(
+                decoration: const BoxDecoration(
+                  color: AppColors.background,
+                  boxShadow: [AppShadows.floating],
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          key: const Key('edit-trip'),
+                          onPressed: trip.status == 'PUBLISHED' ? onEdit : null,
+                          child: Text(strings.editTrip),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: FilledButton(
+                          key: const Key('cancel-trip'),
+                          onPressed: !canCancel || cancellationPending
+                              ? null
+                              : onCancel,
+                          child: cancellationPending
+                              ? const CircularProgressIndicator()
+                              : Text(strings.cancelTrip),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: FilledButton(
-                    key: const Key('cancel-trip'),
-                    onPressed: !canCancel || cancellationPending
-                        ? null
-                        : onCancel,
-                    child: cancellationPending
-                        ? const CircularProgressIndicator()
-                        : Text(strings.cancelTrip),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
+              ),
+            )
+          : null,
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
         children: [
@@ -505,7 +508,8 @@ class _TravelerTripPage extends ConsumerWidget {
                     label: strings.flightNumberLabel,
                     value: trip.flightNumber ?? strings.notSpecified,
                   ),
-                  AppBadge(label: Text('${strings.tripStatus}: $status')),
+                  if (trip.status != 'PUBLISHED')
+                    AppBadge(label: Text('${strings.tripStatus}: $status')),
                   _TripInfoRow(
                     label: strings.instantBooking,
                     value: trip.instantBooking
@@ -537,15 +541,18 @@ class _TravelerTripPage extends ConsumerWidget {
               ),
             ),
           ),
-          if (hasPickedUpParcel) ...[
+          if (canManageTrip && hasPickedUpParcel) ...[
             const SizedBox(height: 12),
             Text(strings.tripCannotCancelPickedUp),
           ],
-          if (hasActiveBookings) ...[
+          if (canManageTrip && hasActiveBookings) ...[
             const SizedBox(height: 12),
             Text(strings.tripLockedFieldsExplanation),
           ],
-          if (bookings.isNotEmpty) ...[
+          if (bookings.isEmpty) ...[
+            const SizedBox(height: 20),
+            Text(strings.noLuggageReserved),
+          ] else ...[
             const SizedBox(height: 20),
             Text(
               strings.tripRequestsAndBookings,
@@ -556,7 +563,6 @@ class _TravelerTripPage extends ConsumerWidget {
               BookingCard(
                 booking: booking,
                 received: true,
-                roleLabel: strings.travelerRole,
                 showNewRequest: booking.status == 'REQUESTED',
                 showTripContext: false,
                 currentUserVerified:

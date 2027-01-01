@@ -78,39 +78,26 @@ class _AboutProfileTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final strings = AppLocalizations.of(context);
-    final identityVerified = user.identityStatus == 'VERIFIED';
     final name = user.name?.trim();
     final displayName = name == null || name.isEmpty ? user.email : name;
 
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
-        Center(
-          child: Column(
-            children: [
-              ProfileAvatar(user: user, radius: AppSpacing.avatarProfileRadius),
-              const SizedBox(height: 12),
-              Text(
-                displayName,
-                key: const Key('profile-display-name'),
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              const SizedBox(height: 8),
-              AppBadge(
-                label: Text(
-                  identityVerified
-                      ? strings.profileVerified
-                      : strings.profileNotVerified,
-                ),
-                tone: identityVerified
-                    ? AppBadgeTone.success
-                    : AppBadgeTone.neutral,
-              ),
-            ],
+        ListTile(
+          key: const Key('profile-public-preview'),
+          contentPadding: EdgeInsets.zero,
+          leading: ProfileAvatar(user: user, radius: 32),
+          title: Text(
+            displayName,
+            key: const Key('profile-display-name'),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
+          trailing: Icon(AppIcons.forward(context)),
+          onTap: () => context.push('/travelers/${user.id}'),
         ),
-        const SizedBox(height: AppSpacing.titleToContent),
+        const SizedBox(height: AppSpacing.xl),
         AppStatisticsCard(
           items: [
             AppStatistic(
@@ -148,37 +135,7 @@ class _AboutProfileTab extends ConsumerWidget {
         ),
         const SizedBox(height: AppSpacing.xl),
         _SectionTitle(title: strings.verification),
-        Card(
-          child: Column(
-            children: [
-              _VerificationRow(
-                icon: AppIcons.mail,
-                label: strings.emailLabel,
-                verified: user.emailVerified,
-                strings: strings,
-              ),
-              const Padding(
-                padding: EdgeInsetsDirectional.only(start: 64),
-                child: Divider(height: 1),
-              ),
-              _VerificationRow(
-                icon: AppIcons.phone,
-                label: strings.phoneLabel,
-                verified: user.phoneVerified,
-                strings: strings,
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: AppSpacing.md),
         _IdentityVerificationCard(user: user),
-        const SizedBox(height: AppSpacing.md),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Text(strings.emailAuthenticationNotice),
-          ),
-        ),
         const SizedBox(height: AppSpacing.xl),
         _SectionTitle(title: strings.shortDescription),
         Card(
@@ -243,76 +200,106 @@ class _IdentityVerificationCardState
       'VERIFIED' => strings.verificationVerified,
       'PENDING' => strings.identityPending,
       'REJECTED' => strings.identityRejected,
-      _ => strings.verificationUnverified,
+      _ => strings.identityDocumentMissing,
     };
     final canRequest = status == 'UNVERIFIED' || status == 'REJECTED';
 
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-              child: Row(
-                children: [
-                  const Icon(AppIcons.badge),
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(child: Text(strings.identityStatus)),
-                  const SizedBox(width: AppSpacing.sm),
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      maxWidth: AppSpacing.trailingBadgeMaxWidth,
-                    ),
-                    child: AppBadge(
-                      label: Text(
-                        statusLabel,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
+      key: const Key('profile-verification-card'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _VerificationRow(
+            icon: AppIcons.mail,
+            label: widget.user.email,
+            verified: widget.user.emailVerified,
+            strings: strings,
+          ),
+          const Padding(
+            padding: EdgeInsetsDirectional.only(start: 64),
+            child: Divider(height: 1),
+          ),
+          _VerificationRow(
+            icon: AppIcons.phone,
+            label: widget.user.phone?.trim().isNotEmpty == true
+                ? widget.user.phone!.trim()
+                : strings.notProvided,
+            verified: widget.user.phoneVerified,
+            strings: strings,
+          ),
+          const Padding(
+            padding: EdgeInsetsDirectional.only(start: 64),
+            child: Divider(height: 1),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+                  child: Row(
+                    children: [
+                      const Icon(AppIcons.badge),
+                      const SizedBox(width: AppSpacing.md),
+                      Expanded(child: Text(strings.identityDocumentLabel)),
+                      const SizedBox(width: AppSpacing.sm),
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(
+                          maxWidth: AppSpacing.trailingBadgeMaxWidth,
+                        ),
+                        child: AppBadge(
+                          label: Text(
+                            statusLabel,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.center,
+                          ),
+                          tone: verified
+                              ? AppBadgeTone.success
+                              : AppBadgeTone.neutral,
+                        ),
                       ),
-                      tone: verified
-                          ? AppBadgeTone.success
-                          : AppBadgeTone.neutral,
+                    ],
+                  ),
+                ),
+                if (status == 'REJECTED' &&
+                    widget.user.identityReviewReason?.isNotEmpty == true) ...[
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(widget.user.identityReviewReason!),
+                ],
+                if (status == 'PENDING') ...[
+                  const SizedBox(height: AppSpacing.sm),
+                  Text(strings.identityPendingHelp),
+                ],
+                if (canRequest) ...[
+                  const SizedBox(height: AppSpacing.sm),
+                  Text(strings.identityRequestHelp),
+                  const SizedBox(height: AppSpacing.md),
+                  FilledButton(
+                    onPressed: _submitting ? null : _requestVerification,
+                    child: _submitting
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : Text(strings.identityRequest),
+                  ),
+                ],
+                if (_error != null) ...[
+                  const SizedBox(height: AppSpacing.sm),
+                  Text(
+                    _error!,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
                     ),
                   ),
                 ],
-              ),
+              ],
             ),
-            if (status == 'REJECTED' &&
-                widget.user.identityReviewReason?.isNotEmpty == true) ...[
-              const SizedBox(height: AppSpacing.xs),
-              Text(widget.user.identityReviewReason!),
-            ],
-            if (status == 'PENDING') ...[
-              const SizedBox(height: AppSpacing.sm),
-              Text(strings.identityPendingHelp),
-            ],
-            if (canRequest) ...[
-              const SizedBox(height: AppSpacing.sm),
-              Text(strings.identityRequestHelp),
-              const SizedBox(height: AppSpacing.md),
-              FilledButton(
-                onPressed: _submitting ? null : _requestVerification,
-                child: _submitting
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : Text(strings.identityRequest),
-              ),
-            ],
-            if (_error != null) ...[
-              const SizedBox(height: AppSpacing.sm),
-              Text(
-                _error!,
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
-              ),
-            ],
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -415,6 +402,7 @@ class _AccountProfileTab extends ConsumerWidget {
             prefixIcon: const Icon(AppIcons.languages),
           ),
           items: [
+            DropdownMenuItem(value: 'en', child: Text(strings.english)),
             DropdownMenuItem(value: 'fr', child: Text(strings.french)),
             DropdownMenuItem(value: 'ar', child: Text(strings.arabic)),
           ],

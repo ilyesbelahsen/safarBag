@@ -172,6 +172,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             ),
           ),
           GoRoute(
+            path: '/travelers/:travelerId/reviews',
+            name: 'publicTravelerReviews',
+            builder: (context, state) => PublicTravelerReviewsScreen(
+              travelerId: state.pathParameters['travelerId']!,
+            ),
+          ),
+          GoRoute(
             path: '/profile',
             name: 'profile',
             builder: (context, state) => const ProfileScreen(),
@@ -260,6 +267,9 @@ class _AppShellState extends ConsumerState<AppShell> {
     final activity = authenticated
         ? ref.watch(activitySummaryProvider).value
         : null;
+    final showBottomNavigation = _primaryNavigationPaths.contains(
+      widget.location,
+    );
     final selectedIndex = switch (widget.location) {
       '/publish-trip' => 1,
       '/my-trips' => 2,
@@ -270,45 +280,61 @@ class _AppShellState extends ConsumerState<AppShell> {
     };
     return Scaffold(
       body: widget.child,
-      bottomNavigationBar: AppBottomNavigationBar(
-        selectedIndex: selectedIndex,
-        onDestinationSelected: (index) async {
-          const destinations = [
-            '/home',
-            '/publish-trip',
-            '/my-trips',
-            '/messages',
-            '/profile',
-          ];
-          final destination = destinations[index];
-          if (destination == '/my-trips' ||
-              destination == '/messages' ||
-              destination == '/profile') {
-            if (!await requireSignIn(context, ref) || !context.mounted) {
-              return;
-            }
-          }
-          context.go(destination);
-        },
-        destinations: [
-          AppNavDestination(icon: AppIcons.search, label: strings.navSearch),
-          AppNavDestination(icon: AppIcons.publish, label: strings.navPublish),
-          AppNavDestination(
-            icon: AppIcons.trips,
-            label: strings.myTrips,
-            badgeCount: activity?.tripBadgeCount ?? 0,
-          ),
-          AppNavDestination(
-            icon: AppIcons.messages,
-            label: strings.navMessages,
-            badgeCount: activity?.unreadMessages ?? 0,
-          ),
-          AppNavDestination(
-            icon: AppIcons.profile,
-            label: strings.profileTitle,
-          ),
-        ],
-      ),
+      bottomNavigationBar: showBottomNavigation
+          ? AppBottomNavigationBar(
+              selectedIndex: selectedIndex,
+              onDestinationSelected: (index) async {
+                const destinations = [
+                  '/home',
+                  '/publish-trip',
+                  '/my-trips',
+                  '/messages',
+                  '/profile',
+                ];
+                final destination = destinations[index];
+                if (destination == '/my-trips' ||
+                    destination == '/messages' ||
+                    destination == '/profile') {
+                  if (!await requireSignIn(context, ref) || !context.mounted) {
+                    return;
+                  }
+                }
+                context.go(destination);
+              },
+              destinations: [
+                AppNavDestination(
+                  icon: AppIcons.search,
+                  label: strings.navSearch,
+                ),
+                AppNavDestination(
+                  icon: AppIcons.publish,
+                  label: strings.navPublish,
+                ),
+                AppNavDestination(
+                  icon: AppIcons.plane,
+                  label: strings.myTrips,
+                  badgeCount: activity?.tripBadgeCount ?? 0,
+                ),
+                AppNavDestination(
+                  icon: AppIcons.messages,
+                  label: strings.navMessages,
+                  badgeCount: activity?.unreadMessages ?? 0,
+                ),
+                AppNavDestination(
+                  icon: AppIcons.profile,
+                  label: strings.profileTitle,
+                ),
+              ],
+            )
+          : null,
     );
   }
 }
+
+const _primaryNavigationPaths = {
+  '/home',
+  '/publish-trip',
+  '/my-trips',
+  '/messages',
+  '/profile',
+};

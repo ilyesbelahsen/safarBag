@@ -8,6 +8,6 @@ export class RegisterPushDeviceDto {
   @IsIn(['ios', 'android'])
   platform!: 'ios' | 'android';
 
-  @IsIn(['fr', 'ar'])
-  locale!: 'fr' | 'ar';
+  @IsIn(['fr', 'ar', 'en'])
+  locale!: 'fr' | 'ar' | 'en';
 }

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/api_client.dart';
 import '../core/api_failure.dart';
 import '../core/providers.dart';
+import '../trips/trip.dart';
 
 enum MessageReportReason {
   scamOrOffPlatformPayment('SCAM_OR_OFF_PLATFORM_PAYMENT'),
@@ -54,6 +55,9 @@ class MessageConversation {
     required this.lastActivityAt,
     required this.unreadCount,
     required this.isBlocked,
+    required this.otherTraveler,
+    this.originCityId,
+    this.destinationCityId,
     this.bookingId,
     this.bookingStatus,
     this.lastMessage,
@@ -65,10 +69,13 @@ class MessageConversation {
   final String? bookingStatus;
   final String originCity;
   final String destinationCity;
+  final int? originCityId;
+  final int? destinationCityId;
   final DateTime departureAt;
   final DateTime lastActivityAt;
   final int unreadCount;
   final bool isBlocked;
+  final PublicTraveler otherTraveler;
   final MessagePreview? lastMessage;
 
   factory MessageConversation.fromJson(Map<String, dynamic> json) {
@@ -78,10 +85,13 @@ class MessageConversation {
     final bookingStatus = json['bookingStatus'];
     final originCity = json['originCity'];
     final destinationCity = json['destinationCity'];
+    final originCityId = json['originCityId'];
+    final destinationCityId = json['destinationCityId'];
     final departureAt = json['departureAt'];
     final lastActivityAt = json['lastActivityAt'];
     final unreadCount = json['unreadCount'];
     final isBlocked = json['isBlocked'];
+    final otherTraveler = json['otherTraveler'];
     final lastMessage = json['lastMessage'];
     if (conversationId is! String ||
         tripId is! String ||
@@ -89,10 +99,13 @@ class MessageConversation {
         (bookingStatus != null && bookingStatus is! String) ||
         originCity is! String ||
         destinationCity is! String ||
+        (originCityId != null && originCityId is! int) ||
+        (destinationCityId != null && destinationCityId is! int) ||
         departureAt is! String ||
         lastActivityAt is! String ||
         unreadCount is! int ||
         isBlocked is! bool ||
+        otherTraveler is! Map<String, dynamic> ||
         (lastMessage != null && lastMessage is! Map<String, dynamic>)) {
       throw const FormatException(
         'The server returned an invalid conversation.',
@@ -105,10 +118,13 @@ class MessageConversation {
       bookingStatus: bookingStatus as String?,
       originCity: originCity,
       destinationCity: destinationCity,
+      originCityId: originCityId as int?,
+      destinationCityId: destinationCityId as int?,
       departureAt: DateTime.parse(departureAt),
       lastActivityAt: DateTime.parse(lastActivityAt),
       unreadCount: unreadCount,
       isBlocked: isBlocked,
+      otherTraveler: PublicTraveler.fromJson(otherTraveler),
       lastMessage: lastMessage == null
           ? null
           : MessagePreview.fromJson(lastMessage as Map<String, dynamic>),
@@ -233,7 +249,11 @@ class MessageConversationSummary {
     required this.originCity,
     required this.destinationCity,
     required this.departureAt,
+    required this.tripStatus,
     required this.isBlocked,
+    required this.otherTraveler,
+    this.originCityId,
+    this.destinationCityId,
     this.bookingId,
     this.bookingStatus,
     this.departureLocalAt,
@@ -246,10 +266,18 @@ class MessageConversationSummary {
   final String? bookingStatus;
   final String originCity;
   final String destinationCity;
+  final int? originCityId;
+  final int? destinationCityId;
   final DateTime departureAt;
+  final String tripStatus;
   final String? departureLocalAt;
   final String? arrivalLocalAt;
   final bool isBlocked;
+  final PublicTraveler otherTraveler;
+  bool get isObsolete =>
+      tripStatus == 'CANCELLED' ||
+      tripStatus == 'COMPLETED' ||
+      !departureAt.isAfter(DateTime.now());
 
   factory MessageConversationSummary.fromJson(Map<String, dynamic> json) {
     final conversationId = json['conversationId'];
@@ -258,20 +286,28 @@ class MessageConversationSummary {
     final bookingStatus = json['bookingStatus'];
     final originCity = json['originCity'];
     final destinationCity = json['destinationCity'];
+    final originCityId = json['originCityId'];
+    final destinationCityId = json['destinationCityId'];
     final departureAt = json['departureAt'];
+    final tripStatus = json['tripStatus'];
     final departureLocalAt = json['departureLocalAt'];
     final arrivalLocalAt = json['arrivalLocalAt'];
     final isBlocked = json['isBlocked'];
+    final otherTraveler = json['otherTraveler'];
     if (conversationId is! String ||
         tripId is! String ||
         (bookingId != null && bookingId is! String) ||
         (bookingStatus != null && bookingStatus is! String) ||
         originCity is! String ||
         destinationCity is! String ||
+        (originCityId != null && originCityId is! int) ||
+        (destinationCityId != null && destinationCityId is! int) ||
         departureAt is! String ||
+        tripStatus is! String ||
         (departureLocalAt != null && departureLocalAt is! String) ||
         (arrivalLocalAt != null && arrivalLocalAt is! String) ||
-        isBlocked is! bool) {
+        isBlocked is! bool ||
+        otherTraveler is! Map<String, dynamic>) {
       throw const FormatException(
         'The server returned an invalid conversation summary.',
       );
@@ -283,10 +319,14 @@ class MessageConversationSummary {
       bookingStatus: bookingStatus as String?,
       originCity: originCity,
       destinationCity: destinationCity,
+      originCityId: originCityId as int?,
+      destinationCityId: destinationCityId as int?,
       departureAt: DateTime.parse(departureAt),
+      tripStatus: tripStatus,
       departureLocalAt: departureLocalAt as String?,
       arrivalLocalAt: arrivalLocalAt as String?,
       isBlocked: isBlocked,
+      otherTraveler: PublicTraveler.fromJson(otherTraveler),
     );
   }
 }
@@ -314,9 +354,7 @@ class ApiMessagesRepository implements MessagesRepository {
   final ApiClient _client;
 
   @override
-  Future<MessageConversationSummary> openTripConversation(
-    String tripId,
-  ) async {
+  Future<MessageConversationSummary> openTripConversation(String tripId) async {
     try {
       final response = await _client.dio.post<dynamic>(
         'me/messages/trips/$tripId/conversation',
@@ -379,10 +417,7 @@ class ApiMessagesRepository implements MessagesRepository {
   }
 
   @override
-  Future<ChatMessage> send(
-    String conversationId,
-    String content,
-  ) async {
+  Future<ChatMessage> send(String conversationId, String content) async {
     try {
       final response = await _client.dio.post<dynamic>(
         'messages/conversations/$conversationId/messages',

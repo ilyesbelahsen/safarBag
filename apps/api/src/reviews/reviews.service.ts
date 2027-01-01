@@ -5,7 +5,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { BookingStatus, Prisma } from '@prisma/client';
+import { BookingStatus, Prisma, UserIdentityStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateReviewDto } from './dto/create-review.dto.js';
 import { CreateReviewReportDto } from './dto/create-review-report.dto.js';
@@ -145,10 +145,17 @@ export class ReviewsService {
             reviews: { select: { reviewerId: true } },
           },
         },
-        reviewer: { select: { id: true, firstName: true, name: true } },
+        reviewer: {
+          select: {
+            id: true,
+            firstName: true,
+            name: true,
+            identityStatus: true,
+            photoContentType: true,
+          },
+        },
       },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-      take: 100,
     });
     return {
       data: reviews
@@ -170,10 +177,21 @@ export class ReviewsService {
           comment: review.comment,
           createdAt: review.createdAt,
           published: true,
-          reviewer: review.reviewer,
+          reviewer: this.toPublicPerson(review.reviewer),
           trip: review.booking.trip,
         })),
     };
+  }
+
+  async listPublicReceived(userId: string, now = new Date()) {
+    const traveler = await this.prisma.user.findFirst({
+      where: { id: userId, deletedAt: null },
+      select: { id: true },
+    });
+    if (!traveler) {
+      throw new NotFoundException('Traveler not found.');
+    }
+    return this.listReceived(userId, now);
   }
 
   async listGiven(userId: string, now = new Date()) {
@@ -197,7 +215,15 @@ export class ReviewsService {
             reviews: { select: { reviewerId: true } },
           },
         },
-        reviewee: { select: { id: true, firstName: true, name: true } },
+        reviewee: {
+          select: {
+            id: true,
+            firstName: true,
+            name: true,
+            identityStatus: true,
+            photoContentType: true,
+          },
+        },
       },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: 100,
@@ -220,7 +246,7 @@ export class ReviewsService {
             ),
             now,
           ),
-        reviewee: review.reviewee,
+        reviewee: this.toPublicPerson(review.reviewee),
         trip: review.booking.trip,
       })),
     };
@@ -297,6 +323,22 @@ export class ReviewsService {
         'Only the booking participants can review this booking.',
       );
     }
+  }
+
+  private toPublicPerson(person: {
+    id: string;
+    firstName: string | null;
+    name: string | null;
+    identityStatus: UserIdentityStatus;
+    photoContentType: string | null;
+  }) {
+    return {
+      id: person.id,
+      firstName: person.firstName,
+      name: person.name,
+      identityVerified: person.identityStatus === UserIdentityStatus.VERIFIED,
+      profilePhotoAvailable: person.photoContentType !== null,
+    };
   }
 }
 

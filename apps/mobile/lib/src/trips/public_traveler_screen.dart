@@ -1,9 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/generated/app_localizations.dart';
 import '../common/app_icons.dart';
-import '../common/app_badge.dart';
 import '../common/app_state_view.dart';
 import '../theme/spacing.dart';
 import 'public_traveler_avatar.dart';
@@ -19,7 +20,7 @@ class PublicTravelerScreen extends ConsumerWidget {
     final strings = AppLocalizations.of(context);
     final traveler = ref.watch(publicTravelerProvider(travelerId));
     return Scaffold(
-      appBar: AppBar(title: Text(strings.publicTravelerProfile)),
+      appBar: AppBar(),
       body: traveler.when(
         loading: () => Center(
           child: Semantics(
@@ -40,78 +41,177 @@ class PublicTravelerScreen extends ConsumerWidget {
               ? profile.firstName!
               : strings.travelerNameUnavailable;
           final rating = profile.rating;
+          final locale = Localizations.localeOf(context).toLanguageTag();
+          final memberSince = profile.createdAt == null
+              ? null
+              : strings.publicProfileMemberSince(
+                  DateFormat.yMMMM(locale).format(profile.createdAt!.toLocal()),
+                );
           return Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 600),
               child: ListView(
                 padding: const EdgeInsets.all(20),
                 children: [
+                  Row(
+                    children: [
+                      PublicTravelerAvatar(
+                        travelerId: profile.id,
+                        firstName: profile.firstName,
+                        radius: AppSpacing.avatarStandardRadius,
+                        photoAvailable: profile.profilePhotoAvailable,
+                        identityVerified: profile.identityVerified,
+                      ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              name,
+                              style: Theme.of(context).textTheme.headlineSmall,
+                            ),
+                            if (profile.age != null) ...[
+                              const SizedBox(height: 4),
+                              Text(strings.publicProfileAge(profile.age!)),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  Card(
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
+                      key: const Key('public-profile-reviews'),
+                      onTap: () =>
+                          context.push('/travelers/${profile.id}/reviews'),
+                      child: ListTile(
+                        leading: rating == null || profile.reviewCount == 0
+                            ? null
+                            : Icon(
+                                AppIcons.star,
+                                color: Theme.of(context).colorScheme.primary,
+                              ),
+                        title: Text(
+                          rating == null || profile.reviewCount == 0
+                              ? strings.newTraveler
+                              : strings.travelerRating(
+                                  NumberFormat('0.0', locale).format(rating),
+                                  profile.reviewCount.toString(),
+                                ),
+                        ),
+                        subtitle: Text(
+                          strings.reviewCount(profile.reviewCount.toString()),
+                        ),
+                        trailing: Icon(AppIcons.forward(context)),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
                   Card(
                     child: Padding(
-                      padding: const EdgeInsets.all(24),
+                      padding: const EdgeInsets.all(16),
                       child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          PublicTravelerAvatar(
-                            travelerId: profile.id,
-                            firstName: profile.firstName,
-                            radius: AppSpacing.avatarProfileRadius,
-                            photoAvailable: profile.profilePhotoAvailable,
-                            identityVerified: profile.identityVerified,
-                          ),
-                          const SizedBox(height: 16),
                           Text(
-                            name,
-                            style: Theme.of(context).textTheme.headlineSmall,
+                            profile.identityVerified
+                                ? strings.publicProfileVerifiedTitle(name)
+                                : strings.publicProfileUnverifiedTitle(name),
+                            style: Theme.of(context).textTheme.titleMedium,
                           ),
-                          const SizedBox(height: 8),
-                          AppBadge(
-                            label: Text(
-                              profile.identityVerified
-                                  ? strings.profileVerified
-                                  : strings.profileNotVerified,
-                            ),
-                            tone: profile.identityVerified
-                                ? AppBadgeTone.success
-                                : AppBadgeTone.neutral,
+                          const SizedBox(height: 12),
+                          _VerificationRow(
+                            label: strings.publicProfileIdentity,
+                            verified: profile.identityVerified,
                           ),
-                          const SizedBox(height: 8),
-                          Text(
-                            rating == null || profile.reviewCount == 0
-                                ? strings.newTraveler
-                                : strings.travelerRating(
-                                    rating.toStringAsFixed(1),
-                                    profile.reviewCount.toString(),
-                                  ),
+                          _VerificationRow(
+                            label: strings.emailLabel,
+                            verified: profile.emailVerified ?? false,
                           ),
-                          if (profile.description?.isNotEmpty == true) ...[
-                            const Divider(height: 32),
-                            Align(
-                              alignment: AlignmentDirectional.centerStart,
-                              child: Text(
-                                profile.description!,
-                                textAlign: TextAlign.start,
-                              ),
-                            ),
-                          ],
-                          if (profile.reviewCount > 0 && rating != null) ...[
-                            const SizedBox(height: 8),
-                            Text(
-                              strings.reviewCount(
-                                profile.reviewCount.toString(),
-                              ),
-                              style: Theme.of(context).textTheme.bodySmall,
-                              textAlign: TextAlign.center,
-                            ),
-                          ],
+                          _VerificationRow(
+                            label: strings.phoneLabel,
+                            verified: profile.phoneVerified ?? false,
+                          ),
                         ],
                       ),
                     ),
                   ),
+                  const SizedBox(height: 20),
+                  Text(
+                    strings.publicProfileMeet(name),
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 8),
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Text(
+                        profile.description?.trim().isNotEmpty == true
+                            ? profile.description!
+                            : strings.publicProfileNoDescription,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  Text(
+                    strings.publicProfileCompletedTrips(
+                      profile.completedTripCount ?? 0,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  if (memberSince != null) ...[
+                    const SizedBox(height: 16),
+                    Center(
+                      child: Text(
+                        memberSince,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+class _VerificationRow extends StatelessWidget {
+  const _VerificationRow({required this.label, required this.verified});
+
+  final String label;
+  final bool verified;
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = AppLocalizations.of(context);
+    final color = verified
+        ? Theme.of(context).colorScheme.primary
+        : Theme.of(context).colorScheme.onSurfaceVariant;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        children: [
+          Expanded(child: Text(label)),
+          const SizedBox(width: 12),
+          Icon(
+            verified ? AppIcons.verified : AppIcons.close,
+            size: 18,
+            color: color,
+          ),
+          const SizedBox(width: 6),
+          Text(
+            verified
+                ? strings.verificationVerified
+                : strings.verificationUnverified,
+            style: TextStyle(color: color),
+          ),
+        ],
       ),
     );
   }

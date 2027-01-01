@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
 import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_ar.dart';
+import 'app_localizations_en.dart';
 import 'app_localizations_fr.dart';
 
 // ignore_for_file: type=lint
@@ -92,6 +93,7 @@ abstract class AppLocalizations {
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[
     Locale('ar'),
+    Locale('en'),
     Locale('fr'),
   ];
 
@@ -172,6 +174,12 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Messages'**
   String get navMessages;
+
+  /// No description provided for @inboxTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Boîte de réception'**
+  String get inboxTitle;
 
   /// No description provided for @loginTitle.
   ///
@@ -796,6 +804,12 @@ abstract class AppLocalizations {
   /// **'Non précisée'**
   String get notSpecified;
 
+  /// No description provided for @notProvided.
+  ///
+  /// In fr, this message translates to:
+  /// **'Non renseigné'**
+  String get notProvided;
+
   /// No description provided for @arrivalDate.
   ///
   /// In fr, this message translates to:
@@ -859,7 +873,7 @@ abstract class AppLocalizations {
   /// No description provided for @travelerRating.
   ///
   /// In fr, this message translates to:
-  /// **'{rating} / 5 ({count} avis)'**
+  /// **'{rating}/5 - {count} avis'**
   String travelerRating(String rating, String count);
 
   /// No description provided for @reviewCount.
@@ -867,6 +881,96 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'{count} avis'**
   String reviewCount(String count);
+
+  /// No description provided for @publicAverageRatingTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Note moyenne sur 5'**
+  String get publicAverageRatingTitle;
+
+  /// No description provided for @publicNoRating.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune note'**
+  String get publicNoRating;
+
+  /// No description provided for @reviewRatingExcellent.
+  ///
+  /// In fr, this message translates to:
+  /// **'Excellent'**
+  String get reviewRatingExcellent;
+
+  /// No description provided for @reviewRatingGood.
+  ///
+  /// In fr, this message translates to:
+  /// **'Bien'**
+  String get reviewRatingGood;
+
+  /// No description provided for @reviewRatingCorrect.
+  ///
+  /// In fr, this message translates to:
+  /// **'Correct'**
+  String get reviewRatingCorrect;
+
+  /// No description provided for @reviewRatingDisappointing.
+  ///
+  /// In fr, this message translates to:
+  /// **'Décevant'**
+  String get reviewRatingDisappointing;
+
+  /// No description provided for @reviewRatingVeryDisappointing.
+  ///
+  /// In fr, this message translates to:
+  /// **'Très décevant'**
+  String get reviewRatingVeryDisappointing;
+
+  /// No description provided for @publicProfileAge.
+  ///
+  /// In fr, this message translates to:
+  /// **'{age} ans'**
+  String publicProfileAge(int age);
+
+  /// No description provided for @publicProfileMemberSince.
+  ///
+  /// In fr, this message translates to:
+  /// **'Membre depuis {date}'**
+  String publicProfileMemberSince(String date);
+
+  /// No description provided for @publicProfileVerifiedTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'{name} a un profil vérifié'**
+  String publicProfileVerifiedTitle(String name);
+
+  /// No description provided for @publicProfileUnverifiedTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le profil de {name} n’est pas encore vérifié'**
+  String publicProfileUnverifiedTitle(String name);
+
+  /// No description provided for @publicProfileMeet.
+  ///
+  /// In fr, this message translates to:
+  /// **'Faites connaissance avec {name}'**
+  String publicProfileMeet(String name);
+
+  /// No description provided for @publicProfileNoDescription.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune description pour le moment.'**
+  String get publicProfileNoDescription;
+
+  /// No description provided for @publicProfileIdentity.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pièce d’identité'**
+  String get publicProfileIdentity;
+
+  /// No description provided for @publicProfileCompletedTrips.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =0{0 trajet publié et complété} one{1 trajet publié et complété} other{{count} trajets publiés et complétés}}'**
+  String publicProfileCompletedTrips(int count);
 
   /// No description provided for @origin.
   ///
@@ -892,11 +996,17 @@ abstract class AppLocalizations {
   /// **'Type de bagage'**
   String get luggageType;
 
-  /// No description provided for @identityStatus.
+  /// No description provided for @identityDocumentLabel.
   ///
   /// In fr, this message translates to:
-  /// **'Statut de vérification d’identité'**
-  String get identityStatus;
+  /// **'Pièce d’identité'**
+  String get identityDocumentLabel;
+
+  /// No description provided for @identityDocumentMissing.
+  ///
+  /// In fr, this message translates to:
+  /// **'Manquante'**
+  String get identityDocumentMissing;
 
   /// No description provided for @unverified.
   ///
@@ -922,12 +1032,6 @@ abstract class AppLocalizations {
   /// **'Vérification refusée'**
   String get rejected;
 
-  /// No description provided for @emailAuthenticationNotice.
-  ///
-  /// In fr, this message translates to:
-  /// **'La connexion par e-mail confirme uniquement l’accès à cette adresse. Elle ne vérifie pas votre identité.'**
-  String get emailAuthenticationNotice;
-
   /// No description provided for @signOut.
   ///
   /// In fr, this message translates to:
@@ -951,6 +1055,12 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'العربية'**
   String get arabic;
+
+  /// No description provided for @english.
+  ///
+  /// In fr, this message translates to:
+  /// **'Anglais'**
+  String get english;
 
   /// No description provided for @loading.
   ///
@@ -1006,6 +1116,48 @@ abstract class AppLocalizations {
   /// **'Publier un trajet'**
   String get publishTrip;
 
+  /// No description provided for @publishStepOriginTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'D’où partez-vous ?'**
+  String get publishStepOriginTitle;
+
+  /// No description provided for @publishStepDestinationTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Où allez-vous ?'**
+  String get publishStepDestinationTitle;
+
+  /// No description provided for @publishStepScheduleTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Quand voyagez-vous ?'**
+  String get publishStepScheduleTitle;
+
+  /// No description provided for @publishStepLuggageTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Quels bagages pouvez-vous transporter ?'**
+  String get publishStepLuggageTitle;
+
+  /// No description provided for @publishStepFlightTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Quel est votre numéro de vol ?'**
+  String get publishStepFlightTitle;
+
+  /// No description provided for @publishStepInstantBookingTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Proposez-vous la réservation instantanée ?'**
+  String get publishStepInstantBookingTitle;
+
+  /// No description provided for @publishStepReviewTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vérifiez votre trajet'**
+  String get publishStepReviewTitle;
+
   /// No description provided for @myTrips.
   ///
   /// In fr, this message translates to:
@@ -1060,11 +1212,11 @@ abstract class AppLocalizations {
   /// **'Annulés'**
   String get cancelledTrips;
 
-  /// No description provided for @estimatedEarnings.
+  /// No description provided for @realizedEarnings.
   ///
   /// In fr, this message translates to:
-  /// **'Gains estimés'**
-  String get estimatedEarnings;
+  /// **'Gains réalisés'**
+  String get realizedEarnings;
 
   /// No description provided for @tripsTotal.
   ///
@@ -1336,6 +1488,12 @@ abstract class AppLocalizations {
   /// **'Brouillon'**
   String get tripStatusDraft;
 
+  /// No description provided for @tripStatusUnknown.
+  ///
+  /// In fr, this message translates to:
+  /// **'Statut inconnu'**
+  String get tripStatusUnknown;
+
   /// No description provided for @cancelTrip.
   ///
   /// In fr, this message translates to:
@@ -1414,6 +1572,12 @@ abstract class AppLocalizations {
   /// **'Aucun message. Vous pouvez commencer la conversation.'**
   String get noMessagesYet;
 
+  /// No description provided for @conversationTripObsolete.
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre trajet est peut-être obsolète. Veuillez lancer une nouvelle recherche.'**
+  String get conversationTripObsolete;
+
   /// No description provided for @loadMoreConversations.
   ///
   /// In fr, this message translates to:
@@ -1431,6 +1595,24 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Écrire un message'**
   String get messageInputHint;
+
+  /// No description provided for @messageContactInfoBlocked.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les messages ne peuvent pas contenir de numéro de téléphone, d’adresse e-mail ou de lien.'**
+  String get messageContactInfoBlocked;
+
+  /// No description provided for @messageSafetyTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Bonnes pratiques de messagerie'**
+  String get messageSafetyTitle;
+
+  /// No description provided for @messageSafetyNotice.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pour votre sécurité, gardez vos échanges dans SafarBag. Ne partagez pas votre numéro de téléphone, votre adresse e-mail ni d’URL.'**
+  String get messageSafetyNotice;
 
   /// No description provided for @sendMessage.
   ///
@@ -2770,7 +2952,7 @@ class _AppLocalizationsDelegate
 
   @override
   bool isSupported(Locale locale) =>
-      <String>['ar', 'fr'].contains(locale.languageCode);
+      <String>['ar', 'en', 'fr'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;
@@ -2781,6 +2963,8 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
   switch (locale.languageCode) {
     case 'ar':
       return AppLocalizationsAr();
+    case 'en':
+      return AppLocalizationsEn();
     case 'fr':
       return AppLocalizationsFr();
   }

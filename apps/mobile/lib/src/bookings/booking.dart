@@ -41,6 +41,14 @@ class Booking {
   final String? inspectionRefusalReason;
   final BookingDelivery? delivery;
 
+  bool get hasUnfinishedTripWork => const {
+    'REQUESTED',
+    'ACCEPTED',
+    'PAID',
+    'PICKED_UP',
+    'DISPUTED',
+  }.contains(status);
+
   factory Booking.fromJson(Map<String, dynamic> json) {
     final id = json['id'];
     final tripId = json['tripId'];

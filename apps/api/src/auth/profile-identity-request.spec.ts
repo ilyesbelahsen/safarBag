@@ -20,6 +20,7 @@ describe('ProfileService identity request', () => {
         identityStatus: UserIdentityStatus.PENDING,
         identityReviewReason: null,
         emailVerifiedAt: new Date(),
+        phoneVerifiedAt: null,
         photoContentType: null,
         emailProductUpdates: false,
         emailPromotions: false,
@@ -32,7 +33,9 @@ describe('ProfileService identity request', () => {
     const profile = new ProfileService(
       prisma,
       new ConfigService({ AUTH_HASH_SECRET: 'a'.repeat(32) }),
-      { enqueue: vi.fn().mockResolvedValue({ id: 'notification-id' }) } as unknown as PushNotificationsService,
+      {
+        enqueue: vi.fn().mockResolvedValue({ id: 'notification-id' }),
+      } as unknown as PushNotificationsService,
     );
 
     const result = await profile.requestIdentityVerification('user-id');
@@ -67,7 +70,9 @@ describe('ProfileService identity request', () => {
     const profile = new ProfileService(
       prisma,
       new ConfigService({ AUTH_HASH_SECRET: 'a'.repeat(32) }),
-      { enqueue: vi.fn().mockResolvedValue({ id: 'notification-id' }) } as unknown as PushNotificationsService,
+      {
+        enqueue: vi.fn().mockResolvedValue({ id: 'notification-id' }),
+      } as unknown as PushNotificationsService,
     );
 
     await expect(

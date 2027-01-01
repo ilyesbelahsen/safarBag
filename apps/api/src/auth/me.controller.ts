@@ -61,6 +61,7 @@ export class MeController {
         identityStatus: true,
         identityReviewReason: true,
         emailVerifiedAt: true,
+        phoneVerifiedAt: true,
         createdAt: true,
       },
     });
@@ -81,7 +82,7 @@ export class MeController {
       identityStatus: user.identityStatus,
       identityReviewReason: user.identityReviewReason,
       emailVerified: user.emailVerifiedAt !== null,
-      phoneVerified: false,
+      phoneVerified: user.phoneVerifiedAt !== null,
       profilePhotoAvailable: user.photoContentType !== null,
       emailProductUpdates: user.emailProductUpdates,
       emailPromotions: user.emailPromotions,

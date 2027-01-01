@@ -13,6 +13,7 @@
   "navSearch": "بحث",
   "navPublish": "نشر",
   "navMessages": "الرسائل",
+  "inboxTitle": "صندوق الوارد",
   "loginTitle": "تسجيل الدخول بالبريد الإلكتروني",
   "close": "إغلاق",
   "loginDescription": "سجّل الدخول باستخدام بريدك الإلكتروني وكلمة المرور.",
@@ -214,6 +215,7 @@
   },
   "tripDetails": "تفاصيل الرحلة",
   "notSpecified": "غير محدد",
+  "notProvided": "غير متوفر",
   "arrivalDate": "تاريخ الوصول",
   "arrivalTime": "وقت الوصول",
   "arrivalDateBeforeDeparture": "لا يمكن أن يسبق تاريخ الوصول تاريخ المغادرة.",
@@ -224,7 +226,7 @@
   "publicTravelerProfile": "ملف المسافر",
   "travelerNameUnavailable": "مسافر",
   "newTraveler": "جديد",
-  "travelerRating": "{rating} / 5 ({count} تقييم)",
+  "travelerRating": "{rating}/5 - {count} تقييم",
   "@travelerRating": {
     "placeholders": {
       "rating": {
@@ -243,20 +245,78 @@
       }
     }
   },
+  "publicAverageRatingTitle": "متوسط التقييم من 5",
+  "publicNoRating": "لا يوجد تقييم",
+  "reviewRatingExcellent": "ممتاز",
+  "reviewRatingGood": "جيد",
+  "reviewRatingCorrect": "مقبول",
+  "reviewRatingDisappointing": "مخيّب للآمال",
+  "reviewRatingVeryDisappointing": "مخيّب للآمال جدًا",
+  "publicProfileAge": "{age} سنة",
+  "@publicProfileAge": {
+    "placeholders": {
+      "age": {
+        "type": "int"
+      }
+    }
+  },
+  "publicProfileMemberSince": "عضو منذ {date}",
+  "@publicProfileMemberSince": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "publicProfileVerifiedTitle": "لدى {name} ملف موثّق",
+  "@publicProfileVerifiedTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "publicProfileUnverifiedTitle": "لم يتم توثيق ملف {name} بعد",
+  "@publicProfileUnverifiedTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "publicProfileMeet": "تعرّف على {name}",
+  "@publicProfileMeet": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "publicProfileNoDescription": "لا يوجد وصف حتى الآن.",
+  "publicProfileIdentity": "إثبات الهوية",
+  "publicProfileCompletedTrips": "{count, plural, =0{لا توجد رحلات منشورة ومكتملة} one{رحلة واحدة منشورة ومكتملة} two{رحلتان منشورتان ومكتملتان} few{{count} رحلات منشورة ومكتملة} many{{count} رحلة منشورة ومكتملة} other{{count} رحلة منشورة ومكتملة}}",
+  "@publicProfileCompletedTrips": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "origin": "الانطلاق",
   "destination": "الوصول",
   "available": "الوزن المتاح",
   "luggageType": "نوع الأمتعة",
-  "identityStatus": "حالة التحقق من الهوية",
+  "identityDocumentLabel": "وثيقة الهوية",
+  "identityDocumentMissing": "غير مرفقة",
   "unverified": "غير متحقق منها",
   "pending": "التحقق جارٍ",
   "verified": "تم التحقق من الهوية",
   "rejected": "تم رفض التحقق",
-  "emailAuthenticationNotice": "تسجيل الدخول بالبريد الإلكتروني يؤكد إمكانية الوصول إلى هذا العنوان فقط، ولا يتحقق من هويتك.",
   "signOut": "تسجيل الخروج",
   "language": "اللغة",
   "french": "Français",
   "arabic": "العربية",
+  "english": "الإنجليزية",
   "loading": "جارٍ التحميل…",
   "genericError": "حدث خطأ. تحقق من اتصالك وحاول مرة أخرى.",
   "rateLimitError": "طلبات كثيرة جدًا. انتظر قليلًا ثم حاول مرة أخرى.",
@@ -266,6 +326,13 @@
   "notFound": "لم يتم العثور على الرحلة.",
   "requestFailed": "تعذر إرسال الرمز الآن.",
   "publishTrip": "نشر رحلة",
+  "publishStepOriginTitle": "من أين ستنطلق؟",
+  "publishStepDestinationTitle": "إلى أين ستذهب؟",
+  "publishStepScheduleTitle": "متى ستسافر؟",
+  "publishStepLuggageTitle": "ما الأمتعة التي يمكنك نقلها؟",
+  "publishStepFlightTitle": "ما رقم رحلتك؟",
+  "publishStepInstantBookingTitle": "هل تتيح الحجز الفوري؟",
+  "publishStepReviewTitle": "راجع تفاصيل رحلتك",
   "myTrips": "رحلاتك",
   "myBookings": "الطلبات",
   "travelerRole": "المسافر",
@@ -275,7 +342,7 @@
   "upcomingTrips": "قادمة",
   "pastTrips": "سابقة",
   "cancelledTrips": "ملغاة",
-  "estimatedEarnings": "الأرباح المقدّرة",
+  "realizedEarnings": "الأرباح المحققة",
   "tripsTotal": "إجمالي الرحلات",
   "noUpcomingTrips": "ليس لديك رحلات قادمة.",
   "noLuggageReserved": "لا توجد أمتعة محجوزة لهذه الرحلة.",
@@ -331,6 +398,7 @@
   "tripStatusCompleted": "مكتملة",
   "tripStatusPaused": "متوقفة مؤقتًا",
   "tripStatusDraft": "مسودة",
+  "tripStatusUnknown": "حالة غير معروفة",
   "cancelTrip": "إلغاء الرحلة",
   "cancelTripConfirmation": "سيتم إلغاء الطلبات والحجوزات الجارية وإبلاغ الأشخاص المعنيين في المحادثة. لا يمكن إلغاء الرحلة بعد استلام طرد.",
   "keepTrip": "الاحتفاظ بالرحلة",
@@ -347,9 +415,13 @@
   "loadMoreBookings": "عرض المزيد من الحجوزات",
   "noConversations": "لا توجد محادثات بعد. يمكنك التواصل مع المسافر من تفاصيل الرحلة.",
   "noMessagesYet": "لا توجد رسائل. يمكنك بدء المحادثة.",
+  "conversationTripObsolete": "قد تكون رحلتك قديمة. يُرجى بدء بحث جديد.",
   "loadMoreConversations": "عرض المزيد من المحادثات",
   "loadOlderMessages": "تحميل الرسائل السابقة",
   "messageInputHint": "اكتب رسالة",
+  "messageContactInfoBlocked": "لا يمكن أن تحتوي الرسائل على أرقام هواتف أو عناوين بريد إلكتروني أو روابط.",
+  "messageSafetyTitle": "إرشادات المراسلة",
+  "messageSafetyNotice": "لحمايتك، أبقِ محادثاتك داخل SafarBag. لا تشارك رقم هاتفك أو عنوان بريدك الإلكتروني أو أي روابط.",
   "sendMessage": "إرسال",
   "reportConversation": "الإبلاغ عن المحادثة",
   "reportMessage": "الإبلاغ عن هذه الرسالة",

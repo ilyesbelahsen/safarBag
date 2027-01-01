@@ -9,13 +9,15 @@ final localeControllerProvider = NotifierProvider<LocaleController, Locale>(
 class LocaleController extends Notifier<Locale> {
   @override
   Locale build() {
-    final deviceLocale = PlatformDispatcher.instance.locale;
-    if (deviceLocale.languageCode == 'ar') return const Locale('ar');
+    final languageCode = PlatformDispatcher.instance.locale.languageCode;
+    if (languageCode == 'ar' || languageCode == 'en') {
+      return Locale(languageCode);
+    }
     return const Locale('fr');
   }
 
   void setLanguage(String languageCode) {
-    if (languageCode == 'fr' || languageCode == 'ar') {
+    if (languageCode == 'fr' || languageCode == 'ar' || languageCode == 'en') {
       state = Locale(languageCode);
     }
   }

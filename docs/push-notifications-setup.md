@@ -23,8 +23,11 @@ l’acceptation par FCM, avec reprises exponentielles en cas d’erreur.
    `GoogleService-Info.plist` ou `google-services.json` au dépôt.
 5. Déployer la migration Prisma avant de démarrer l’API. En production,
    l’API refuse de démarrer si `FIREBASE_SERVICE_ACCOUNT_JSON` est absent ou
-   mal formé. En développement, les événements restent en attente tant que
-   les identifiants serveur ne sont pas configurés.
+   mal formé. En développement sans FCM, laisser cette variable vide dans
+   `.env`. Si FCM est activé, sa valeur doit être le JSON complet du compte de
+   service (avec `project_id`, `client_email` et `private_key`), et non l’API
+   key ou le contenu d’un fichier de configuration mobile. Sans identifiants
+   serveur, les événements restent en attente.
 
 ## Apple Developer et APNs
 

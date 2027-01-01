@@ -1,0 +1,737 @@
+{
+  "@@locale": "en",
+  "appName": "SafarBag",
+  "pushNotificationsTitle": "Notifications on this device",
+  "pushNotificationsDescription": "Turn on alerts for your messages and bookings. Previews stay private on your lock screen.",
+  "pushSetupUnavailable": "Firebase notifications are not configured.",
+  "pushMessages": "New messages",
+  "pushBookingUpdates": "Requests and bookings",
+  "pushPrivatePreviewNote": "Notifications do not show message text or personal details on your lock screen.",
+  "pushPermissionDenied": "Allow notifications in your device settings.",
+  "pushNotificationUpdateFailed": "Could not update notifications. Please try again.",
+  "profileTitle": "Profile",
+  "navSearch": "Search",
+  "navPublish": "Publish",
+  "navMessages": "Messages",
+  "inboxTitle": "Inbox",
+  "loginTitle": "Sign in with email",
+  "close": "Close",
+  "loginDescription": "Sign in with your email address and password.",
+  "emailLabel": "Email address",
+  "emailRequired": "Enter a valid email address.",
+  "sendCode": "Send code",
+  "codeSent": "A sign-in code was sent to {email}.",
+  "@codeSent": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "codeLabel": "6-digit code",
+  "verifyCode": "Sign in",
+  "changeEmail": "Change email address",
+  "authContinueWithEmail": "Continue with email",
+  "authNotMember": "Not a member yet? Sign up",
+  "authBack": "Back",
+  "authNext": "Continue",
+  "authPasswordTitle": "Password",
+  "authPassword": "Password",
+  "authForgotPassword": "Forgot password?",
+  "authRegistrationTitle": "Create an account",
+  "authRegistrationProgress": "Step {current} of {total}",
+  "@authRegistrationProgress": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "authRegistrationCodeSent": "A verification code was sent to {email}.",
+  "@authRegistrationCodeSent": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "authVerifyEmail": "Verify email address",
+  "authRequestCode": "Send code",
+  "authNameTitle": "What is your name?",
+  "authFirstName": "First name",
+  "authLastName": "Last name",
+  "authBirthDateTitle": "What is your date of birth?",
+  "authBirthDate": "Date of birth (YYYY-MM-DD)",
+  "authInvalidBirthDate": "Enter a valid date of birth.",
+  "authMinimumAge": "You must be at least 18 years old.",
+  "authSalutationTitle": "How would you like to be addressed?",
+  "authSalutation": "Title",
+  "authMadame": "Ms.",
+  "authMonsieur": "Mr.",
+  "authPreferNotToSay": "I prefer not to say",
+  "authPasswordRules": "Your password must be at least 10 characters long.",
+  "authPhoneTitle": "What is your phone number?",
+  "authPhone": "Phone number with country code",
+  "authInvalidPhone": "Enter a valid international number, for example +33612345678.",
+  "authPhoneUnverified": "This number is not verified.",
+  "authRegister": "Create my account",
+  "authInvalidCredentials": "The email address or password is incorrect.",
+  "authResetPassword": "Password",
+  "authResetTitle": "Reset password",
+  "authResetRequest": "If this address can receive email, a code will be sent to it.",
+  "authResetCodeSent": "If this address can receive email, a code was sent to {email}.",
+  "@authResetCodeSent": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "authResetCode": "6-digit code",
+  "authNewPassword": "New password",
+  "authResetSubmit": "Save password",
+  "authResetSuccess": "Your password has been updated. You can now sign in.",
+  "searchTitle": "Where would you like to go?",
+  "departureCity": "Departure city",
+  "arrivalCity": "Arrival city",
+  "citySearchHint": "Search for a city",
+  "citySearchPrompt": "Enter a city or country.",
+  "citySearchNoResults": "No cities found.",
+  "selectCity": "Choose a city",
+  "geoNamesAttribution": "Geographic data: GeoNames (geonames.org).",
+  "chooseTravelDate": "Choose a date",
+  "selectDate": "Choose",
+  "travelDate": "Travel date",
+  "anyDate": "Any date",
+  "weightGrams": "Desired weight (g)",
+  "searchTrips": "Search trips",
+  "recentSearchesTitle": "Recent searches",
+  "clearRecentSearches": "Clear all",
+  "removeRecentSearch": "Remove this search",
+  "recentSearchLoadFailed": "Could not load search history.",
+  "recentSearchSaveFailed": "Could not save search history. Your search will continue.",
+  "anyWeight": "Any weight",
+  "kilogramsUnit": "kg",
+  "recentSearchDetails": "Date: {date} ? Weight: {weight}",
+  "@recentSearchDetails": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "requiredField": "This field is required.",
+  "invalidWeight": "Enter a positive weight in grams.",
+  "searchResults": "Available trips",
+  "noTrips": "No trips found",
+  "noTripsDescription": "Try different cities, another date, or a different weight.",
+  "tripDate": "Departing {date}",
+  "@tripDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "searchSummary": "{origin} ? {destination} ? {date} ? {weight}",
+  "@searchSummary": {
+    "placeholders": {
+      "origin": {
+        "type": "String"
+      },
+      "destination": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      },
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "tripCountFound": "{count} trips found",
+  "@tripCountFound": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "today": "Today",
+  "tomorrow": "Tomorrow",
+  "remainingCapacity": "{weight} available",
+  "@remainingCapacity": {
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "pricePerKg": "Price: {price} / kg",
+  "@pricePerKg": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "holdLuggage": "Checked baggage",
+  "cabinLuggage": "Carry-on",
+  "backpackLuggage": "Backpack",
+  "fullLuggageOption": "Full bag",
+  "perKiloLuggageOption": "By weight",
+  "enableLuggageOption": "Offer this option",
+  "enableAtLeastOneLuggageOption": "Enable at least one baggage option.",
+  "maxBagWeightKg": "Maximum allowed weight (kg)",
+  "availableBagWeightKg": "Available kilos (kg)",
+  "maxWeightSummary": "Max. {weight} kg",
+  "@maxWeightSummary": {
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "remainingWeightSummary": "{weight} kg available",
+  "@remainingWeightSummary": {
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "fullBagPrice": "Full-bag price",
+  "bookingLuggageOption": "Choose a baggage option",
+  "reserveBooking": "Book",
+  "luggageOptionUnavailable": "This option is no longer available.",
+  "luggageOptionReserved": "Reserved",
+  "bookingQuoteUnavailable": "Could not calculate the price. Check your connection and try again.",
+  "fromPrice": "From {price}",
+  "@fromPrice": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "tripDetails": "Trip details",
+  "notSpecified": "Not specified",
+  "notProvided": "Not provided",
+  "arrivalDate": "Arrival date",
+  "arrivalTime": "Arrival time",
+  "arrivalDateBeforeDeparture": "The arrival date cannot be before the departure date.",
+  "tripTimesRequired": "Select departure and arrival times.",
+  "contactTraveler": "Contact",
+  "cannotContactYourself": "You cannot contact yourself.",
+  "contactUnavailable": "Contact unavailable. The trip may no longer be accessible, or a block may prevent this exchange.",
+  "publicTravelerProfile": "Traveler profile",
+  "travelerNameUnavailable": "Traveler",
+  "newTraveler": "New",
+  "travelerRating": "{rating}/5 - {count} reviews",
+  "@travelerRating": {
+    "placeholders": {
+      "rating": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewCount": "{count} reviews",
+  "@reviewCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "publicAverageRatingTitle": "Average rating out of 5",
+  "publicNoRating": "No ratings",
+  "reviewRatingExcellent": "Excellent",
+  "reviewRatingGood": "Good",
+  "reviewRatingCorrect": "Fair",
+  "reviewRatingDisappointing": "Disappointing",
+  "reviewRatingVeryDisappointing": "Very disappointing",
+  "publicProfileAge": "{age} years old",
+  "@publicProfileAge": {
+    "placeholders": {
+      "age": {
+        "type": "int"
+      }
+    }
+  },
+  "publicProfileMemberSince": "Member since {date}",
+  "@publicProfileMemberSince": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "publicProfileVerifiedTitle": "{name} has a verified profile",
+  "@publicProfileVerifiedTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "publicProfileUnverifiedTitle": "{name}'s profile is not verified yet",
+  "@publicProfileUnverifiedTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "publicProfileMeet": "Meet {name}",
+  "@publicProfileMeet": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "publicProfileNoDescription": "No description yet.",
+  "publicProfileIdentity": "Identity document",
+  "publicProfileCompletedTrips": "{count, plural, =0{0 trips published and completed} one{1 trip published and completed} other{{count} trips published and completed}}",
+  "@publicProfileCompletedTrips": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "origin": "Departure",
+  "destination": "Arrival",
+  "available": "Kilos available",
+  "luggageType": "Baggage type",
+  "identityDocumentLabel": "Identity document",
+  "identityDocumentMissing": "Missing",
+  "unverified": "Not verified",
+  "pending": "Under review",
+  "verified": "Identity verified",
+  "rejected": "Verification rejected",
+  "signOut": "Sign out",
+  "language": "Language",
+  "french": "French",
+  "arabic": "Arabic",
+  "english": "English",
+  "loading": "Loading?",
+  "genericError": "Something went wrong. Check your connection and try again.",
+  "rateLimitError": "Too many requests. Please wait before trying again.",
+  "invalidCode": "The code is invalid or has expired. Request a new one.",
+  "retry": "Try again",
+  "loadMore": "See more trips",
+  "notFound": "Trip not found.",
+  "requestFailed": "Could not send the code right now.",
+  "publishTrip": "Publish a trip",
+  "publishStepOriginTitle": "Where are you departing from?",
+  "publishStepDestinationTitle": "Where are you going?",
+  "publishStepScheduleTitle": "When are you traveling?",
+  "publishStepLuggageTitle": "What baggage can you carry?",
+  "publishStepFlightTitle": "What is your flight number?",
+  "publishStepInstantBookingTitle": "Do you offer instant booking?",
+  "publishStepReviewTitle": "Review your trip",
+  "myTrips": "Your trips",
+  "myBookings": "Requests",
+  "travelerRole": "Traveler",
+  "senderRole": "Sender",
+  "newBookingRequest": "New request",
+  "tripListTab": "Trips",
+  "upcomingTrips": "Upcoming",
+  "pastTrips": "Past",
+  "cancelledTrips": "Cancelled",
+  "realizedEarnings": "Realized earnings",
+  "tripsTotal": "Total trips",
+  "noUpcomingTrips": "You have no upcoming trips.",
+  "noLuggageReserved": "No baggage is reserved for this trip.",
+  "luggageReserved": "Baggage is reserved for this trip.",
+  "noPastTrips": "You have no past trips.",
+  "noCancelledTrips": "You have no cancelled trips.",
+  "searchNextTrip": "Find your next trip",
+  "identityRequiredTitle": "Identity verification required",
+  "publishIdentityNotice": "Your identity is not verified. Signing in with email only confirms access to your email address, not your identity. You must complete a separate verification to publish a trip.",
+  "bookingIdentityNotice": "Your identity is not verified. Signing in with email does not verify your identity. You must complete a separate verification to send a booking request.",
+  "guestPublishNotice": "You can prepare your trip without an account. Sign in to publish it. Verified identity is still required.",
+  "guestBookingNotice": "You can prepare your request without an account. Sign in to send it. Verified identity is still required.",
+  "acceptRequiresBothVerified": "To accept a request, both the sender and traveler must have verified identities. Signing in with email is not enough.",
+  "departureTime": "Departure time",
+  "publishStepProgress": "Step {current} of {total}",
+  "@publishStepProgress": {
+    "placeholders": {
+      "current": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "publishWizardContinue": "Continue",
+  "publishWizardBack": "Back",
+  "publishWizardCloseConfirmation": "Leave trip publishing?",
+  "publishWizardCloseMessage": "Your entries will not be saved.",
+  "publishWizardKeepEditing": "Keep editing",
+  "publishWizardDiscard": "Leave",
+  "publishWizardReview": "Trip summary",
+  "instantBooking": "Instant booking",
+  "instantBookingDescription": "The booking is confirmed immediately, and kilos are deducted as soon as it is confirmed.",
+  "enabled": "Enabled",
+  "disabled": "Disabled",
+  "publishWizardEditHint": "Tap a row to edit it.",
+  "sameCities": "Departure and arrival cities must be different.",
+  "flightNumberLabel": "Flight number",
+  "flightNumberFormatHint": "Example: AF1234 or RYR123",
+  "invalidFlightNumber": "Enter a valid flight number, for example AF1234.",
+  "totalCapacityGrams": "Total capacity (grams)",
+  "pricePerKgLabel": "Price per kilo",
+  "travelerPricePerKg": "Traveler's price per kilo",
+  "invalidPrice": "Enter a non-negative amount with no more than two decimal places.",
+  "departureMustBeFuture": "The departure date and time must be in the future.",
+  "tripPublished": "Trip published.",
+  "tripPublishFailed": "Could not publish the trip. Check the details and try again.",
+  "noMyTrips": "You have not published a trip yet.",
+  "tripStatus": "Status",
+  "tripStatusPublished": "Published",
+  "tripStatusCancelled": "Cancelled",
+  "tripStatusCompleted": "Completed",
+  "tripStatusPaused": "Paused",
+  "tripStatusDraft": "Draft",
+  "tripStatusUnknown": "Unknown status",
+  "cancelTrip": "Cancel trip",
+  "cancelTripConfirmation": "Any pending requests and bookings will be cancelled, and the people involved will be notified in the conversation. A trip can no longer be cancelled after a parcel has been picked up.",
+  "keepTrip": "Keep trip",
+  "tripCancelled": "Trip cancelled.",
+  "tripCancelledPeople": "{count, plural, =0{Trip cancelled. No one was notified.} one{Trip cancelled. 1 person was notified in the conversation.} other{Trip cancelled. {count} people were notified in the conversation.}}",
+  "@tripCancelledPeople": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tripHasAcceptedBooking": "This trip has an accepted booking and cannot be cancelled.",
+  "sentBookings": "Sent",
+  "receivedBookings": "Received",
+  "noSentBookings": "You have not sent a request yet.",
+  "noReceivedBookings": "You have not received a request yet.",
+  "loadMoreBookings": "See more bookings",
+  "noConversations": "No conversations yet. You can contact a traveler from a trip's details.",
+  "noMessagesYet": "No messages yet. Start the conversation.",
+  "conversationTripObsolete": "Your trip may be out of date. Please search again.",
+  "loadMoreConversations": "See more conversations",
+  "loadOlderMessages": "Load earlier messages",
+  "messageInputHint": "Write a message",
+  "messageContactInfoBlocked": "Messages cannot contain phone numbers, email addresses, or links.",
+  "messageSafetyTitle": "Messaging safety tips",
+  "messageSafetyNotice": "For your safety, keep your conversations on SafarBag. Do not share your phone number, email address, or URLs.",
+  "sendMessage": "Send",
+  "reportConversation": "Report conversation",
+  "reportMessage": "Report this message",
+  "reportReason": "Reason (required)",
+  "reportScam": "Scam or off-platform payment",
+  "reportProhibitedItem": "Prohibited item",
+  "reportHarassment": "Insults or harassment",
+  "reportOther": "Other",
+  "reportCommentHint": "Optional comment",
+  "reportPrivacyNotice": "Your report is private and will not be shared with the other participant.",
+  "submitReport": "Submit report",
+  "reportSubmitted": "Your report has been submitted privately.",
+  "reportDuplicate": "You have already reported this item.",
+  "blockTraveler": "Block this traveler",
+  "blockTravelerConfirmation": "You will no longer be able to exchange messages with this person.",
+  "travelerBlocked": "Traveler blocked. Messaging is disabled.",
+  "conversationBlocked": "This conversation is blocked. You can read the history but cannot send messages.",
+  "bookingSummaryTitle": "Booking summary",
+  "bookingWeight": "Weight to carry",
+  "modify": "Edit",
+  "forWeight": "{amount} for {weight}",
+  "@forWeight": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "bookingTransport": "Transport",
+  "bookingServiceFee": "SafarBag fee ({rate}%)",
+  "@bookingServiceFee": {
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
+  "bookingTotalPrice": "Total, including fees",
+  "bookingNoPayment": "No amount charged.",
+  "bookingInstantConfirmed": "Booking confirmed. No amount charged.",
+  "bookingOptionalMessage": "Message to the traveler (optional)",
+  "paymentApplePay": "Apple Pay",
+  "paymentCard": "Credit or debit card",
+  "paymentPayPal": "PayPal",
+  "requestBooking": "Book",
+  "sendBookingRequest": "Send request",
+  "bookingRequestSent": "Request sent and awaiting acceptance.",
+  "bookingRequestFailed": "Could not send the request. Check the details and try again.",
+  "bookingStatus": "Status",
+  "bookingSummary": "{weight} ? declared value: {amount}",
+  "@bookingSummary": {
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "bookingStatusRequested": "Pending",
+  "bookingStatusAccepted": "Accepted",
+  "bookingStatusRejected": "Rejected",
+  "bookingStatusRefusedAtInspection": "Rejected at inspection",
+  "bookingStatusExpired": "Expired",
+  "bookingStatusCancelled": "Cancelled",
+  "bookingStatusPaid": "Paid",
+  "bookingStatusPickedUp": "Picked up",
+  "bookingStatusDelivered": "Delivered",
+  "bookingStatusTransferred": "Transferred",
+  "bookingStatusClosed": "Closed",
+  "bookingStatusDisputed": "Disputed",
+  "bookingStatusRefunded": "Refunded",
+  "recipient": "Recipient",
+  "recipientName": "Recipient name",
+  "recipientPhoneOptional": "Recipient phone (optional)",
+  "invalidEmail": "Enter a valid email address.",
+  "phoneInternationalFormat": "International format, for example +33612345678",
+  "invalidPhone": "Enter a phone number in international format.",
+  "parcelWeightGrams": "Parcel weight (grams)",
+  "invalidBookingWeight": "Enter a positive weight no greater than {capacity} kg.",
+  "@invalidBookingWeight": {
+    "placeholders": {
+      "capacity": {
+        "type": "String"
+      }
+    }
+  },
+  "parcelItems": "Parcel contents",
+  "parcelItem": "Item",
+  "addParcel": "Add an item",
+  "removeParcel": "Remove item",
+  "parcelDescription": "Item description",
+  "parcelCategory": "Category",
+  "declaredValue": "Declared value",
+  "declaredValueLimit": "The total declared value cannot exceed ?300.",
+  "prohibitedCategoriesNotice": "Hazardous liquids, medicines, cash, tobacco, alcohol, perishable goods, weapons, narcotics, counterfeit goods, and sealed mail are prohibited. Batteries are not allowed in checked baggage.",
+  "categoryClothing": "Clothing",
+  "categoryBooks": "Books",
+  "categoryElectronics": "Electronics",
+  "categoryToys": "Toys",
+  "categoryPersonalEffects": "Personal items",
+  "categoryBatteries": "Batteries (carry-on only)",
+  "categoryOther": "Other",
+  "acceptBooking": "Accept",
+  "rejectBooking": "Reject",
+  "cancelBooking": "Cancel",
+  "rejectBookingConfirmation": "Are you sure you want to reject this request?",
+  "cancelBookingConfirmation": "Are you sure you want to cancel this booking? Kilos will be returned if it was accepted.",
+  "keepBooking": "Back",
+  "bookingUpdated": "Booking updated.",
+  "bookingActionConflict": "This booking has changed or can no longer be updated. Refresh the list.",
+  "recipientEmailLabel": "Recipient email",
+  "recipientEmailRequired": "The recipient's email address is required to send them the delivery code.",
+  "confirmPickup": "Confirm pickup",
+  "refuseAtInspection": "Reject at inspection",
+  "refusalReason": "Reason for rejection",
+  "inspectionRefusalSaved": "Parcel rejected at inspection. Kilos have been returned.",
+  "confirmPickupAfterInspection": "Confirm only after inspecting the parcel. A 6-digit code will be sent to the recipient. Once picked up, the parcel cannot simply be cancelled.",
+  "pickupConfirmed": "Pickup confirmed. The code was sent to the recipient.",
+  "pickupRequiresRecipientEmail": "The recipient's email address is required to confirm pickup.",
+  "deliveryCodeLabel": "Recipient's 6-digit code",
+  "verifyDeliveryCode": "Confirm delivery",
+  "deliveryConfirmed": "Delivery confirmed.",
+  "deliveryCodeInvalid": "Incorrect code. Each error counts toward the 15-attempt limit.",
+  "sendNewDeliveryCode": "Send a new code",
+  "resendDeliveryCodeConfirmation": "A new code will be sent to the recipient and invalidate the old one.",
+  "deliveryCodeSent": "A new code was sent to the recipient.",
+  "deliveryAttemptsExhausted": "All 15 attempts for this booking have been used. Open a dispute to continue.",
+  "deliverySendsExhausted": "The 10-send limit for this booking has been reached.",
+  "deliveryActionLimitReached": "Limit reached: check the attempts or sends, or open a dispute.",
+  "deliveryEmailFailed": "The email could not be sent. Pickup is still recorded; try sending the code again.",
+  "openDispute": "Open a dispute",
+  "disputeReason": "Dispute reason",
+  "disputeOpened": "Dispute opened.",
+  "profileAboutYou": "About you",
+  "profileAccount": "Account",
+  "profileVerified": "Verified profile",
+  "profileNotVerified": "Unverified profile",
+  "savingsToDate": "Savings so far",
+  "savingsUnavailable": "Coming soon",
+  "personalInformation": "Personal information",
+  "editPersonalInformation": "Edit personal information",
+  "editProfilePhoto": "Edit profile photo",
+  "verification": "Verification",
+  "verificationVerified": "Verified",
+  "verificationUnverified": "Not verified",
+  "identityPending": "Pending",
+  "identityRejected": "Rejected",
+  "identityPendingHelp": "Your request is being processed.",
+  "identityRequest": "Request verification",
+  "identityRequestHelp": "Verification is handled manually outside the app. No identity document is sent or stored here.",
+  "identityRequestFailed": "Could not send the request. Check your connection and try again.",
+  "shortDescription": "Short description",
+  "noDescription": "Add a few words to introduce yourself.",
+  "nameLabel": "Display name",
+  "phoneLabel": "Phone",
+  "postalAddress": "Postal address",
+  "save": "Save",
+  "profileUpdated": "Your information has been saved.",
+  "profileUpdateFailed": "Could not save your information.",
+  "photoRequirements": "JPEG or PNG, up to 5 MB. The photo is cropped to a 512 ? 512 square and re-encoded without metadata.",
+  "choosePhoto": "Choose a photo",
+  "removePhoto": "Remove photo",
+  "photoTooLarge": "The photo must be no larger than 5 MB.",
+  "photoInvalid": "Choose a valid JPEG or PNG image (maximum dimensions: 4096 ? 4096).",
+  "photoUpdated": "Profile photo updated.",
+  "photoRemoved": "Profile photo removed.",
+  "communicationPreferences": "Communication preferences",
+  "productUpdates": "Product news and updates",
+  "promotionalEmails": "Offers and promotional emails",
+  "transactionalEmailNote": "These choices do not disable emails needed for sign-in and bookings.",
+  "theme": "Theme",
+  "themeLight": "Light",
+  "themeDark": "Dark",
+  "themeSystem": "System",
+  "reviews": "Reviews",
+  "reviewsReceived": "Reviews received",
+  "reviewsGiven": "Reviews given",
+  "noReviewsYet": "No reviews yet.",
+  "reviewBooking": "Review this booking",
+  "reviewRating": "Your rating",
+  "reviewComment": "Optional comment",
+  "reviewCommentHint": "Describe your experience without sharing sensitive information.",
+  "submitReview": "Submit my review",
+  "reviewAlreadySubmitted": "You have already reviewed this booking. A review cannot be changed.",
+  "reviewPeriodEnded": "The 14-day review period has ended, or the booking has not been delivered.",
+  "reviewPending": "Waiting for the other participant's review or for the 14-day period to end.",
+  "reviewPublished": "Review published",
+  "reviewRemoved": "Review removed by the administrator",
+  "reportReview": "Report this review",
+  "reviewReportReason": "Report reason",
+  "submitReviewReport": "Submit report",
+  "reviewReportSent": "Report sent to the administrator.",
+  "help": "Help",
+  "payoutMethod": "Payout method",
+  "transfersReceived": "Transfers received",
+  "paymentMethod": "Payment method",
+  "paymentsAndRefunds": "Payments and refunds",
+  "comingSoon": "Coming soon",
+  "terms": "Terms and conditions",
+  "dataProtection": "Data protection",
+  "closeMyAccount": "Close my account",
+  "closeAccountTitle": "Close your account?",
+  "closeAccountWarning": "Closing your account is permanent. Personal data will be deleted or anonymized. Trips and bookings will be kept in anonymized form. You cannot close your account while a booking is accepted, paid, picked up, or disputed.",
+  "cancel": "Cancel",
+  "accountClosed": "Your account has been closed.",
+  "accountClosedLocalDataError": "Account closed, but local history could not be cleared.",
+  "closeAccountBlocked": "Complete or resolve your ongoing bookings before closing your account.",
+  "closeAccountFailed": "Could not close your account. Please try again.",
+  "helpBody": "For questions about a booking, use the conversation linked to it. Never send a delivery code or payment information in a message.",
+  "termsBody": "The full contractual document must be approved and published before the service launches. The booking flow does not currently collect any payments.",
+  "privacyPolicyBody": "SafarBag uses the data needed for profiles, trips, bookings, and safety. JPEG/PNG photos are re-encoded as 512 ? 512 squares and their metadata is removed. When an account is closed, identifiers are deleted or anonymized; trips, bookings, statuses, and amounts are retained in anonymized form, identifying free-text content is neutralized, and recipient contact details are deleted. Open disputes and unresolved reports are not purged. Once a dispute is closed or a report is handled, they are purged after 365 days (a period configurable by the operator). The full legal policy must be approved before launch.",
+  "searchByWeight": "By weight",
+  "searchFullBag": "Full bag",
+  "searchWhatToSend": "What would you like to send?",
+  "luggageNothing": "None",
+  "luggagePerKilo": "By weight",
+  "luggageComplete": "Full bag",
+  "luggageSelectionRequired": "Choose at least one item of baggage to send.",
+  "modifyLuggageSearch": "Edit baggage",
+  "confirmLuggageSelection": "Continue",
+  "bookingPriceChanged": "The price has changed. The new amount is {amount}. Would you like to continue?",
+  "@bookingPriceChanged": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "luggageSelectionSummary": "{selection}",
+  "@luggageSelectionSummary": {
+    "placeholders": {
+      "selection": {
+        "type": "String"
+      }
+    }
+  },
+  "searchWeightKg": "Desired weight (kg)",
+  "chooseFullBagTypes": "Choose one or more baggage types",
+  "selectBagType": "Select at least one baggage type.",
+  "searchWeightSummary": "By weight: {weight} {unit}",
+  "@searchWeightSummary": {
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "searchFullBagSummary": "Full bag: {types}",
+  "@searchFullBagSummary": {
+    "placeholders": {
+      "types": {
+        "type": "String"
+      }
+    }
+  },
+  "viewMore": "See more",
+  "editTrip": "Edit trip",
+  "saveChanges": "Save",
+  "tripItinerarySection": "Itinerary",
+  "tripDateAndTimesSection": "Date and times",
+  "addLuggageOption": "Add a baggage option",
+  "activeBookingsLockOption": "This option is committed and cannot be removed.",
+  "tripLockedFieldsExplanation": "There are requests or bookings: cities, date, times, and flight are locked. You can add an option or increase the available capacity. Existing booking prices will not change.",
+  "capacityCannotDecrease": "Capacity cannot be less than {minimum} kg while this option is committed.",
+  "@capacityCannotDecrease": {
+    "placeholders": {
+      "minimum": {
+        "type": "String"
+      }
+    }
+  },
+  "unsavedTripChangesTitle": "Unsaved changes",
+  "unsavedTripChangesMessage": "Leave without saving your changes?",
+  "discardChanges": "Leave without saving",
+  "tripUpdated": "Trip updated.",
+  "tripUpdateFailed": "Could not save the trip changes.",
+  "tripUpdateConflict": "A request or booking prevents this change.",
+  "tripRequestsAndBookings": "Requests and bookings",
+  "completeLabel": "Full",
+  "luggageOptionAvailable": "Available",
+  "cancelMyBooking": "Cancel my booking",
+  "tripCannotCancelPickedUp": "Cannot cancel this trip: a parcel has already been picked up.",
+  "tripCancellationPeople": "{count, plural, =0{No one will be affected.} one{1 person will be notified in the conversation.} other{{count} people will be notified in the conversation.}}",
+  "@tripCancellationPeople": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "arrivalMustFollowDeparture": "The arrival time must be after the departure time.",
+  "confirm": "Confirm"
+}

@@ -237,6 +237,11 @@ class PublicTraveler {
     this.firstName,
     this.description,
     this.rating,
+    this.age,
+    this.emailVerified,
+    this.phoneVerified,
+    this.createdAt,
+    this.completedTripCount,
   });
 
   final String id;
@@ -246,6 +251,11 @@ class PublicTraveler {
   final bool profilePhotoAvailable;
   final double? rating;
   final int reviewCount;
+  final int? age;
+  final bool? emailVerified;
+  final bool? phoneVerified;
+  final DateTime? createdAt;
+  final int? completedTripCount;
 
   factory PublicTraveler.fromJson(Map<String, dynamic> json) {
     final id = json['id'];
@@ -255,6 +265,11 @@ class PublicTraveler {
     final profilePhotoAvailable = json['profilePhotoAvailable'];
     final rating = json['rating'];
     final reviewCount = json['reviewCount'] ?? 0;
+    final age = json['age'];
+    final emailVerified = json['emailVerified'];
+    final phoneVerified = json['phoneVerified'];
+    final createdAt = json['createdAt'];
+    final completedTripCount = json['completedTripCount'];
     if (id is! String ||
         (firstName != null && firstName is! String) ||
         (description != null && description is! String) ||
@@ -262,7 +277,13 @@ class PublicTraveler {
         profilePhotoAvailable is! bool ||
         (rating != null && rating is! num) ||
         reviewCount is! int ||
-        reviewCount < 0) {
+        reviewCount < 0 ||
+        (age != null && (age is! int || age < 0)) ||
+        (emailVerified != null && emailVerified is! bool) ||
+        (phoneVerified != null && phoneVerified is! bool) ||
+        (createdAt != null && createdAt is! String) ||
+        (completedTripCount != null &&
+            (completedTripCount is! int || completedTripCount < 0))) {
       throw const FormatException(
         'The server returned an invalid public traveler.',
       );
@@ -275,6 +296,11 @@ class PublicTraveler {
       profilePhotoAvailable: profilePhotoAvailable,
       rating: (rating as num?)?.toDouble(),
       reviewCount: reviewCount,
+      age: age as int?,
+      emailVerified: emailVerified as bool?,
+      phoneVerified: phoneVerified as bool?,
+      createdAt: createdAt == null ? null : DateTime.parse(createdAt as String),
+      completedTripCount: completedTripCount as int?,
     );
   }
 }

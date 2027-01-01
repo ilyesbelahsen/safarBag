@@ -27,6 +27,41 @@ void main() {
     );
   });
 
+  test('keeps a validated API error code for localized handling', () {
+    final requestOptions = RequestOptions(path: 'messages');
+    final failure = ApiFailure.fromDio(
+      DioException(
+        requestOptions: requestOptions,
+        response: Response<dynamic>(
+          requestOptions: requestOptions,
+          statusCode: 400,
+          data: {
+            'code': 'MESSAGE_CONTACT_INFO_BLOCKED',
+            'message': 'Phone numbers are not allowed.',
+          },
+        ),
+      ),
+    );
+
+    expect(failure.responseCode, 'MESSAGE_CONTACT_INFO_BLOCKED');
+  });
+
+  test('does not expose arbitrary API error codes', () {
+    final requestOptions = RequestOptions(path: 'messages');
+    final failure = ApiFailure.fromDio(
+      DioException(
+        requestOptions: requestOptions,
+        response: Response<dynamic>(
+          requestOptions: requestOptions,
+          statusCode: 400,
+          data: {'code': 'database password leaked'},
+        ),
+      ),
+    );
+
+    expect(failure.responseCode, isNull);
+  });
+
   test('does not expose server details for internal errors', () {
     final requestOptions = RequestOptions(path: 'trips');
     final failure = ApiFailure.fromDio(
@@ -41,5 +76,6 @@ void main() {
     );
 
     expect(failure.responseMessage, isNull);
+    expect(failure.responseCode, isNull);
   });
 }

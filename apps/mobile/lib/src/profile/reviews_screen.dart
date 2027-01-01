@@ -6,6 +6,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../common/app_icons.dart';
 import '../common/app_state_view.dart';
+import '../trips/public_traveler_avatar.dart';
+import '../trips/public_traveler_repository.dart';
+import '../theme/spacing.dart';
 import 'reviews_repository.dart';
 
 class ReviewsScreen extends ConsumerWidget {
@@ -31,6 +34,109 @@ class ReviewsScreen extends ConsumerWidget {
             _ReviewsList(received: true),
             _ReviewsList(received: false),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class PublicTravelerReviewsScreen extends ConsumerWidget {
+  const PublicTravelerReviewsScreen({required this.travelerId, super.key});
+
+  final String travelerId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final strings = AppLocalizations.of(context);
+    final traveler = ref.watch(publicTravelerProvider(travelerId));
+    final reviews = ref.watch(publicTravelerReviewsProvider(travelerId));
+    return Scaffold(
+      appBar: AppBar(),
+      body: traveler.when(
+        loading: () => Center(
+          child: Semantics(
+            label: strings.loading,
+            child: const CircularProgressIndicator(),
+          ),
+        ),
+        error: (_, _) => AppStateView(
+          icon: AppIcons.error,
+          message: strings.genericError,
+          action: TextButton(
+            onPressed: () => ref.invalidate(publicTravelerProvider(travelerId)),
+            child: Text(strings.retry),
+          ),
+        ),
+        data: (profile) => reviews.when(
+          loading: () => Center(
+            child: Semantics(
+              label: strings.loading,
+              child: const CircularProgressIndicator(),
+            ),
+          ),
+          error: (_, _) => AppStateView(
+            icon: AppIcons.error,
+            message: strings.genericError,
+            action: TextButton(
+              onPressed: () =>
+                  ref.invalidate(publicTravelerReviewsProvider(travelerId)),
+              child: Text(strings.retry),
+            ),
+          ),
+          data: (entries) {
+            final locale = Localizations.localeOf(context).toLanguageTag();
+            final average = profile.rating == null
+                ? strings.publicNoRating
+                : '${NumberFormat('0.0', locale).format(profile.rating)}/5';
+            return ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  child: Column(
+                    children: [
+                      Text(
+                        strings.publicAverageRatingTitle,
+                        style: Theme.of(context).textTheme.titleLarge,
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            AppIcons.star,
+                            color: Theme.of(context).colorScheme.primary,
+                            size: 30,
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            average,
+                            style: Theme.of(context).textTheme.headlineMedium,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(strings.reviewCount(profile.reviewCount.toString())),
+                    ],
+                  ),
+                ),
+                if (entries.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 32),
+                    child: Center(child: Text(strings.noReviewsYet)),
+                  )
+                else
+                  for (final review in entries) ...[
+                    _ReviewCard(
+                      review: review,
+                      received: true,
+                      allowReport: false,
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+              ],
+            );
+          },
         ),
       ),
     );
@@ -79,74 +185,87 @@ class _ReviewsList extends ConsumerWidget {
 }
 
 class _ReviewCard extends ConsumerWidget {
-  const _ReviewCard({required this.review, required this.received});
+  const _ReviewCard({
+    required this.review,
+    required this.received,
+    this.allowReport = true,
+  });
 
   final ReviewEntry review;
   final bool received;
+  final bool allowReport;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final strings = AppLocalizations.of(context);
-    final locale = Localizations.localeOf(context).toLanguageTag();
     final name = review.personName?.trim();
+    final personId = review.personId;
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          InkWell(
+            key: Key('review-person-${review.id}'),
+            onTap: personId == null
+                ? null
+                : () => context.push('/travelers/$personId'),
+            child: ListTile(
+              leading: personId == null
+                  ? const Icon(AppIcons.profile)
+                  : PublicTravelerAvatar(
+                      travelerId: personId,
+                      firstName: name,
+                      radius: AppSpacing.avatarStandardRadius,
+                      photoAvailable: review.personPhotoAvailable,
+                      identityVerified: review.personIdentityVerified,
+                    ),
+              title: Text(
+                name == null || name.isEmpty
+                    ? strings.travelerNameUnavailable
+                    : name,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              trailing: personId == null
+                  ? null
+                  : Icon(AppIcons.forward(context)),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(
-                  child: Text(
-                    name == null || name.isEmpty
-                        ? strings.travelerNameUnavailable
-                        : name,
-                    style: Theme.of(context).textTheme.titleMedium,
+                Text(_ratingCategory(strings, review.rating)),
+                if (review.comment?.isNotEmpty == true) ...[
+                  const SizedBox(height: 8),
+                  Text(review.comment!),
+                ],
+                if (!received) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    review.removed
+                        ? strings.reviewRemoved
+                        : review.published
+                        ? strings.reviewPublished
+                        : strings.reviewPending,
                   ),
-                ),
-                Icon(
-                  AppIcons.star,
-                  color: Theme.of(context).colorScheme.primary,
-                ),
-                const SizedBox(width: 4),
-                Text('${review.rating}/5'),
+                ],
+                if (received && allowReport) ...[
+                  const SizedBox(height: 8),
+                  Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: TextButton.icon(
+                      key: Key('report-review-${review.id}'),
+                      onPressed: () => _report(context, ref, strings),
+                      icon: const Icon(AppIcons.flag),
+                      label: Text(strings.reportReview),
+                    ),
+                  ),
+                ],
               ],
             ),
-            const SizedBox(height: 6),
-            Text('${review.originCity} → ${review.destinationCity}'),
-            Text(
-              DateFormat.yMMMd(locale).format(review.createdAt.toLocal()),
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-            if (review.comment?.isNotEmpty == true) ...[
-              const SizedBox(height: 8),
-              Text(review.comment!),
-            ],
-            if (!received) ...[
-              const SizedBox(height: 8),
-              Text(
-                review.removed
-                    ? strings.reviewRemoved
-                    : review.published
-                    ? strings.reviewPublished
-                    : strings.reviewPending,
-              ),
-            ],
-            if (received) ...[
-              const SizedBox(height: 8),
-              Align(
-                alignment: AlignmentDirectional.centerEnd,
-                child: TextButton.icon(
-                  key: Key('report-review-${review.id}'),
-                  onPressed: () => _report(context, ref, strings),
-                  icon: const Icon(AppIcons.flag),
-                  label: Text(strings.reportReview),
-                ),
-              ),
-            ],
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -175,6 +294,15 @@ class _ReviewCard extends ConsumerWidget {
     }
   }
 }
+
+String _ratingCategory(AppLocalizations strings, int rating) =>
+    switch (rating) {
+      5 => strings.reviewRatingExcellent,
+      4 => strings.reviewRatingGood,
+      3 => strings.reviewRatingCorrect,
+      2 => strings.reviewRatingDisappointing,
+      _ => strings.reviewRatingVeryDisappointing,
+    };
 
 class _ReviewReportDialog extends StatefulWidget {
   const _ReviewReportDialog({required this.strings});
@@ -270,23 +398,21 @@ class _ReviewComposerScreenState extends ConsumerState<ReviewComposerScreen> {
                 strings.reviewRating,
                 style: Theme.of(context).textTheme.titleMedium,
               ),
-              const SizedBox(height: 8),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  for (var rating = 1; rating <= 5; rating++)
-                    IconButton(
-                      key: Key('review-rating-$rating'),
-                      tooltip: '$rating/5',
-                      onPressed: () => setState(() => _rating = rating),
-                      icon: Icon(
-                        AppIcons.star,
-                        color: rating <= _rating
-                            ? Theme.of(context).colorScheme.primary
-                            : Theme.of(context).colorScheme.outline,
+              RadioGroup<int>(
+                groupValue: _rating,
+                onChanged: (value) {
+                  if (value != null) setState(() => _rating = value);
+                },
+                child: Column(
+                  children: [
+                    for (final rating in [5, 4, 3, 2, 1])
+                      RadioListTile<int>(
+                        key: Key('review-rating-$rating'),
+                        value: rating,
+                        title: Text(_ratingCategory(strings, rating)),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
               TextField(
                 controller: _commentController,

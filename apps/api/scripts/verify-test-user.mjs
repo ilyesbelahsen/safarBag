@@ -16,12 +16,32 @@ if (process.env.NODE_ENV !== 'development') {
   } else {
     const prisma = new PrismaClient();
     try {
-      const user = await prisma.user.update({
+      const existingUser = await prisma.user.findUnique({
         where: { email },
-        data: { identityStatus: UserIdentityStatus.VERIFIED },
-        select: { email: true },
+        select: { email: true, phone: true },
       });
-      console.log(`Development test account verified: ${user.email}`);
+      if (!existingUser) {
+        console.error('No existing account was found for that e-mail address.');
+        process.exitCode = 1;
+      } else if (!existingUser.phone) {
+        console.error('The account must have a phone number to verify it.');
+        process.exitCode = 1;
+      } else {
+        const verifiedAt = new Date();
+        const user = await prisma.user.update({
+          where: { email },
+          data: {
+            identityStatus: UserIdentityStatus.VERIFIED,
+            identityReviewReason: null,
+            emailVerifiedAt: verifiedAt,
+            phoneVerifiedAt: verifiedAt,
+          },
+          select: { email: true },
+        });
+        console.log(
+          `Development test account verified (identity, e-mail, phone): ${user.email}`,
+        );
+      }
     } catch (error) {
       if (
         error instanceof Prisma.PrismaClientKnownRequestError &&

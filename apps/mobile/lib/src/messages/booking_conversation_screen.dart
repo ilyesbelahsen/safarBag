@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -12,6 +13,8 @@ import '../bookings/bookings_repository.dart';
 import '../core/api_failure.dart';
 import 'message_report_dialog.dart';
 import 'messages_repository.dart';
+import '../trips/geo_city_catalog.dart';
+import '../trips/public_traveler_avatar.dart';
 
 class BookingConversationScreen extends ConsumerStatefulWidget {
   const BookingConversationScreen({required this.conversationId, super.key});
@@ -136,6 +139,65 @@ class _BookingConversationScreenState
     }
   }
 
+  Future<void> _showMessagingSafety() async {
+    final strings = AppLocalizations.of(context);
+    final action = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => Dialog.fullscreen(
+        child: Scaffold(
+          appBar: AppBar(
+            title: Text(strings.messageSafetyTitle),
+            leading: IconButton(
+              tooltip: strings.cancel,
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              icon: const Icon(AppIcons.close),
+            ),
+          ),
+          body: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Icon(AppIcons.shield, size: 48),
+                  const SizedBox(height: 20),
+                  Text(
+                    strings.messageSafetyNotice,
+                    style: Theme.of(context).textTheme.bodyLarge,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          bottomNavigationBar: SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  OutlinedButton(
+                    onPressed: () => Navigator.of(dialogContext).pop('block'),
+                    child: Text(strings.blockTraveler),
+                  ),
+                  FilledButton(
+                    key: const Key('messaging-safety-report'),
+                    onPressed: () => Navigator.of(dialogContext).pop('report'),
+                    child: Text(strings.reportConversation),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    if (!mounted) return;
+    if (action == 'report') await _report();
+    if (action == 'block') await _block();
+  }
+
   Future<void> _block() async {
     final strings = AppLocalizations.of(context);
     final confirmed = await showDialog<bool>(
@@ -174,7 +236,10 @@ class _BookingConversationScreenState
 
   void _showRequestError(Object error) {
     final strings = AppLocalizations.of(context);
-    final message = error is ApiFailure && error.statusCode == 409
+    final message = error is ApiFailure &&
+            error.responseCode == 'MESSAGE_CONTACT_INFO_BLOCKED'
+        ? strings.messageContactInfoBlocked
+        : error is ApiFailure && error.statusCode == 409
         ? strings.reportDuplicate
         : error is ApiFailure && error.statusCode == 429
         ? strings.rateLimitError
@@ -196,35 +261,89 @@ class _BookingConversationScreenState
     });
     final page = ref.watch(bookingMessagesProvider(_latestKey));
     final summary = page.asData?.value.conversation;
+    final cityCatalog = ref.watch(geoCityCatalogProvider).value;
+    final languageCode = Localizations.localeOf(context).languageCode;
     final blocked = _blockedLocally || summary?.isBlocked == true;
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          summary == null
-              ? strings.navMessages
-              : '${summary.originCity} → ${summary.destinationCity}',
-        ),
-        actions: [
-          PopupMenuButton<String>(
-            key: const Key('conversation-menu'),
-            tooltip: strings.reportConversation,
-            onSelected: (value) {
-              if (value == 'report') _report();
-              if (value == 'block') _block();
-            },
-            itemBuilder: (_) => [
-              PopupMenuItem(
-                value: 'report',
-                child: Text(strings.reportConversation),
+        title: summary == null
+            ? Text(strings.navMessages)
+            : InkWell(
+                key: const Key('conversation-person-profile'),
+                onTap: () => context.pushNamed(
+                  'publicTraveler',
+                  pathParameters: {'travelerId': summary.otherTraveler.id},
+                ),
+                child: Row(
+                  children: [
+                    PublicTravelerAvatar(
+                      travelerId: summary.otherTraveler.id,
+                      firstName: summary.otherTraveler.firstName,
+                      radius: 20,
+                      photoAvailable:
+                          summary.otherTraveler.profilePhotoAvailable,
+                      identityVerified: summary.otherTraveler.identityVerified,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            summary.otherTraveler.firstName ??
+                                strings.travelerNameUnavailable,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.titleSmall,
+                          ),
+                          if (summary.otherTraveler.rating case final rating?
+                              when summary.otherTraveler.reviewCount > 0)
+                            Row(
+                              children: [
+                                Icon(
+                                  AppIcons.star,
+                                  size: 14,
+                                  color: Theme.of(context).colorScheme.primary,
+                                ),
+                                const SizedBox(width: 3),
+                                Text(
+                                  '${NumberFormat('0.0', Localizations.localeOf(context).toLanguageTag()).format(rating)}/5',
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                ),
+                              ],
+                            )
+                          else
+                            Text(
+                              strings.newTraveler,
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              PopupMenuItem(value: 'block', child: Text(strings.blockTraveler)),
-            ],
+        actions: [
+          IconButton(
+            key: const Key('conversation-menu'),
+            tooltip: strings.messageSafetyTitle,
+            onPressed: _showMessagingSafety,
+            icon: const Icon(Icons.more_vert),
           ),
         ],
       ),
       body: Column(
         children: [
+          if (summary != null)
+            summary.isObsolete
+                ? _ObsoleteTripNotice(message: strings.conversationTripObsolete)
+                : _ConversationTripLink(
+                    summary: summary,
+                    cityCatalog: cityCatalog,
+                    languageCode: languageCode,
+                  ),
           Expanded(
             child: page.when(
               loading: () => Center(
@@ -339,6 +458,95 @@ class _BookingConversationScreenState
               : () => _report(messageId: message.id),
         );
       },
+    );
+  }
+}
+
+class _ObsoleteTripNotice extends StatelessWidget {
+  const _ObsoleteTripNotice({required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+      child: Material(
+        color: colors.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            children: [
+              Icon(Icons.info_outline, color: colors.primary),
+              const SizedBox(width: 8),
+              Expanded(child: Text(message)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ConversationTripLink extends StatelessWidget {
+  const _ConversationTripLink({
+    required this.summary,
+    required this.cityCatalog,
+    required this.languageCode,
+  });
+
+  final MessageConversationSummary summary;
+  final GeoCityCatalog? cityCatalog;
+  final String languageCode;
+
+  @override
+  Widget build(BuildContext context) {
+    final origin =
+        cityCatalog?.formatCity(
+          summary.originCityId,
+          summary.originCity,
+          languageCode,
+        ) ??
+        summary.originCity;
+    final destination =
+        cityCatalog?.formatCity(
+          summary.destinationCityId,
+          summary.destinationCity,
+          languageCode,
+        ) ??
+        summary.destinationCity;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+      child: Card(
+        margin: EdgeInsets.zero,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          key: const Key('conversation-trip-details'),
+          onTap: () => context.pushNamed(
+            'tripDetail',
+            pathParameters: {'tripId': summary.tripId},
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '$origin → $destination',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Icon(AppIcons.forward(context)),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

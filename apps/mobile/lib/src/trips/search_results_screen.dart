@@ -394,18 +394,47 @@ class TripCard extends ConsumerWidget {
                       ),
                       const SizedBox(width: 12),
                       Expanded(
-                        child: Text(
-                          traveler.firstName ?? strings.travelerNameUnavailable,
-                          style: Theme.of(context).textTheme.titleSmall,
-                        ),
-                      ),
-                      Text(
-                        traveler.rating == null || traveler.reviewCount == 0
-                            ? strings.newTraveler
-                            : strings.travelerRating(
-                                traveler.rating!.toStringAsFixed(1),
-                                traveler.reviewCount.toString(),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              traveler.firstName ??
+                                  strings.travelerNameUnavailable,
+                              style: Theme.of(context).textTheme.titleSmall,
+                            ),
+                            const SizedBox(height: 2),
+                            if (traveler.rating != null &&
+                                traveler.reviewCount > 0)
+                              Row(
+                                key: Key('trip-traveler-rating-${trip.id}'),
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    AppIcons.star,
+                                    size: 16,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .primary,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    NumberFormat(
+                                      '0.0',
+                                      locale,
+                                    ).format(traveler.rating),
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodySmall,
+                                  ),
+                                ],
+                              )
+                            else
+                              Text(
+                                strings.newTraveler,
+                                style: Theme.of(context).textTheme.bodySmall,
                               ),
+                          ],
+                        ),
                       ),
                     ],
                   ),

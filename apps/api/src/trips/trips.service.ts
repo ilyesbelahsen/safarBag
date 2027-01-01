@@ -102,6 +102,14 @@ const CANCELLABLE_BOOKING_STATUSES: BookingStatus[] = [
   BookingStatus.PAID,
 ];
 
+const UNFINISHED_TRIP_BOOKING_STATUSES: BookingStatus[] = [
+  BookingStatus.REQUESTED,
+  BookingStatus.ACCEPTED,
+  BookingStatus.PAID,
+  BookingStatus.PICKED_UP,
+  BookingStatus.DISPUTED,
+];
+
 const EMPTY_REVIEW_SUMMARY: PublicReviewSummary = {
   rating: null,
   reviewCount: 0,
@@ -721,24 +729,61 @@ export class TripsService {
   }
 
   async getPublicTraveler(id: string) {
+    const now = new Date();
     const traveler = await this.prisma.user.findFirst({
       where: { id, deletedAt: null },
       select: {
         id: true,
         firstName: true,
         name: true,
+        birthDate: true,
         description: true,
         identityStatus: true,
         photoContentType: true,
+        emailVerifiedAt: true,
+        phoneVerifiedAt: true,
+        createdAt: true,
       },
     });
     if (!traveler) {
       throw new NotFoundException('Traveler not found.');
     }
-    const summary = await getPublicReviewSummaries(this.prisma, [traveler.id]);
-    return this.toPublicTraveler(
-      traveler,
-      summary.get(traveler.id) ?? EMPTY_REVIEW_SUMMARY,
+    const [summaries, completedTripCount] = await Promise.all([
+      getPublicReviewSummaries(this.prisma, [traveler.id]),
+      this.prisma.trip.count({
+        where: {
+          travelerId: traveler.id,
+          status: {
+            in: [TripStatus.PUBLISHED, TripStatus.PAUSED, TripStatus.COMPLETED],
+          },
+          departureAt: { lt: now },
+          bookings: {
+            none: { status: { in: UNFINISHED_TRIP_BOOKING_STATUSES } },
+          },
+        },
+      }),
+    ]);
+    return {
+      ...this.toPublicTraveler(
+        traveler,
+        summaries.get(traveler.id) ?? EMPTY_REVIEW_SUMMARY,
+      ),
+      age: traveler.birthDate ? this.getAge(traveler.birthDate) : null,
+      emailVerified: traveler.emailVerifiedAt !== null,
+      phoneVerified: traveler.phoneVerifiedAt !== null,
+      createdAt: traveler.createdAt,
+      completedTripCount,
+    };
+  }
+
+  private getAge(birthDate: Date, now = new Date()): number {
+    const todayYear = now.getUTCFullYear();
+    const hasHadBirthdayThisYear =
+      now.getUTCMonth() > birthDate.getUTCMonth() ||
+      (now.getUTCMonth() === birthDate.getUTCMonth() &&
+        now.getUTCDate() >= birthDate.getUTCDate());
+    return (
+      todayYear - birthDate.getUTCFullYear() - (hasHadBirthdayThisYear ? 0 : 1)
     );
   }
 
@@ -970,15 +1015,18 @@ export class TripsService {
     return lowest;
   }
 
-  private toPublicTraveler(traveler: {
-    id: string;
-    firstName: string | null;
-    name: string | null;
-    description: string | null;
-    identityStatus: UserIdentityStatus;
-    photoContentType: string | null;
-    deletedAt?: Date | null;
-  }, reviewSummary: PublicReviewSummary = EMPTY_REVIEW_SUMMARY) {
+  private toPublicTraveler(
+    traveler: {
+      id: string;
+      firstName: string | null;
+      name: string | null;
+      description: string | null;
+      identityStatus: UserIdentityStatus;
+      photoContentType: string | null;
+      deletedAt?: Date | null;
+    },
+    reviewSummary: PublicReviewSummary = EMPTY_REVIEW_SUMMARY,
+  ) {
     const firstName =
       traveler.firstName?.trim() ||
       traveler.name?.trim().split(/\s+/)[0] ||
@@ -1009,10 +1057,32 @@ export class TripsService {
         ? { status: TripStatus.CANCELLED }
         : {
             status: { in: eligibleTripStatuses },
-            departureAt: query.filter === 'PAST' ? { lt: now } : { gte: now },
+            ...(query.filter === 'UPCOMING'
+              ? {
+                  OR: [
+                    { departureAt: { gte: now } },
+                    {
+                      bookings: {
+                        some: {
+                          status: {
+                            in: UNFINISHED_TRIP_BOOKING_STATUSES,
+                          },
+                        },
+                      },
+                    },
+                  ],
+                }
+              : {
+                  departureAt: { lt: now },
+                  bookings: {
+                    none: {
+                      status: { in: UNFINISHED_TRIP_BOOKING_STATUSES },
+                    },
+                  },
+                }),
           }),
     };
-    const [data, totalTrips, earnings] = await Promise.all([
+    const [data, totalTrips, realizedEarnings] = await Promise.all([
       this.prisma.trip.findMany({
         where,
         include: {
@@ -1023,7 +1093,12 @@ export class TripsService {
           { id: 'asc' },
         ],
       }),
-      this.prisma.trip.count({ where: { travelerId } }),
+      this.prisma.trip.count({
+        where: {
+          travelerId,
+          status: { in: eligibleTripStatuses },
+        },
+      }),
       this.prisma.$queryRaw<Array<{ total: bigint }>>`
         SELECT COALESCE(SUM(COALESCE(
           booking.transport_amount_cents,
@@ -1040,27 +1115,31 @@ export class TripsService {
             'PAUSED'::"TripStatus",
             'COMPLETED'::"TripStatus"
           )
-          AND booking.status IN (
-            'ACCEPTED'::"BookingStatus",
-            'PAID'::"BookingStatus",
-            'PICKED_UP'::"BookingStatus",
-            'DELIVERED'::"BookingStatus",
-            'TRANSFERRED'::"BookingStatus",
-            'CLOSED'::"BookingStatus",
-            'DISPUTED'::"BookingStatus"
+          AND booking.status = 'DELIVERED'::"BookingStatus"
+          AND NOT EXISTS (
+            SELECT 1
+            FROM bookings AS unfinished_booking
+            WHERE unfinished_booking.trip_id = trip.id
+              AND unfinished_booking.status IN (
+                'REQUESTED'::"BookingStatus",
+                'ACCEPTED'::"BookingStatus",
+                'PAID'::"BookingStatus",
+                'PICKED_UP'::"BookingStatus",
+                'DISPUTED'::"BookingStatus"
+              )
           )
       `,
     ]);
-    const estimatedEarningsCents = Number(earnings[0]?.total ?? 0n);
-    if (!Number.isSafeInteger(estimatedEarningsCents)) {
+    const realizedEarningsCents = Number(realizedEarnings[0]?.total ?? 0n);
+    if (!Number.isSafeInteger(realizedEarningsCents)) {
       throw new InternalServerErrorException(
-        'Estimated earnings exceed the supported range.',
+        'Realized earnings exceed the supported range.',
       );
     }
 
     return {
       data,
-      summary: { estimatedEarningsCents, totalTrips },
+      summary: { realizedEarningsCents, totalTrips },
     };
   }
 

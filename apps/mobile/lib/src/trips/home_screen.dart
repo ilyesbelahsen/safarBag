@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/generated/app_localizations.dart';
 import '../common/app_icons.dart';
-import '../auth/login_prompt.dart';
 import '../settings/locale_controller.dart';
 import '../theme/spacing.dart';
 import 'city_picker_screen.dart';
@@ -364,18 +363,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 .read(localeControllerProvider.notifier)
                 .setLanguage(languageCode),
             itemBuilder: (context) => [
+              PopupMenuItem(value: 'en', child: Text(strings.english)),
               PopupMenuItem(value: 'fr', child: Text(strings.french)),
               PopupMenuItem(value: 'ar', child: Text(strings.arabic)),
             ],
-          ),
-          IconButton(
-            tooltip: strings.profileTitle,
-            onPressed: () async {
-              final signedIn = await requireSignIn(context, ref);
-              if (!context.mounted || !signedIn) return;
-              context.go('/profile');
-            },
-            icon: const Icon(AppIcons.profile),
           ),
         ],
       ),

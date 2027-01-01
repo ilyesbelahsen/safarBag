@@ -6,6 +6,8 @@ import 'package:safarbag_mobile/l10n/generated/app_localizations.dart';
 import 'package:safarbag_mobile/src/messages/booking_conversation_screen.dart';
 import 'package:safarbag_mobile/src/messages/messages_repository.dart';
 import 'package:safarbag_mobile/src/messages/messages_screen.dart';
+import 'package:safarbag_mobile/src/trips/geo_city_catalog.dart';
+import 'package:safarbag_mobile/src/trips/trip.dart';
 
 void main() {
   testWidgets(
@@ -17,13 +19,24 @@ void main() {
 
       await tester.pumpWidget(
         ProviderScope(
-          overrides: [messagesRepositoryProvider.overrideWithValue(repository)],
+          overrides: [
+            messagesRepositoryProvider.overrideWithValue(repository),
+            geoCityCatalogProvider.overrideWith(
+              (ref) async => _testCityCatalog(),
+            ),
+          ],
           child: _localizedRouter(router),
         ),
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Paris → Lyon'), findsOneWidget);
+      expect(find.text('Yanis'), findsOneWidget);
+      expect(find.text('Paris, France → Lyon, France'), findsOneWidget);
+      expect(find.text('Bonjour'), findsNothing);
+      expect(
+        find.byKey(const Key('conversation-avatar-conversation-1')),
+        findsOneWidget,
+      );
       expect(find.text('1'), findsOneWidget);
       await tester.tap(find.byKey(const Key('conversation-conversation-1')));
       await tester.pumpAndSettle();
@@ -37,6 +50,80 @@ void main() {
       expect(find.byKey(const Key('load-older-messages')), findsNothing);
     },
   );
+
+  testWidgets('chat links to the public profile and trip details', (
+    tester,
+  ) async {
+    final repository = _FakeMessagesRepository();
+    final router = _messagesRouter(initialLocation: '/messages/conversation-1');
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          messagesRepositoryProvider.overrideWithValue(repository),
+          geoCityCatalogProvider.overrideWith(
+            (ref) async => _testCityCatalog(),
+          ),
+        ],
+        child: _localizedRouter(router),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Yanis'), findsOneWidget);
+    expect(find.text('4,5/5'), findsOneWidget);
+    expect(find.text('Paris, France → Lyon, France'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('conversation-person-profile')));
+    await tester.pumpAndSettle();
+    expect(find.text('public-profile-traveler-1'), findsOneWidget);
+    router.pop();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('conversation-trip-details')));
+    await tester.pumpAndSettle();
+    expect(find.text('trip-detail-trip-1'), findsOneWidget);
+  });
+
+  for (final scenario in [
+    (name: 'cancelled', status: 'CANCELLED', departureAt: DateTime.utc(2030)),
+    (name: 'past', status: 'PUBLISHED', departureAt: DateTime.utc(2020)),
+  ]) {
+    testWidgets('shows an obsolete-trip notice for a ${scenario.name} trip', (
+      tester,
+    ) async {
+      final repository = _FakeMessagesRepository(
+        tripStatus: scenario.status,
+        departureAt: scenario.departureAt,
+      );
+      final router = _messagesRouter(
+        initialLocation: '/messages/conversation-1',
+      );
+      addTearDown(router.dispose);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            messagesRepositoryProvider.overrideWithValue(repository),
+            geoCityCatalogProvider.overrideWith(
+              (ref) async => _testCityCatalog(),
+            ),
+          ],
+          child: _localizedRouter(router),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text(
+          'Votre trajet est peut-être obsolète. Veuillez lancer une nouvelle recherche.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('conversation-trip-details')), findsNothing);
+      expect(find.text('Paris, France → Lyon, France'), findsNothing);
+    });
+  }
 
   testWidgets('chat sends messages and reports messages and conversations', (
     tester,
@@ -84,7 +171,12 @@ void main() {
 
     await tester.tap(find.byKey(const Key('conversation-menu')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Signaler la conversation'));
+    expect(find.text('Bonnes pratiques de messagerie'), findsOneWidget);
+    expect(
+      find.textContaining('Ne partagez pas votre numéro de téléphone'),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const Key('messaging-safety-report')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Autre'));
     await tester.pump();
@@ -109,6 +201,19 @@ GoRouter _messagesRouter({String initialLocation = '/messages'}) => GoRouter(
         conversationId: state.pathParameters['conversationId']!,
       ),
     ),
+    GoRoute(
+      path: '/trips/:tripId',
+      name: 'tripDetail',
+      builder: (context, state) =>
+          Scaffold(body: Text('trip-detail-${state.pathParameters['tripId']}')),
+    ),
+    GoRoute(
+      path: '/travelers/:travelerId',
+      name: 'publicTraveler',
+      builder: (context, state) => Scaffold(
+        body: Text('public-profile-${state.pathParameters['travelerId']}'),
+      ),
+    ),
   ],
 );
 
@@ -122,6 +227,31 @@ Widget _localizedRouter(GoRouter router) => MaterialApp.router(
   ],
 );
 
+GeoCityCatalog _testCityCatalog() => GeoCityCatalog.fromJson({
+  'countries': [
+    {'code': 'FR', 'name': 'France', 'nameFr': 'France', 'nameAr': 'فرنسا'},
+  ],
+  'cities': [
+    {
+      'id': 2_988_507,
+      'name': 'Paris',
+      'nameFr': 'Paris',
+      'country': 'FR',
+      'population': 2_100_000,
+      'searchText': 'paris',
+    },
+    {
+      'id': 2_996_944,
+      'name': 'Lyon',
+      'nameFr': 'Lyon',
+      'country': 'FR',
+      'population': 500_000,
+      'searchText': 'lyon',
+    },
+  ],
+  'normalization': <String, String>{},
+});
+
 class _ReportedTarget {
   const _ReportedTarget(this.messageId, this.reason, this.comment);
 
@@ -131,6 +261,13 @@ class _ReportedTarget {
 }
 
 class _FakeMessagesRepository implements MessagesRepository {
+  _FakeMessagesRepository({
+    this.tripStatus = 'PUBLISHED',
+    DateTime? departureAt,
+  }) : departureAt = departureAt ?? DateTime.utc(2030);
+
+  final String tripStatus;
+  final DateTime departureAt;
   final List<String> sentMessages = [];
   final List<_ReportedTarget> reports = [];
   String? lastBeforeId;
@@ -141,10 +278,20 @@ class _FakeMessagesRepository implements MessagesRepository {
     tripId: 'trip-1',
     originCity: 'Paris',
     destinationCity: 'Lyon',
+    originCityId: 2_988_507,
+    destinationCityId: 2_996_944,
     departureAt: DateTime.utc(2030),
     lastActivityAt: DateTime.utc(2030),
     unreadCount: 1,
     isBlocked: false,
+    otherTraveler: const PublicTraveler(
+      id: 'traveler-1',
+      firstName: 'Yanis',
+      identityVerified: true,
+      profilePhotoAvailable: false,
+      rating: 4.5,
+      reviewCount: 2,
+    ),
     lastMessage: MessagePreview(
       content: 'Bonjour',
       createdAt: DateTime.utc(2030),
@@ -160,8 +307,12 @@ class _FakeMessagesRepository implements MessagesRepository {
     tripId: tripId,
     originCity: 'Paris',
     destinationCity: 'Lyon',
-    departureAt: DateTime.utc(2030),
+    originCityId: 2_988_507,
+    destinationCityId: 2_996_944,
+    departureAt: departureAt,
+    tripStatus: tripStatus,
     isBlocked: false,
+    otherTraveler: _conversation.otherTraveler,
   );
 
   @override
@@ -186,8 +337,12 @@ class _FakeMessagesRepository implements MessagesRepository {
         tripId: 'trip-1',
         originCity: 'Paris',
         destinationCity: 'Lyon',
-        departureAt: DateTime.utc(2030),
+        originCityId: 2_988_507,
+        destinationCityId: 2_996_944,
+        departureAt: departureAt,
+        tripStatus: tripStatus,
         isBlocked: false,
+        otherTraveler: _conversation.otherTraveler,
       ),
       messages: beforeId == null
           ? [

@@ -540,6 +540,16 @@ class _PublishTripScreenState extends ConsumerState<PublishTripScreen> {
     );
   }
 
+  String _stepTitle(AppLocalizations strings) => switch (_step) {
+    0 => strings.publishStepOriginTitle,
+    1 => strings.publishStepDestinationTitle,
+    2 => strings.publishStepScheduleTitle,
+    3 => strings.publishStepLuggageTitle,
+    4 => strings.publishStepFlightTitle,
+    5 => strings.publishStepInstantBookingTitle,
+    _ => strings.publishStepReviewTitle,
+  };
+
   Widget _buildStep(
     AppLocalizations strings,
     String languageCode,
@@ -858,7 +868,7 @@ class _PublishTripScreenState extends ConsumerState<PublishTripScreen> {
             onPressed: _back,
             icon: Icon(AppIcons.back(context)),
           ),
-          title: Text(strings.publishTrip),
+          title: Text(_stepTitle(strings)),
           bottom: PreferredSize(
             preferredSize: const Size.fromHeight(4),
             child: Semantics(

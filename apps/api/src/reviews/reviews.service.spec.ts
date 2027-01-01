@@ -1,5 +1,5 @@
 import { ConflictException, ForbiddenException } from '@nestjs/common';
-import { BookingStatus } from '@prisma/client';
+import { BookingStatus, UserIdentityStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ReviewsService } from './reviews.service.js';
 
@@ -85,6 +85,65 @@ describe('ReviewsService access and submission rules', () => {
       eligible: false,
       submitted: true,
       submittedAt: now,
+    });
+  });
+
+  describe('ReviewsService public received reviews', () => {
+    it('only returns visible reviews for an active public profile', async () => {
+      const now = new Date('2027-01-10T12:00:00.000Z');
+      const visibleReview = {
+        id: 'visible-review',
+        bookingId: 'booking-1',
+        reviewerId: 'reviewer-1',
+        rating: 5,
+        comment: 'Excellent',
+        createdAt: now,
+        booking: {
+          status: BookingStatus.DELIVERED,
+          deliveredAt: new Date('2027-01-09T12:00:00.000Z'),
+          trip: { originCity: 'Paris', destinationCity: 'Lyon' },
+          reviews: [{ reviewerId: 'traveler-id' }],
+        },
+        reviewer: {
+          id: 'reviewer-1',
+          firstName: 'Alex',
+          name: null,
+          identityStatus: UserIdentityStatus.VERIFIED,
+          photoContentType: null,
+        },
+      };
+      const hiddenReview = {
+        ...visibleReview,
+        id: 'hidden-review',
+        booking: {
+          ...visibleReview.booking,
+          deliveredAt: new Date('2027-01-09T12:00:00.000Z'),
+          reviews: [],
+        },
+      };
+      const user = {
+        findFirst: vi.fn().mockResolvedValue({ id: 'traveler-id' }),
+      };
+      const review = {
+        findMany: vi.fn().mockResolvedValue([visibleReview, hiddenReview]),
+      };
+      const prisma = { user, review } as unknown as PrismaService;
+      const reviews = new ReviewsService(prisma);
+
+      const result = await reviews.listPublicReceived('traveler-id', now);
+
+      expect(user.findFirst).toHaveBeenCalledWith({
+        where: { id: 'traveler-id', deletedAt: null },
+        select: { id: true },
+      });
+      expect(result.data.map(({ id }) => id)).toEqual(['visible-review']);
+      expect(result.data[0].reviewer).toEqual({
+        id: 'reviewer-1',
+        firstName: 'Alex',
+        name: null,
+        identityVerified: true,
+        profilePhotoAvailable: false,
+      });
     });
   });
 });

@@ -11,10 +11,12 @@ import {
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { PushNotificationsService } from '../notifications/push-notifications.service.js';
+import { getPublicReviewSummaries } from '../reviews/review-statistics.js';
 import { CreateMessageReportDto } from './dto/create-message-report.dto.js';
 import { ListConversationsDto } from './dto/list-conversations.dto.js';
 import { ListMessagesDto } from './dto/list-messages.dto.js';
 import { SendMessageDto } from './dto/send-message.dto.js';
+import { assertMessageContainsNoContactInfo } from './message-contact-filter.js';
 
 const NEW_CONVERSATIONS_PER_HOUR = 10;
 const MESSAGES_PER_MINUTE = 10;
@@ -29,6 +31,12 @@ type ConversationRow = {
   createdAt: Date;
   originCity: string;
   destinationCity: string;
+  originCityId: number | null;
+  destinationCityId: number | null;
+  otherUserId: string;
+  otherUserFirstName: string | null;
+  otherUserIdentityVerified: boolean;
+  otherUserProfilePhotoAvailable: boolean;
   departureAt: Date;
   lastMessageId: string | null;
   lastMessageContent: string | null;
@@ -126,6 +134,7 @@ export class MessagesService {
     if (!normalizedContent) {
       throw new BadRequestException('Message content cannot be empty.');
     }
+    assertMessageContainsNoContactInfo(normalizedContent);
 
     const conversation = await this.requireParticipantInTransaction(
       transaction,
@@ -161,6 +170,32 @@ export class MessagesService {
       this.prisma.conversation.count({ where }),
       this.prisma.$queryRaw<ConversationRow[]>`
         SELECT
+          CASE
+            WHEN conversation.sender_id = ${userId}::uuid
+              THEN traveler.id
+            ELSE sender.id
+          END AS "otherUserId",
+          CASE
+            WHEN conversation.sender_id = ${userId}::uuid
+              THEN CASE WHEN traveler.deleted_at IS NULL
+                THEN traveler.first_name ELSE NULL END
+            ELSE CASE WHEN sender.deleted_at IS NULL
+              THEN sender.first_name ELSE NULL END
+          END AS "otherUserFirstName",
+          CASE
+            WHEN conversation.sender_id = ${userId}::uuid
+              THEN traveler.deleted_at IS NULL
+                AND traveler.identity_status = 'VERIFIED'
+            ELSE sender.deleted_at IS NULL
+              AND sender.identity_status = 'VERIFIED'
+          END AS "otherUserIdentityVerified",
+          CASE
+            WHEN conversation.sender_id = ${userId}::uuid
+              THEN traveler.deleted_at IS NULL
+                AND traveler.photo_content_type IS NOT NULL
+            ELSE sender.deleted_at IS NULL
+              AND sender.photo_content_type IS NOT NULL
+          END AS "otherUserProfilePhotoAvailable",
           conversation.id AS "conversationId",
           conversation.trip_id AS "tripId",
           latest_booking.id AS "bookingId",
@@ -168,6 +203,8 @@ export class MessagesService {
           conversation.created_at AS "createdAt",
           trip.origin_city AS "originCity",
           trip.destination_city AS "destinationCity",
+          trip.origin_city_id AS "originCityId",
+          trip.destination_city_id AS "destinationCityId",
           trip.departure_at AS "departureAt",
           latest.id AS "lastMessageId",
           latest.content AS "lastMessageContent",
@@ -183,6 +220,8 @@ export class MessagesService {
           ) AS "isBlocked"
         FROM conversations AS conversation
         INNER JOIN trips AS trip ON trip.id = conversation.trip_id
+        INNER JOIN users AS sender ON sender.id = conversation.sender_id
+        INNER JOIN users AS traveler ON traveler.id = conversation.traveler_id
         LEFT JOIN LATERAL (
           SELECT booking.id, booking.status
           FROM bookings AS booking
@@ -212,6 +251,10 @@ export class MessagesService {
         OFFSET ${skip}
       `,
     ]);
+    const reviewSummaries = await getPublicReviewSummaries(
+      this.prisma,
+      rows.map((row) => row.otherUserId),
+    );
 
     return {
       data: rows.map((row) => ({
@@ -221,7 +264,17 @@ export class MessagesService {
         bookingStatus: row.bookingStatus,
         originCity: row.originCity,
         destinationCity: row.destinationCity,
+        originCityId: row.originCityId,
+        destinationCityId: row.destinationCityId,
         departureAt: row.departureAt,
+        otherTraveler: {
+          id: row.otherUserId,
+          firstName: row.otherUserFirstName,
+          identityVerified: row.otherUserIdentityVerified,
+          profilePhotoAvailable: row.otherUserProfilePhotoAvailable,
+          rating: reviewSummaries.get(row.otherUserId)?.rating ?? null,
+          reviewCount: reviewSummaries.get(row.otherUserId)?.reviewCount ?? 0,
+        },
         lastActivityAt: row.lastMessageAt ?? row.createdAt,
         lastMessage: row.lastMessageId
           ? {
@@ -329,6 +382,7 @@ export class MessagesService {
     if (!content) {
       throw new BadRequestException('Message content cannot be empty.');
     }
+    assertMessageContainsNoContactInfo(content);
     const message = await this.prisma.$transaction(async (transaction) => {
       await this.lockActiveUser(transaction, userId);
       const conversation = await this.requireParticipantInTransaction(
@@ -589,10 +643,31 @@ export class MessagesService {
         senderId: true,
         travelerId: true,
         createdAt: true,
+        sender: {
+          select: {
+            id: true,
+            firstName: true,
+            identityStatus: true,
+            photoContentType: true,
+            deletedAt: true,
+          },
+        },
+        traveler: {
+          select: {
+            id: true,
+            firstName: true,
+            identityStatus: true,
+            photoContentType: true,
+            deletedAt: true,
+          },
+        },
         trip: {
           select: {
+            status: true,
             originCity: true,
             destinationCity: true,
+            originCityId: true,
+            destinationCityId: true,
             departureAt: true,
             departureLocalAt: true,
             arrivalLocalAt: true,
@@ -615,6 +690,10 @@ export class MessagesService {
       conversation.senderId === userId
         ? conversation.travelerId
         : conversation.senderId;
+    const otherUser =
+      conversation.senderId === userId
+        ? conversation.traveler
+        : conversation.sender;
     const blocked = await client.userBlock.findFirst({
       where: {
         OR: [
@@ -625,18 +704,35 @@ export class MessagesService {
       select: { blockerId: true },
     });
     const booking = conversation.bookings[0];
+    const reviewSummary = (
+      await getPublicReviewSummaries(this.prisma, [otherUserId])
+    ).get(otherUserId);
+    const activeOtherUser = otherUser.deletedAt === null;
     return {
       conversationId: conversation.id,
       tripId: conversation.tripId,
+      tripStatus: conversation.trip.status,
       bookingId: booking?.id ?? null,
       bookingStatus: booking?.status ?? null,
       originCity: conversation.trip.originCity,
       destinationCity: conversation.trip.destinationCity,
+      originCityId: conversation.trip.originCityId,
+      destinationCityId: conversation.trip.destinationCityId,
       departureAt: conversation.trip.departureAt,
       departureLocalAt: conversation.trip.departureLocalAt,
       arrivalLocalAt: conversation.trip.arrivalLocalAt,
       createdAt: conversation.createdAt,
       isBlocked: blocked !== null,
+      otherTraveler: {
+        id: otherUser.id,
+        firstName: activeOtherUser ? otherUser.firstName : null,
+        identityVerified:
+          activeOtherUser && otherUser.identityStatus === 'VERIFIED',
+        profilePhotoAvailable:
+          activeOtherUser && otherUser.photoContentType !== null,
+        rating: reviewSummary?.rating ?? null,
+        reviewCount: reviewSummary?.reviewCount ?? 0,
+      },
     };
   }
 

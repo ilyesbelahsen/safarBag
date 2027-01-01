@@ -51,42 +51,52 @@ const NOTIFICATION_COPY: Record<
   MESSAGE_RECEIVED: {
     FR: 'Vous avez reçu un message. Ouvrez SafarBag pour le lire.',
     AR: 'لديك رسالة جديدة. افتح SafarBag لقراءتها.',
+    EN: 'You have a new message. Open SafarBag to read it.',
   },
   BOOKING_REQUESTED: {
     FR: 'Vous avez une nouvelle demande de réservation.',
     AR: 'لديك طلب حجز جديد.',
+    EN: 'You have a new booking request.',
   },
   BOOKING_ACCEPTED: {
     FR: 'Votre demande de réservation a été acceptée.',
     AR: 'تم قبول طلب الحجز الخاص بك.',
+    EN: 'Your booking request was accepted.',
   },
   BOOKING_REFUSED: {
     FR: 'Votre demande de réservation a été refusée.',
     AR: 'تم رفض طلب الحجز الخاص بك.',
+    EN: 'Your booking request was declined.',
   },
   BOOKING_CANCELLED: {
     FR: 'Une réservation a été annulée.',
     AR: 'تم إلغاء حجز.',
+    EN: 'A booking has been cancelled.',
   },
   BOOKING_PICKED_UP: {
     FR: 'Une prise en charge a été confirmée.',
     AR: 'تم تأكيد استلام الأمتعة.',
+    EN: 'A pickup has been confirmed.',
   },
   BOOKING_DELIVERED: {
     FR: 'Une livraison a été confirmée.',
     AR: 'تم تأكيد تسليم الأمتعة.',
+    EN: 'A delivery has been confirmed.',
   },
   BOOKING_REVIEW_REQUESTED: {
     FR: 'Votre livraison est terminée. Donnez votre avis sur la réservation.',
     AR: 'اكتمل التسليم. شارك رأيك في الحجز.',
+    EN: 'Your delivery is complete. Leave a review for the booking.',
   },
   BOOKING_DISPUTED: {
     FR: 'Une réservation fait l’objet d’un litige.',
     AR: 'هناك نزاع بشأن حجز.',
+    EN: 'A booking is under dispute.',
   },
   BOOKING_DISPUTE_RESOLVED: {
     FR: 'Une décision a été rendue pour un litige.',
     AR: 'صدر قرار بشأن نزاع.',
+    EN: 'A decision has been made about a dispute.',
   },
 };
 
@@ -137,6 +147,12 @@ export class PushNotificationsService {
       );
     }
 
+    const locale =
+      input.locale === 'ar'
+        ? PushDeviceLocale.AR
+        : input.locale === 'en'
+          ? PushDeviceLocale.EN
+          : PushDeviceLocale.FR;
     await this.prisma.pushDevice.upsert({
       where: { token: input.token },
       create: {
@@ -146,8 +162,7 @@ export class PushNotificationsService {
           input.platform === 'ios'
             ? PushDevicePlatform.IOS
             : PushDevicePlatform.ANDROID,
-        locale:
-          input.locale === 'ar' ? PushDeviceLocale.AR : PushDeviceLocale.FR,
+        locale,
       },
       update: {
         userId,
@@ -155,8 +170,7 @@ export class PushNotificationsService {
           input.platform === 'ios'
             ? PushDevicePlatform.IOS
             : PushDevicePlatform.ANDROID,
-        locale:
-          input.locale === 'ar' ? PushDeviceLocale.AR : PushDeviceLocale.FR,
+        locale,
       },
     });
 
